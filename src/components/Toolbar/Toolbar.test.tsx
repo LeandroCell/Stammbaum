@@ -95,12 +95,12 @@ describe("Toolbar", () => {
   it("changes brightness and accent colour", async () => {
     renderToolbar();
     await openLook();
-    expect(screen.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Dunkel" }));
-    await userEvent.click(screen.getByRole("button", { name: "Violett" }));
     expect(screen.getByRole("button", { name: "Dunkel" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Hell" }));
+    await userEvent.click(screen.getByRole("button", { name: "Violett" }));
+    expect(screen.getByRole("button", { name: "Hell" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Violett" })).toHaveAttribute("aria-pressed", "true");
-    expect(document.documentElement.dataset).toMatchObject({ theme: "dark", accent: "violet" });
+    expect(document.documentElement.dataset).toMatchObject({ theme: "light", accent: "violet" });
   });
 
   it("changes the strength of the glass", async () => {

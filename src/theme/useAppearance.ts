@@ -20,9 +20,13 @@ export const ACCENTS = [
 export type Theme = (typeof THEMES)[number]["value"];
 export type Accent = (typeof ACCENTS)[number]["value"];
 
-function readStored<T extends string>(key: string, options: readonly { value: T }[]): T {
+// index.html starts with the same two.
+const DEFAULT_THEME: Theme = "dark";
+const DEFAULT_ACCENT: Accent = "amber";
+
+function readStored<T extends string>(key: string, options: readonly { value: T }[], fallback: T): T {
   const stored = readSetting(key);
-  return (options.find(({ value }) => value === stored) ?? options[0]).value;
+  return options.find(({ value }) => value === stored)?.value ?? fallback;
 }
 
 function applyTheme(theme: Theme) {
@@ -47,8 +51,8 @@ interface AppearanceState {
 }
 
 export const useAppearance = create<AppearanceState>((set) => {
-  const theme = readStored("farbschema", THEMES);
-  const accent = readStored("akzent", ACCENTS);
+  const theme = readStored("farbschema", THEMES, DEFAULT_THEME);
+  const accent = readStored("akzent", ACCENTS, DEFAULT_ACCENT);
   applyTheme(theme);
   applyAccent(accent);
   return {

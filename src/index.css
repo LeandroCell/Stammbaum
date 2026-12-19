@@ -209,22 +209,11 @@
       background: var(--glass);
     }
   }
-  /* Clear glass needs something to show. Up to half strength there is nothing. */
-  .daylight {
-    --wash: color-mix(in srgb, var(--accent) calc(max(0, var(--glass-strength, 0.55) - 0.5) * 36%), transparent);
-    background:
-      radial-gradient(closest-side, var(--wash) 35%, transparent) 108% -22vmax / 64vmax 56vmax no-repeat,
-      radial-gradient(closest-side, var(--wash) 35%, transparent) -20vmax 70% / 60vmax 66vmax no-repeat,
-      radial-gradient(closest-side, var(--wash) 35%, transparent) 106% 118% / 46vmax 44vmax no-repeat;
-  }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
     .glass {
       background: var(--glass);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-    }
-    .daylight {
-      background: none;
     }
   }
 

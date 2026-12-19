@@ -15,9 +15,10 @@ async function expectAccessible(page: Page) {
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
 }
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`has no detectable barriers, ${colorScheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+for (const theme of ["light", "dark"] as const) {
+  test(`has no detectable barriers, ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript((value) => localStorage.setItem("stammbaum.farbschema", value), theme);
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
     await expectAccessible(page);
@@ -228,23 +229,23 @@ test("keeps the chosen brightness and accent, whatever the system says", async (
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page);
   await expect(page.getByRole("button", { name: "Neue Person" })).toBeVisible();
-  expect(await colors()).toEqual({ background: "rgb(237, 240, 238)", accent: "rgb(43, 107, 76)" });
+  const chosen = { background: "rgb(237, 240, 238)", accent: "rgb(31, 95, 168)" };
+  expect(await colors()).toEqual({ background: "rgb(16, 19, 18)", accent: "rgb(238, 176, 122)" });
 
   await openLook(page);
-  await page.getByRole("button", { name: "Dunkel" }).click();
+  await page.getByRole("button", { name: "Hell" }).click();
   await page.getByRole("button", { name: "Blau" }).click();
-  const chosen = { background: "rgb(16, 19, 18)", accent: "rgb(143, 189, 242)" };
   await expect.poll(colors).toEqual(chosen);
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   await expect(page.getByRole("button", { name: "Neue Person" })).toBeVisible();
   expect(await colors()).toEqual(chosen);
 
-  await page.emulateMedia({ colorScheme: "dark" });
   await openLook(page);
-  await page.getByRole("button", { name: "Hell" }).click();
-  expect((await colors()).background).toBe("rgb(237, 240, 238)");
   await page.getByRole("button", { name: "Auto" }).click();
   expect((await colors()).background).toBe("rgb(16, 19, 18)");
+  await page.emulateMedia({ colorScheme: "light" });
+  expect((await colors()).background).toBe("rgb(237, 240, 238)");
 });
 
 test("moves the tree by dragging a card, without opening it", async ({ page }) => {

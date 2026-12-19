@@ -122,7 +122,7 @@ export function TreeCanvas({
         tabIndex={-1}
         aria-label="Stammbaum"
         data-tree
-        className="daylight absolute inset-0 cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
+        className="absolute inset-0 cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
         // Keeps the focused card in sight when moving with the Tab key.
         onFocus={(event) => {
           if (!event.target.matches(":focus-visible")) return;

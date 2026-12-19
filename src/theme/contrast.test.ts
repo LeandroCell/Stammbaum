@@ -70,13 +70,6 @@ describe.each(themes)("Kontrast, %s", (_name, theme) => {
     expect(contrast(solid(line), solid(surface))).toBeGreaterThanOrEqual(3);
   });
 
-  it("keeps lines visible where the background is tinted the most", () => {
-    const perStrength = Number(css.match(/- 0\.5\) \* (\d+)%/)![1]) / 100;
-    const tinted = layer(solid("accent"), perStrength / 2, solid("bg"));
-    expect(contrast(solid("line"), tinted)).toBeGreaterThanOrEqual(3);
-    expect(contrast(solid("accent"), tinted)).toBeGreaterThanOrEqual(3);
-  });
-
   // Every colour a page can show lies between black and white. The filter
   // behind the glass cuts that range; e2e/design.spec.ts measures that it does.
   it.each([0, 0.25, 0.5, 0.75, 1])("keeps text on glass readable above anything at strength %s", (strength) => {
