@@ -43,7 +43,7 @@ Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten.
 
 ## 4. Logins anlegen
 
-Für jede Person einmal, mit dem gewünschten Namen. Das Passwort wird unsichtbar abgefragt und braucht mindestens 12 Zeichen.
+Für jede Person einmal, mit dem gewünschten Namen. Das Passwort wird unsichtbar abgefragt und braucht mindestens 6 Zeichen, länger ist sicherer.
 
 ```powershell
 npm run user add Leandro

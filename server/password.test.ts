@@ -44,7 +44,8 @@ describe("changing the own password", () => {
 
   it("rejects short passwords", async () => {
     const cookie = await sessionOf(signIn("Leandro", PASSWORD));
-    expect((await change(cookie, PASSWORD, "kurz")).status).toBe(422);
-    await expect(createUser(db, "Neu", "kurz")).rejects.toThrow("12 Zeichen");
+    expect((await change(cookie, PASSWORD, "5zeic")).status).toBe(422);
+    await expect(createUser(db, "Neu", "5zeic")).rejects.toThrow("6 Zeichen");
+    expect((await change(cookie, PASSWORD, "6zeich")).status).toBe(200);
   });
 });

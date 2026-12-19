@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 
-const MIN_LENGTH = 12;
+const MIN_LENGTH = 6;
 
 interface PasswordDialogProps {
   // Rejects with a message for the user when the change fails.

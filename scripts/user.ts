@@ -1,7 +1,7 @@
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { createNeonDb } from "../server/db.js";
-import { createUser, setLocked, setPassword } from "../server/users.js";
+import { createUser, MIN_PASSWORD_LENGTH, setLocked, setPassword } from "../server/users.js";
 
 const USAGE = "Aufruf: npm run user <add|password|lock|unlock> <Name>";
 
@@ -31,7 +31,7 @@ console.log("Erledigt.");
 async function askPassword(): Promise<string> {
   const silent = new Writable({ write: (_chunk, _encoding, done) => done() });
   const input = createInterface({ input: process.stdin, output: silent, terminal: process.stdin.isTTY });
-  process.stdout.write("Passwort (mindestens 12 Zeichen, Eingabe bleibt unsichtbar): ");
+  process.stdout.write(`Passwort (mindestens ${MIN_PASSWORD_LENGTH} Zeichen, Eingabe bleibt unsichtbar): `);
   const password = await input.question("");
   process.stdout.write("\nPasswort wiederholen: ");
   const repeated = await input.question("");

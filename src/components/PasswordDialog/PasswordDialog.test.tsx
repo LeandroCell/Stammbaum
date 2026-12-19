@@ -20,7 +20,7 @@ describe("PasswordDialog", () => {
   });
 
   it.each([
-    ["kurz", "kurz", "mindestens 12 Zeichen"],
+    ["5zeic", "5zeic", "mindestens 6 Zeichen"],
     ["neues-Passwort", "neues-Pasword", "stimmen nicht überein"],
   ])("doesn't send %s / %s", async (next, repeated, message) => {
     const onSubmit = vi.fn();

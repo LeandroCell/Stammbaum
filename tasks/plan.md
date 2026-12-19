@@ -65,7 +65,7 @@ Zu schützen: Daten lebender Personen, Fotos, Dokumente, Zugangsdaten.
 
 | Gefahr | Gegenmaßnahme |
 |---|---|
-| Passwörter ausprobieren | Sperre nach 5 Fehlversuchen je Name und Adresse sowie 20 je Adresse in 15 Minuten; mindestens 12 Zeichen |
+| Passwörter ausprobieren | Sperre nach 5 Fehlversuchen je Name und Adresse sowie 20 je Adresse in 15 Minuten; mindestens 6 Zeichen (auf Wunsch von 12 gesenkt) |
 | Fremder sperrt deinen Freund absichtlich aus | Zähler gilt je Name **und** Netzwerkadresse, nie nur für den Namen |
 | Herausfinden, welche Namen existieren | Gleiche Meldung und gleiche Rechenzeit bei unbekanntem Namen |
 | Gestohlenes Cookie oder kopierte Datenbank | Datenbank kennt nur Hashes; Sitzungen einzeln beendbar |

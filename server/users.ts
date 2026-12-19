@@ -7,7 +7,7 @@ export interface User {
   accessVersion: number;
 }
 
-export const MIN_PASSWORD_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 6;
 export const MAX_PASSWORD_LENGTH = 200;
 
 // OWASP's scrypt setting for 32 MB of memory. Each hash carries its own
