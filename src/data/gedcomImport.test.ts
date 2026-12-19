@@ -97,3 +97,71 @@ describe("parseGedcom", () => {
     expect(() => parseGedcom("0 HEAD\n1 SOUR Empty\n0 TRLR")).toThrow(/keine personen/i);
   });
 });
+
+describe("what other programs write", () => {
+  const person = (...lines: string[]) => parseGedcom(["0 @I1@ INDI", ...lines].join("\n")).people[0];
+
+  it.each([
+    ["a maiden name as second name", ["1 NAME Anna /Müller/", "1 NAME Anna /Voß/", "2 TYPE maiden"]],
+    ["a married name as second name", ["1 NAME Anna /Voß/", "2 TYPE birth", "1 NAME Anna /Müller/", "2 TYPE married"]],
+    ["a field for the married name", ["1 NAME Anna /Voß/", "2 _MARNM Müller"]],
+    ["a field with the full married name", ["1 NAME Anna /Voß/", "2 _MARNM Anna /Müller/"]],
+    ["the same without slashes", ["1 NAME Anna /Voß/", "2 _MARNM Anna Müller"]],
+  ])("reads %s", (_case, lines) => {
+    expect(person(...lines)).toMatchObject({ firstName: "Anna", lastName: "Müller", birthName: "Voß" });
+  });
+
+  it.each([
+    ["John /Smith/ Jr.", "John", "Smith Jr."],
+    ["/Schmidt/ Johann", "Johann", "Schmidt"],
+    ["Johann/Schmidt/", "Johann", "Schmidt"],
+    ["A/B /C/", "A/B", "C"],
+    ["Johann", "Johann", ""],
+  ])("splits %s", (name, firstName, lastName) => {
+    expect(person(`1 NAME ${name}`)).toMatchObject({ firstName, lastName });
+  });
+
+  it("joins long notes, keeping the spaces at the breaks", () => {
+    const { biography } = person("1 NOTE Er war ", "2 CONC Tischler in Lü", "2 CONC beck.", "2 CONT", "2 CONT   Mail: a@@b.de");
+    expect(biography).toBe("Er war Tischler in Lübeck.\n\n  Mail: a@b.de");
+  });
+
+  it("keeps notes that were broken without a proper line", () => {
+    expect(person("1 NOTE Erste", "zweite Zeile", "3 Kinder", "2 CONT vierte", "fünfte").biography).toBe(
+      "Erste\nzweite Zeile\n3 Kinder\nvierte\nfünfte"
+    );
+  });
+
+  it("follows pointers to notes and sources", () => {
+    const { biography, sources } = person(
+      "1 NOTE @N1@", "1 SOUR @S1@", "2 PAGE Seite 4", "0 @N1@ NOTE Aus dem", "1 CONC  Archiv", "0 @S1@ SOUR", "1 TITL Kirchenbuch"
+    );
+    expect(biography).toBe("Aus dem Archiv");
+    expect(sources).toMatchObject([{ title: "Kirchenbuch", note: "Seite 4" }]);
+  });
+
+  it("never turns a dangerous address into a link", () => {
+    const { sources } = person("1 SOUR Archiv", "2 _URL javascript:alert(1)");
+    expect(sources).toMatchObject([{ title: "Archiv", url: undefined, note: "javascript:alert(1)" }]);
+  });
+
+  it("knows that someone has died without a date", () => {
+    expect(person("1 DEAT Y").deathDate).toBe("unbekannt");
+    expect(person("1 DEAT").deathDate).toBeUndefined();
+  });
+
+  it("keeps parents who separated, and couples without children", () => {
+    const people = [1, 2, 3].map((n) => `0 @I${n}@ INDI`).join("\n");
+    const couple = "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 DIV Y";
+    expect(parseGedcom(`${people}\n${couple}\n1 CHIL @I3@`).families[0].isPartnership).toBe(false);
+    expect(parseGedcom(`${people}\n${couple}`).families[0]).not.toHaveProperty("isPartnership");
+  });
+
+  it("counts what the tree has no place for", () => {
+    expect(parseGedcom(`${SAMPLE_GEDCOM.replace("0 TRLR", "")}0 @I9@ INDI\n1 OCCU Müller\n1 CHR\n1 BAPM`).skipped).toEqual({
+      Hochzeiten: 1,
+      Berufe: 1,
+      Taufen: 2,
+    });
+  });
+});

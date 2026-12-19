@@ -74,12 +74,14 @@ describe("taking over one's own edits after a conflict", () => {
   });
 
   it("never mistakes a person from another import for the own one", async () => {
-    await store().importGedcomFile(gedcom("Anna /Alt/", "Bert /Alt/"));
+    await store().readGedcomFile(gedcom("Anna /Alt/", "Bert /Alt/"));
+    await store().applyImport();
     const bert = store().people.find((p) => p.firstName === "Bert")!;
     const other = stubTreeServer(await saved());
     useFamilyData.setState(initialState, true);
     await store().loadTree();
-    await store().importGedcomFile(gedcom("Dora /Neu/", "Cora /Neu/"));
+    await store().readGedcomFile(gedcom("Dora /Neu/", "Cora /Neu/"));
+    await store().applyImport();
     expect((await other.stored.load()).tree.people.map((p) => p.id)).not.toContain(bert.id);
   });
 
@@ -124,8 +126,9 @@ describe("edits the server would refuse", () => {
     const before = store().people;
     const person = "0 @I1@ INDI\n1 NAME Anna /Alt/";
     for (const text of [`${person}\n${person}`, `${person}\n1 BIRT\n2 PLAC ${"x".repeat(301)}`]) {
-      await store().importGedcomFile(new File([text], "test.ged"));
+      await store().readGedcomFile(new File([text], "test.ged"));
       expect(store().error).not.toBeNull();
+      expect(store().importPreview).toBeNull();
       expect(store().people).toBe(before);
     }
     expect(store().error!.message).toContain("Anna Alt");

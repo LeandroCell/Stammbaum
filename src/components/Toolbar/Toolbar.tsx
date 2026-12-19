@@ -140,6 +140,7 @@ export function Toolbar({ isPhone, activeView, onChangeView, onAddPerson, ...men
               </MenuButton>
               <MenuButton icon={<Download {...ICON} />} onClick={() => run(menu.onExport)}>
                 GEDCOM exportieren
+                <span className="block text-[0.875rem] font-normal text-ink-2">ohne Bilder und Dokumente</span>
               </MenuButton>
               {menu.account && (
                 <>

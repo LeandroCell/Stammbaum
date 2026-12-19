@@ -1,114 +1,105 @@
-import type { Person, Family } from "./types";
 import { orderParentsFatherFirst } from "./familyGraph";
+import { toGedcomDate } from "./gedcomDate";
+import type { Family, Person } from "./types";
 
-const GEDCOM_MONTHS_BY_NUM: Record<string, string> = {
-  "01": "JAN",
-  "02": "FEB",
-  "03": "MAR",
-  "04": "APR",
-  "05": "MAY",
-  "06": "JUN",
-  "07": "JUL",
-  "08": "AUG",
-  "09": "SEP",
-  "10": "OCT",
-  "11": "NOV",
-  "12": "DEC",
-};
+// The standard allows 255 characters a line, including level and tag.
+const MAX_TEXT = 200;
+const SEX = { male: "M", female: "F", other: "X" };
 
-// Inverse of gedcomImport.ts's parseGedcomDate. Our internal format is
-// "YYYY-MM-DD", "YYYY-MM", "YYYY", or (for a date that couldn't be parsed
-// on a previous import) arbitrary raw text — passed through unchanged
-// rather than mangled, since we don't know how to reinterpret it either.
-function toGedcomDate(value: string): string {
-  const parts = value.split("-");
-  if (parts.length === 3 && GEDCOM_MONTHS_BY_NUM[parts[1]]) {
-    return `${Number(parts[2])} ${GEDCOM_MONTHS_BY_NUM[parts[1]]} ${parts[0]}`;
+const escape = (value: string) => value.replace(/@/g, "@@");
+
+function line(level: number, tag: string, value?: string): string {
+  return value ? `${level} ${tag} ${escape(value.replace(/\s*[\r\n]+\s*/g, " "))}` : `${level} ${tag}`;
+}
+
+// Where a long line may break: not beside a space, which some programs drop
+// there, nor inside a character that takes two places.
+function breakPoint(text: string): number {
+  if (text.length <= MAX_TEXT) return text.length;
+  for (let at = MAX_TEXT; at > MAX_TEXT / 2; at--) {
+    if (/[^\s\ud800-\udbff]/.test(text[at - 1]) && /\S/.test(text[at])) return at;
   }
-  if (parts.length === 2 && GEDCOM_MONTHS_BY_NUM[parts[1]]) {
-    return `${GEDCOM_MONTHS_BY_NUM[parts[1]]} ${parts[0]}`;
-  }
-  return value;
+  return MAX_TEXT;
 }
 
-function gedcomSex(gender: Person["gender"]): string | undefined {
-  if (gender === "male") return "M";
-  if (gender === "female") return "F";
-  return undefined;
+function textLines(level: number, tag: string, text: string): string[] {
+  return text.split(/\r\n|\r|\n/).flatMap((paragraph, index) => {
+    const lines: string[] = [];
+    let rest = paragraph;
+    do {
+      const at = breakPoint(rest);
+      const part = escape(rest.slice(0, at));
+      const start = lines.length > 0 ? `${level + 1} CONC` : index > 0 ? `${level + 1} CONT` : `${level} ${tag}`;
+      lines.push(part ? `${start} ${part}` : start);
+      rest = rest.slice(at);
+    } while (rest);
+    return lines;
+  });
 }
 
-function noteLines(note: string): string[] {
-  const [first, ...rest] = note.split("\n");
-  return [`1 NOTE ${first}`, ...rest.map((line) => `2 CONT ${line}`)];
+// Calendars such as @#DJULIAN@ need their signs as they are.
+function dateLine(date: string): string {
+  const value = toGedcomDate(date);
+  return value.startsWith("@#D") ? `2 DATE ${value}` : line(2, "DATE", value);
 }
 
-// ponytail: birthName (maiden name) isn't standardized cleanly across
-// GEDCOM-consuming software (some use a second NAME with TYPE maiden,
-// others a custom tag) — left out of the export rather than guessing at a
-// convention that might not round-trip anywhere.
+function eventLines(tag: string, date?: string, place?: string): string[] {
+  if (!date && !place) return [];
+  return [
+    line(1, tag),
+    ...(date ? [dateLine(date)] : []),
+    ...(place ? [line(2, "PLAC", place)] : []),
+  ];
+}
+
+// Photos and documents stay behind: the format only knows paths to files.
 export function exportGedcom(people: Person[], families: Family[]): string {
   const peopleById = new Map(people.map((p) => [p.id, p]));
-  const personXref = new Map(people.map((p, index) => [p.id, `I${index + 1}`]));
-  const familyXref = new Map(families.map((f, index) => [f.id, `F${index + 1}`]));
+  const personXref = new Map(people.map((p, index) => [p.id, `@I${index + 1}@`]));
+  const familyXref = new Map(families.map((f, index) => [f.id, `@F${index + 1}@`]));
 
-  const parentFamilyXrefByChild = new Map<string, string>();
-  const spouseFamilyXrefsByPartner = new Map<string, string[]>();
-  for (const family of families) {
-    const xref = familyXref.get(family.id)!;
-    for (const childId of family.childrenIds) {
-      parentFamilyXrefByChild.set(childId, xref);
+  // A child's first family comes first, like everywhere else.
+  const familiesOf = (key: "childrenIds" | "partnerIds") => {
+    const xrefs = new Map<string, string[]>();
+    for (const family of families) {
+      for (const id of family[key]) xrefs.set(id, [...(xrefs.get(id) ?? []), familyXref.get(family.id)!]);
     }
-    for (const partnerId of family.partnerIds) {
-      const existing = spouseFamilyXrefsByPartner.get(partnerId) ?? [];
-      existing.push(xref);
-      spouseFamilyXrefsByPartner.set(partnerId, existing);
-    }
-  }
+    return xrefs;
+  };
+  const familiesAsChild = familiesOf("childrenIds");
+  const familiesAsPartner = familiesOf("partnerIds");
 
-  const lines: string[] = ["0 HEAD", "1 SOUR Stammbaum", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8"];
+  const lines = ["0 HEAD", "1 SOUR Stammbaum", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8"];
 
   for (const person of people) {
-    const xref = personXref.get(person.id)!;
-    lines.push(`0 @${xref}@ INDI`);
-    lines.push(`1 NAME ${person.firstName} /${person.lastName}/`);
-
-    const sex = gedcomSex(person.gender);
-    if (sex) lines.push(`1 SEX ${sex}`);
-
-    if (person.birthDate || person.birthPlace) {
-      lines.push("1 BIRT");
-      if (person.birthDate) lines.push(`2 DATE ${toGedcomDate(person.birthDate)}`);
-      if (person.birthPlace) lines.push(`2 PLAC ${person.birthPlace}`);
+    const { firstName, lastName, birthName, gender } = person;
+    lines.push(`0 ${personXref.get(person.id)} INDI`, line(1, "NAME", `${firstName} /${lastName}/`));
+    if (birthName) lines.push(line(1, "NAME", `${firstName} /${birthName}/`), line(2, "TYPE", "maiden"));
+    if (gender) lines.push(line(1, "SEX", SEX[gender]));
+    lines.push(
+      ...eventLines("BIRT", person.birthDate, person.birthPlace),
+      ...eventLines("DEAT", person.deathDate, person.deathPlace)
+    );
+    if (person.biography) lines.push(...textLines(1, "NOTE", person.biography));
+    for (const { title, url, note } of person.sources ?? []) {
+      lines.push(...textLines(1, "SOUR", title));
+      if (url) lines.push(line(2, "_URL", url));
+      if (note) lines.push(...textLines(2, "NOTE", note));
     }
-
-    if (person.deathDate || person.deathPlace) {
-      lines.push("1 DEAT");
-      if (person.deathDate) lines.push(`2 DATE ${toGedcomDate(person.deathDate)}`);
-      if (person.deathPlace) lines.push(`2 PLAC ${person.deathPlace}`);
-    }
-
-    if (person.biography) lines.push(...noteLines(person.biography));
-
-    const parentFamilyXref = parentFamilyXrefByChild.get(person.id);
-    if (parentFamilyXref) lines.push(`1 FAMC @${parentFamilyXref}@`);
-    for (const spouseFamilyXref of spouseFamilyXrefsByPartner.get(person.id) ?? []) {
-      lines.push(`1 FAMS @${spouseFamilyXref}@`);
-    }
+    for (const xref of familiesAsChild.get(person.id) ?? []) lines.push(`1 FAMC ${xref}`);
+    for (const xref of familiesAsPartner.get(person.id) ?? []) lines.push(`1 FAMS ${xref}`);
   }
 
   for (const family of families) {
-    const xref = familyXref.get(family.id)!;
-    lines.push(`0 @${xref}@ FAM`);
-
-    // ponytail: a family with more than two partners (not something this
-    // app's UI can currently create) has no clean HUSB/WIFE slot for the
-    // extras in the GEDCOM spec anyway — they're silently dropped.
-    const [husbandId, wifeId] = orderParentsFatherFirst(family.partnerIds, peopleById);
-    if (husbandId) lines.push(`1 HUSB @${personXref.get(husbandId)}@`);
-    if (wifeId) lines.push(`1 WIFE @${personXref.get(wifeId)}@`);
-    for (const childId of family.childrenIds) {
-      lines.push(`1 CHIL @${personXref.get(childId)}@`);
-    }
+    lines.push(`0 ${familyXref.get(family.id)} FAM`);
+    const partners = orderParentsFatherFirst(family.partnerIds, peopleById);
+    partners.forEach((id, index) => {
+      const isWife = index === 1 || (partners.length === 1 && peopleById.get(id)?.gender === "female");
+      lines.push(`1 ${isWife ? "WIFE" : "HUSB"} ${personXref.get(id)}`);
+    });
+    for (const id of family.childrenIds) lines.push(`1 CHIL ${personXref.get(id)}`);
+    // The format has no word for parents who never were a couple.
+    if (family.isPartnership === false) lines.push("1 DIV Y");
   }
 
   lines.push("0 TRLR");

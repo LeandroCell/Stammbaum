@@ -14,6 +14,8 @@ import { PasswordDialog } from "./components/PasswordDialog/PasswordDialog";
 import { ConflictDialog } from "./components/ConflictDialog/ConflictDialog";
 import { SaveStatus } from "./components/SaveStatus/SaveStatus";
 import { PeopleDialog } from "./components/PeopleDialog/PeopleDialog";
+import { EmptyTree } from "./components/EmptyTree/EmptyTree";
+import { ImportDialog } from "./components/ImportDialog/ImportDialog";
 import { PersonForm } from "./components/PersonForm/PersonForm";
 import {
   emptyPersonFormValues,
@@ -82,7 +84,10 @@ function App() {
   const unsavedEdits = useFamilyData((s) => s.unsavedEdits);
   const retrySaving = useFamilyData((s) => s.retrySaving);
   const resolveConflict = useFamilyData((s) => s.resolveConflict);
-  const importGedcomFile = useFamilyData((s) => s.importGedcomFile);
+  const readGedcomFile = useFamilyData((s) => s.readGedcomFile);
+  const importPreview = useFamilyData((s) => s.importPreview);
+  const applyImport = useFamilyData((s) => s.applyImport);
+  const cancelImport = useFamilyData((s) => s.cancelImport);
   const clearError = useFamilyData((s) => s.clearError);
   const isImporting = useFamilyData((s) => s.isLoading);
   const error = useFamilyData((s) => s.error);
@@ -195,17 +200,17 @@ function App() {
     URL.revokeObjectURL(url);
   }
 
-  async function handleGedcomFileChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleGedcomFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (file) void readGedcomFile(file);
+  }
 
-    await importGedcomFile(file);
-    const imported = useFamilyData.getState();
-    if (!imported.error && imported.people.length > 0) {
-      selectPerson(null);
-      setCenterPerson(pickDefaultCenter(imported.people, imported.families) ?? imported.people[0].id);
-    }
+  function handleImport() {
+    selectPerson(null);
+    // Nobody from the old tree is left, so the default is chosen anew.
+    setCenterPerson("");
+    void applyImport();
   }
 
   function openForm(personId?: string) {
@@ -287,18 +292,22 @@ function App() {
         onToggleCollapsed={togglePanelCollapsed}
       />
 
-      <TreeCanvas
-        people={people}
-        families={families}
-        centerPersonId={centerPersonId}
-        layoutFn={LAYOUTS[activeView]}
-        selectedPersonId={selectedPersonId}
-        onSelectPerson={selectPerson}
-        showSiblings={showSiblings}
-        edgeStyle={EDGE_STYLES[activeView]}
-        isPhone={isPhone}
-        coveredByPanel={coveredByPanel}
-      />
+      {people.length === 0 ? (
+        <EmptyTree onAddPerson={() => openForm()} onImport={() => fileInputRef.current?.click()} isImporting={isImporting} />
+      ) : (
+        <TreeCanvas
+          people={people}
+          families={families}
+          centerPersonId={centerPersonId}
+          layoutFn={LAYOUTS[activeView]}
+          selectedPersonId={selectedPersonId}
+          onSelectPerson={selectPerson}
+          showSiblings={showSiblings}
+          edgeStyle={EDGE_STYLES[activeView]}
+          isPhone={isPhone}
+          coveredByPanel={coveredByPanel}
+        />
+      )}
 
       {/* Beside the panel and the zoom buttons. On a phone below the bar, or at
           the bottom once the sheet reaches up there. */}
@@ -340,6 +349,16 @@ function App() {
           onChange={keepFormDraft}
           onSubmit={handleFormSubmit}
           onCancel={() => setFormState(null)}
+        />
+      )}
+
+      {importPreview && (
+        <ImportDialog
+          preview={importPreview}
+          currentCount={people.length}
+          onExport={handleGedcomExport}
+          onImport={handleImport}
+          onCancel={cancelImport}
         />
       )}
 

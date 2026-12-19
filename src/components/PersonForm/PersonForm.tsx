@@ -192,7 +192,7 @@ export function PersonForm({
           <label className="label">
             Geburtsdatum
             <input
-              type="date"
+              type={dateInputType(initialValues.birthDate)}
               value={values.birthDate}
               onChange={(e) => update("birthDate", e.target.value)}
               className="field"
@@ -209,7 +209,7 @@ export function PersonForm({
           <label className="label">
             Sterbedatum
             <input
-              type="date"
+              type={dateInputType(initialValues.deathDate)}
               value={values.deathDate}
               onChange={(e) => update("deathDate", e.target.value)}
               className="field"
@@ -424,4 +424,9 @@ export function PersonForm({
       </form>
     </Modal>
   );
+}
+
+// The browser's date field would show "1890" or "um 1890" as empty.
+function dateInputType(date: string): "date" | "text" {
+  return date === "" || /^\d{4}-\d{2}-\d{2}$/.test(date) ? "date" : "text";
 }

@@ -265,6 +265,19 @@ describe("App", () => {
     });
   });
 
+  it("leads from an empty tree to the first person", async () => {
+    stubTreeServer({ people: [], families: [] });
+    await renderLoadedApp();
+    expect(screen.getByRole("heading", { name: "Noch ist niemand eingetragen" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /GEDCOM importieren/ })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Erste Person anlegen" }));
+    await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
+    await userEvent.type(screen.getByLabelText(/Nachname/), "Berger");
+    await userEvent.click(screen.getByText("Speichern"));
+    expect(await screen.findByRole("button", { name: /Nina Berger/ })).toBeInTheDocument();
+    expect(screen.queryByText("Erste Person anlegen")).not.toBeInTheDocument();
+  });
+
   describe("GEDCOM-Import", () => {
     it("replaces the tree with the imported people and centers on the first one", async () => {
       await renderLoadedApp();
@@ -276,9 +289,23 @@ describe("App", () => {
 
       const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
       await userEvent.upload(fileInput, file);
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog).toHaveTextContent("1 Person");
+      expect(screen.getByText("Max Berger")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Stammbaum ersetzen" }));
 
       expect(await screen.findByText("Erika Muster")).toBeInTheDocument();
       expect(screen.queryByText("Max Berger")).not.toBeInTheDocument();
+    });
+
+    it("changes nothing when the import is cancelled", async () => {
+      await renderLoadedApp();
+      const file = new File(["0 @I1@ INDI\n1 NAME Erika /Muster/"], "test.ged");
+      await userEvent.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, file);
+      await userEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(screen.getByText("Max Berger")).toBeInTheDocument();
+      expect(useFamilyData.getState().unsavedEdits).toEqual([]);
     });
 
     it("shows a dismissible error and keeps the current tree when the file is invalid", async () => {

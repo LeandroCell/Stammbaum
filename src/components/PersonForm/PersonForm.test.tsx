@@ -36,6 +36,13 @@ describe("PersonForm", () => {
     expect(screen.getByLabelText(/Nachname/)).toHaveValue("Berger");
   });
 
+  it("shows a date that is no complete calendar date", () => {
+    const values = { ...emptyPersonFormValues(), birthDate: "um 1890", deathDate: "1950-01-02" };
+    render(<PersonForm mode="edit" people={people} initialValues={values} onSubmit={() => {}} onCancel={() => {}} />);
+    expect(screen.getByLabelText("Geburtsdatum")).toHaveValue("um 1890");
+    expect(screen.getByLabelText("Sterbedatum")).toHaveAttribute("type", "date");
+  });
+
   it("excludes the person being edited from the father/mother/partner pickers", async () => {
     const me = people.find((p) => p.id === "me")!;
     render(

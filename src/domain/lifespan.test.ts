@@ -29,6 +29,7 @@ describe("formatYears", () => {
     [{ deathDate: "1979" }, "? – 1979"],
     [{ birthDate: "um 1900" }, "um 1900 – ?"],
     [{ birthDate: "um 1960" }, "um 1960"],
+    [{ birthDate: "nach 1890-05-03", deathDate: "1950-01–1952" }, "nach 1890 – 1950–1952"],
     [{ birthDate: "12.03.1890", deathDate: "1950" }, "12.03.1890 – 1950"],
     [{ birthDate: "BET 1889 AND 1891", deathDate: "(im Krieg)" }, "BET 1889 AND 1891 – im Krieg"],
     [{}, "Jahre unbekannt"],
@@ -47,6 +48,8 @@ describe("describeLife", () => {
       ["Geboren (BET 1889 AND 1891) in Kiel", "Gestorben (im Krieg)"],
     ],
     [{ birthDate: "1890/91" }, ["Geboren (1890/91)"]],
+    [{ birthDate: "um 1890", deathDate: "1950–1952" }, ["Geboren um 1890", "Gestorben zwischen 1950 und 1952"]],
+    [{ birthDate: "vor 1890-05-03", birthPlace: "Kiel" }, ["Geboren vor dem 3. Mai 1890 in Kiel"]],
     [{}, ["Geburt unbekannt"]],
   ])("%j", (facts, expected) => {
     expect(describeLife(person(facts))).toEqual(expected);

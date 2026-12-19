@@ -26,7 +26,7 @@ Unbezahltes, privates Projekt. Ausgelegt auf bis zu 1.000 Personen und einige hu
 - B2: Hat der andere inzwischen etwas geändert, wird nichts still überschrieben. Es erscheint eine Warnung; die eigene Eingabe bleibt erhalten, bis man sich entscheidet.
 - B3: Ist der Server nicht erreichbar, erscheint eine Fehlermeldung mit „Erneut versuchen“, niemals Beispieldaten.
 - B4: Ältere Stände werden vor jedem Import und regelmäßig beim Speichern gesichert. Man kann sie mit Datum und Benutzer auflisten und wiederherstellen. Auch vor dem Wiederherstellen wird gesichert. Die letzten 50 Stände bleiben erhalten.
-- B5: Ein Import ersetzt den Baum erst nach einer Rückfrage.
+- B5: Ein Import ersetzt den Baum erst nach einer Rückfrage. Sie zeigt vorher, was in der Datei steckt, was nicht übernommen wird und was ersetzt würde.
 - B6: Alle Eingaben werden auf dem Server geprüft. Links sind nur mit `http` oder `https` erlaubt.
 - B7: Widersprüchliche Beziehungen werden abgelehnt, zum Beispiel ein Nachkomme als eigener Elternteil.
 
@@ -43,7 +43,7 @@ Unbezahltes, privates Projekt. Ausgelegt auf bis zu 1.000 Personen und einige hu
 - D4: Das Info-Panel zeigt Eltern, Geschwister, Partner und Kinder. Ein Klick springt zur Person.
 - D5: Eine Person kann mehrere Partner haben. Kinder gehören zum jeweiligen Elternpaar.
 - D6: Das Entfernen einer Partnerschaft verändert nie die Eltern eines Kindes (heutiger Fehler).
-- D7: GEDCOM-Import und -Export bleiben. Export und erneuter Import erhalten Personen, Daten, Orte und Beziehungen. Fotos und Dokumente sind nicht im Export enthalten; darauf weist die App hin.
+- D7: GEDCOM-Import und -Export bleiben. Export und erneuter Import erhalten Personen, Daten (auch ungefähre wie „um 1890“), Orte, Quellen und Beziehungen. Fotos und Dokumente sind nicht im Export enthalten; darauf weist die App hin.
 - D8: Ein leerer Baum führt zur ersten Person oder zum Import.
 
 ### E. Gestaltung

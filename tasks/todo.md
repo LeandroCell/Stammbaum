@@ -39,8 +39,8 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **4.2 Liste „Alle Personen“ (D3).** Prüfung: Anzahl stimmt mit den Daten überein. Nach 4.1.
 - [x] **4.3 Verwandte im Panel (D4).** Prüfung: Kinder aus mehreren Partnerschaften richtig zugeordnet.
 - [x] **4.4 Mehrere Partner im Formular (D5).** Prüfung: hinzufügen, entfernen, Kinder behalten ihre Eltern.
-- [ ] **4.5 Besserer GEDCOM-Austausch (D7).** Geburtsname, „um 1890“, lange Notizen, ältere Zeichensätze. Beendete Partnerschaften (`isPartnership: false`) bleiben erhalten. Prüfung: Export und Import ergeben dieselben Daten.
-- [ ] **4.6 Leerer Baum und Import mit Vorschau (B5, D8).** Prüfung: Abbrechen ändert nichts.
+- [x] **4.5 Besserer GEDCOM-Austausch (D7).** Geburtsname, „um 1890“, lange Notizen, ältere Zeichensätze. Beendete Partnerschaften (`isPartnership: false`) bleiben erhalten. Prüfung: Export und Import ergeben dieselben Daten.
+- [x] **4.6 Leerer Baum und Import mit Vorschau (B5, D8).** Prüfung: Abbrechen ändert nichts.
 - [ ] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
 
 ## Phase 5: Dateien und Stände

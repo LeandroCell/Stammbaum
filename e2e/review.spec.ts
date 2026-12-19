@@ -186,6 +186,7 @@ test("leaves nothing invisible in the way once a notice has faded", async ({ pag
     mimeType: "text/plain",
     buffer: Buffer.from("0 HEAD\n0 @I1@ INDI\n1 NAME Eva /Muster/\n0 TRLR"),
   });
+  await page.getByRole("button", { name: "Stammbaum ersetzen" }).click();
   const notice = page.getByText("Gespeichert", { exact: true });
   await expect(notice).toBeVisible();
   // Playwright counts transparent elements as visible, as does a finger.

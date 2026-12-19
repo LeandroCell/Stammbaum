@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { exportGedcom } from "./gedcomExport";
 import { parseGedcom } from "./gedcomImport";
 import { people, families } from "./sampleData";
+import type { Family, Person, Tree } from "./types";
 
 describe("exportGedcom", () => {
   const output = exportGedcom(people, families);
@@ -59,5 +60,80 @@ describe("exportGedcom", () => {
     const originalChildCounts = families.map((f) => f.childrenIds.length).sort();
     const reimportedChildCounts = reimported.families.map((f) => f.childrenIds.length).sort();
     expect(reimportedChildCounts).toEqual(originalChildCounts);
+  });
+});
+
+// Without ids, which every import gives anew.
+function comparable({ people, families }: Tree) {
+  const position = new Map(people.map((p, index) => [p.id, index]));
+  const positions = (ids: string[]) => ids.map((id) => position.get(id));
+  return JSON.parse(
+    JSON.stringify({
+      people: people.map(({ id: _, photos: _photos, documents: _documents, sources, ...person }) => ({
+        ...person,
+        sources: sources?.map(({ id: _source, ...source }) => source),
+      })),
+      families: families.map(({ partnerIds, childrenIds, isPartnership }) => ({
+        partners: positions(partnerIds).sort(),
+        children: positions(childrenIds),
+        isPartnership,
+      })),
+    })
+  );
+}
+const roundTrip = (tree: Tree) => parseGedcom(exportGedcom(tree.people, tree.families));
+
+describe("export and import again", () => {
+  it("keeps the sample family", () => {
+    expect(comparable(roundTrip({ people, families }))).toEqual(comparable({ people, families }));
+  });
+
+  it("keeps everything in many random trees", () => {
+    let seed = 7;
+    const below = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const pick = <T,>(...options: T[]) => options[below(options.length)];
+    const text = () =>
+      pick("Über @ Feld/Wald", "Ø Ąż", "@I1@", "2 DATE 1890", "a".repeat(290), "O'Neill (der Ältere)", "👨‍👩‍👧 Müller");
+    const long = () =>
+      pick(undefined, "kurz", "x@y ".repeat(120) + "Ende", "👍".repeat(300), "eins\n\n  zwei  \n1 NAME drei\n" + "ö ".repeat(400) + ".");
+    const date = () =>
+      pick(undefined, "1890", "1890-05", "1890-05-03", "um 1890", "vor 1890-05", "nach 1890-05-03", "1889–1891", "ca. 1890", "unbekannt", "12.3.1890");
+    for (let round = 0; round < 200; round++) {
+      const people: Person[] = Array.from({ length: 1 + below(8) }, (_, i) => ({
+        id: `p${i}`,
+        firstName: pick("", text()),
+        lastName: pick("", text()),
+        birthName: pick(undefined, text()),
+        gender: pick(undefined, "male", "female", "other"),
+        birthDate: date(),
+        birthPlace: pick(undefined, text()),
+        deathDate: date(),
+        deathPlace: pick(undefined, text()),
+        biography: long(),
+        sources: pick(undefined, [{ id: "s", title: text(), url: pick(undefined, "https://a.de/@x?y=1#z"), note: long() }]),
+      }));
+      const families: Family[] = Array.from({ length: below(5) }, (_, i) => {
+        const [a, b, ...children] = people.map((p) => p.id).sort(() => below(3) - 1);
+        const partnerIds = pick([a, b], [a], []).filter(Boolean);
+        const childrenIds = children.slice(0, below(4));
+        return { id: `f${i}`, partnerIds, childrenIds, ...(childrenIds.length > 0 && pick({}, { isPartnership: false as const })) };
+      }).filter((family) => family.partnerIds.length + family.childrenIds.length > 1);
+      const tree = { people, families };
+      expect(comparable(roundTrip(tree))).toEqual(comparable(tree));
+    }
+  });
+
+  it("writes no line longer than the standard allows for notes", () => {
+    const biography = "Lange Geschichte mit vielen Wörtern. ".repeat(50);
+    const output = exportGedcom([{ id: "a", firstName: "A", lastName: "B", biography }], []);
+    expect(Math.max(...output.split("\n").map((line) => line.length))).toBeLessThanOrEqual(255);
+    expect(output).toContain("2 CONC ");
+  });
+
+  it("calls a mother without a partner a wife", () => {
+    const mother = { id: "a", firstName: "A", lastName: "B", gender: "female" as const };
+    const output = exportGedcom([mother, { ...mother, id: "b" }], [{ id: "f", partnerIds: ["a"], childrenIds: ["b"] }]);
+    expect(output).toContain("1 WIFE @I1@");
+    expect(output).not.toContain("HUSB");
   });
 });

@@ -1,239 +1,197 @@
 import { newId } from "../domain/editTree";
-import type { Family, Gender, Person } from "./types";
+import { isWebLink } from "../domain/links";
+import { fromGedcomDate } from "./gedcomDate";
+import type { Family, Gender, Person, Source, Tree } from "./types";
 
-interface GedcomLine {
-  level: number;
-  xref?: string;
+// One line of the file with the lines below it that belong to it.
+interface Entry {
   tag: string;
-  value?: string;
+  xref?: string;
+  value: string;
+  children: Entry[];
 }
 
-const GEDCOM_MONTHS: Record<string, string> = {
-  JAN: "01",
-  FEB: "02",
-  MAR: "03",
-  APR: "04",
-  MAY: "05",
-  JUN: "06",
-  JUL: "07",
-  AUG: "08",
-  SEP: "09",
-  OCT: "10",
-  NOV: "11",
-  DEC: "12",
+export interface GedcomContent extends Tree {
+  // What the tree has no place for, such as { Hochzeiten: 12 }.
+  skipped: Record<string, number>;
+}
+
+const SKIPPED_TAGS: Record<string, string> = {
+  MARR: "Hochzeiten",
+  OBJE: "Bilder und Dateien",
+  OCCU: "Berufe",
+  RESI: "Wohnorte",
+  BAPM: "Taufen",
+  CHR: "Taufen",
+  BURI: "Beerdigungen",
+  EMIG: "Auswanderungen",
+  IMMI: "Einwanderungen",
+  RELI: "Konfessionen",
+  EDUC: "Ausbildungen",
 };
 
-function parseLine(rawLine: string): GedcomLine {
-  const trimmed = rawLine.trim();
-  const firstSpace = trimmed.indexOf(" ");
-  if (firstSpace === -1) {
-    return { level: Number(trimmed), tag: "" };
-  }
-  const level = Number(trimmed.slice(0, firstSpace));
-  const rest = trimmed.slice(firstSpace + 1).trim();
+const MAX_TITLE = 300;
 
-  if (rest.startsWith("@")) {
-    const closingIndex = rest.indexOf("@", 1);
-    const xref = rest.slice(1, closingIndex);
-    const afterXref = rest.slice(closingIndex + 1).trim();
-    const tagSpace = afterXref.indexOf(" ");
-    const tag = tagSpace === -1 ? afterXref : afterXref.slice(0, tagSpace);
-    const value = tagSpace === -1 ? undefined : afterXref.slice(tagSpace + 1).trim();
-    return { level, xref, tag, value };
-  }
-
-  const tagSpace = rest.indexOf(" ");
-  const tag = tagSpace === -1 ? rest : rest.slice(0, tagSpace);
-  const value = tagSpace === -1 ? undefined : rest.slice(tagSpace + 1).trim();
-  return { level, tag, value };
-}
-
-function stripPointer(value: string): string {
-  return value.replace(/@/g, "");
-}
-
-function parseGedcomName(raw: string): { firstName: string; lastName: string } {
-  const match = raw.match(/^(.*?)\s*\/(.*)\/\s*$/);
-  if (match) {
-    return { firstName: match[1].trim(), lastName: match[2].trim() };
-  }
-  return { firstName: raw.trim(), lastName: "" };
-}
-
-function parseGedcomSex(raw: string | undefined): Gender | undefined {
-  if (raw === "M") return "male";
-  if (raw === "F") return "female";
-  return undefined;
-}
-
-// ponytail: covers the common "DD MON YYYY" / "MON YYYY" / "YYYY" cases and
-// strips ABT/BEF/AFT/CAL/EST qualifiers. Ranges (BET ... AND ...), double
-// dating, and non-Gregorian calendars are kept as raw text rather than
-// dropped, so nothing is silently lost — just not usable for date sorting.
-function parseGedcomDate(raw: string): string | undefined {
-  const cleaned = raw.replace(/^(ABT|BEF|AFT|CAL|EST)\s+/i, "").trim();
-  const parts = cleaned.split(/\s+/);
-
-  if (parts.length === 3) {
-    const [day, monthAbbr, year] = parts;
-    const month = GEDCOM_MONTHS[monthAbbr.toUpperCase()];
-    if (month && /^\d{1,2}$/.test(day) && /^\d{4}$/.test(year)) {
-      return `${year}-${month}-${day.padStart(2, "0")}`;
+function readEntries(text: string): Entry[] {
+  const root: Entry = { tag: "", value: "", children: [] };
+  // The last entry on every level; index 0 holds the whole file.
+  const path = [root];
+  for (const line of text.replace(/^\ufeff/, "").split(/\r\n|\r|\n/)) {
+    if (line.trim() === "") continue;
+    const match = line.match(/^\s*(\d{1,2})\s+(?:@([^@]+)@\s+)?([A-Z_][A-Z0-9_]*)(?: (.*))?$/);
+    const level = match ? Number(match[1]) : -1;
+    if (!match || level >= path.length) {
+      // Some programs break long notes without starting a proper line.
+      while (/^CON[TC]$/.test(path[path.length - 1].tag)) path.pop();
+      if (path.length > 1) path[path.length - 1].children.push({ tag: "CONT", value: line, children: [] });
+      continue;
     }
+    const entry: Entry = { tag: match[3], xref: match[2], value: match[4] ?? "", children: [] };
+    path[level].children.push(entry);
+    path.length = level + 1;
+    path.push(entry);
   }
-  if (parts.length === 2) {
-    const [monthAbbr, year] = parts;
-    const month = GEDCOM_MONTHS[monthAbbr.toUpperCase()];
-    if (month && /^\d{4}$/.test(year)) {
-      return `${year}-${month}`;
-    }
-  }
-  if (parts.length === 1 && /^\d{4}$/.test(parts[0])) {
-    return parts[0];
-  }
-
-  return cleaned || undefined;
+  return root.children;
 }
 
-interface IndiDraft {
-  id: string;
-  firstName?: string;
-  lastName?: string;
-  gender?: Gender;
-  birthDate?: string;
-  birthPlace?: string;
-  deathDate?: string;
-  deathPlace?: string;
+const all = (entry: Entry | undefined, tag: string) => entry?.children.filter((child) => child.tag === tag) ?? [];
+const first = (entry: Entry | undefined, tag: string) => all(entry, tag)[0] as Entry | undefined;
+const unescape = (value: string) => value.replace(/@@/g, "@");
+const pointerOf = (entry: Entry) => entry.value.trim().match(/^@([^@]+)@$/)?.[1];
+
+function lineOf(entry: Entry | undefined): string | undefined {
+  return (entry && unescape(entry.value).trim()) || undefined;
 }
 
-interface FamDraft {
-  id: string;
-  partnerIds: string[];
-  childrenIds: string[];
+// With the lines that continue it: CONT starts a new one, CONC doesn't.
+function textOf(entry: Entry): string {
+  return entry.children.reduce((text, { tag, value }) => {
+    if (tag === "CONT") return `${text}\n${unescape(value)}`;
+    return tag === "CONC" ? text + unescape(value) : text;
+  }, unescape(entry.value));
 }
 
-export function parseGedcom(text: string): { people: Person[]; families: Family[] } {
-  const lines = text
-    .split(/\r\n|\r|\n/)
-    .filter((line) => line.trim() !== "")
-    .map(parseLine);
+function splitName(raw: string): { firstName: string; lastName: string } {
+  const name = unescape(raw).trim();
+  // "Given /Surname/ Suffix". A slash inside the given names has no space before it.
+  const match = name.match(/^(|.*?\s)\/(.*)\/(.*)$/) ?? name.match(/^(.*?)\/(.*)\/(.*)$/);
+  if (!match) return { firstName: name, lastName: "" };
+  const [given, surname, suffix] = match.slice(1).map((part) => part.trim());
+  if (!given) return { firstName: suffix, lastName: surname };
+  return { firstName: given, lastName: [surname, suffix].filter(Boolean).join(" ") };
+}
 
-  const people: Person[] = [];
-  const families: Family[] = [];
+function readNames(indi: Entry): Pick<Person, "firstName" | "lastName" | "birthName"> {
+  const names = all(indi, "NAME");
+  const typeOf = (name: Entry) => lineOf(first(name, "TYPE"))?.toLowerCase();
+  const main = names[0] ? splitName(names[0].value) : { firstName: "", lastName: "" };
+
+  const born = names.slice(1).find((name) => ["maiden", "birth"].includes(typeOf(name) ?? ""));
+  if (born) return { ...main, birthName: splitName(born.value).lastName || undefined };
+
+  // Usually the first name is the one given at birth. Some programs add the
+  // married one as a second name, others in a field of their own.
+  const married = names.slice(1).find((name) => typeOf(name) === "married");
+  const ownField = lineOf(first(names[0], "_MARNM") ?? first(indi, "_MARNM"));
+  const ownName = ownField?.includes("/") ? splitName(ownField).lastName : ownField?.replace(`${main.firstName} `, "");
+  const marriedName = (married && splitName(married.value).lastName) || ownName;
+  if (!marriedName || marriedName === main.lastName) return main;
+  return { ...main, lastName: marriedName, birthName: main.lastName || undefined };
+}
+
+const GENDERS: Record<string, Gender | undefined> = { M: "male", F: "female", X: "other" };
+
+function readEvent(event: Entry | undefined): { date?: string; place?: string } {
+  const date = first(event, "DATE");
+  return { date: date && fromGedcomDate(unescape(date.value)), place: lineOf(first(event, "PLAC")) };
+}
+
+export function parseGedcom(text: string): GedcomContent {
+  const records = readEntries(text);
 
   // Every import gets new ids. The file's own numbers (I1, I2, …) would mean
   // someone else in the next file.
   const ids = new Map<string, string>();
-  const started = new Set<string>();
-  const idOf = (xref: string) => {
-    if (!ids.has(xref)) ids.set(xref, newId("gedcom"));
-    return ids.get(xref)!;
-  };
-  const startRecord = (xref: string) => {
-    if (started.has(xref)) throw new Error(`Die Datei enthält den Eintrag ${xref.slice(0, 20)} mehrfach.`);
-    started.add(xref);
-    return idOf(xref);
-  };
+  const byXref = new Map<string, Entry>();
+  for (const { tag, xref } of records) {
+    if (!xref || (tag !== "INDI" && tag !== "FAM")) continue;
+    if (ids.has(xref)) throw new Error(`Die Datei enthält den Eintrag ${xref.slice(0, 20)} mehrfach.`);
+    ids.set(xref, newId("gedcom"));
+  }
+  for (const record of records) if (record.xref) byXref.set(record.xref, record);
 
-  let currentIndi: IndiDraft | null = null;
-  let currentFam: FamDraft | null = null;
-  let pendingEvent: "BIRT" | "DEAT" | null = null;
-  let noteLines: string[] = [];
+  const idsIn = (family: Entry, ...tags: string[]) =>
+    family.children.filter(({ tag }) => tags.includes(tag)).flatMap((member) => ids.get(pointerOf(member) ?? "") ?? []);
 
-  function flushIndi() {
-    if (!currentIndi) return;
-    people.push({
-      id: currentIndi.id,
-      firstName: currentIndi.firstName ?? "",
-      lastName: currentIndi.lastName ?? "",
-      gender: currentIndi.gender,
-      birthDate: currentIndi.birthDate,
-      birthPlace: currentIndi.birthPlace,
-      deathDate: currentIndi.deathDate,
-      deathPlace: currentIndi.deathPlace,
-      biography: noteLines.length > 0 ? noteLines.join("\n") : undefined,
+  function readNotes(entry: Entry): string | undefined {
+    const notes = all(entry, "NOTE").map((note) => textOf(byXref.get(pointerOf(note) ?? "") ?? note));
+    return notes.filter((note) => note !== "").join("\n") || undefined;
+  }
+
+  function readSource(citation: Entry): Source | undefined {
+    const record = byXref.get(pointerOf(citation) ?? "");
+    const titled = record ? first(record, "TITL") : citation;
+    const link = lineOf(first(citation, "_URL"));
+    const title = (titled && textOf(titled).trim()) || link;
+    if (!title) return undefined;
+    const isLink = link !== undefined && isWebLink(link);
+    const isLong = title.length > MAX_TITLE || title.includes("\n");
+    const notes = [isLong && title, lineOf(first(citation, "PAGE")), !isLink && link, readNotes(citation)];
+    return {
+      id: newId("source"),
+      title: isLong ? `${title.replace(/\s+/g, " ").slice(0, 100).trim()} …` : title,
+      url: isLink ? link : undefined,
+      note: notes.filter(Boolean).join("\n") || undefined,
+    };
+  }
+
+  const people = records
+    .filter(({ tag, xref }) => tag === "INDI" && xref)
+    .map((indi): Person => {
+      const birth = readEvent(first(indi, "BIRT"));
+      const deathEntry = first(indi, "DEAT");
+      const death = readEvent(deathEntry);
+      // "Y" says that someone has died, though nobody knows when.
+      const isOnlyKnownDead = lineOf(deathEntry) === "Y" && !death.date && !death.place;
+      const sources = all(indi, "SOUR").flatMap((citation) => readSource(citation) ?? []);
+      return {
+        id: ids.get(indi.xref!)!,
+        ...readNames(indi),
+        gender: GENDERS[lineOf(first(indi, "SEX"))?.toUpperCase() ?? ""],
+        birthDate: birth.date,
+        birthPlace: birth.place,
+        deathDate: isOnlyKnownDead ? "unbekannt" : death.date,
+        deathPlace: death.place,
+        biography: readNotes(indi),
+        sources: sources.length > 0 ? sources : undefined,
+      };
     });
-    noteLines = [];
-  }
-
-  function flushFam() {
-    if (!currentFam) return;
-    families.push({ id: currentFam.id, partnerIds: currentFam.partnerIds, childrenIds: currentFam.childrenIds });
-  }
-
-  for (const line of lines) {
-    if (line.level === 0) {
-      flushIndi();
-      flushFam();
-      currentIndi = null;
-      currentFam = null;
-      pendingEvent = null;
-
-      if (line.xref && line.tag === "INDI") {
-        currentIndi = { id: startRecord(line.xref) };
-      } else if (line.xref && line.tag === "FAM") {
-        currentFam = { id: startRecord(line.xref), partnerIds: [], childrenIds: [] };
-      }
-      continue;
-    }
-
-    if (currentIndi) {
-      if (line.level === 1) {
-        pendingEvent = null;
-        if (line.tag === "NAME" && line.value) {
-          const { firstName, lastName } = parseGedcomName(line.value);
-          currentIndi.firstName = firstName;
-          currentIndi.lastName = lastName;
-        } else if (line.tag === "SEX") {
-          currentIndi.gender = parseGedcomSex(line.value);
-        } else if (line.tag === "BIRT") {
-          pendingEvent = "BIRT";
-        } else if (line.tag === "DEAT") {
-          pendingEvent = "DEAT";
-        } else if (line.tag === "NOTE" && line.value) {
-          noteLines.push(line.value);
-        }
-      } else if (line.level === 2 && pendingEvent) {
-        if (line.tag === "DATE" && line.value) {
-          const date = parseGedcomDate(line.value);
-          if (pendingEvent === "BIRT") currentIndi.birthDate = date;
-          else currentIndi.deathDate = date;
-        } else if (line.tag === "PLAC" && line.value) {
-          if (pendingEvent === "BIRT") currentIndi.birthPlace = line.value;
-          else currentIndi.deathPlace = line.value;
-        }
-      } else if (line.level === 2 && line.tag === "CONT" && noteLines.length > 0) {
-        noteLines[noteLines.length - 1] += `\n${line.value ?? ""}`;
-      }
-    } else if (currentFam) {
-      if (line.level === 1 && line.value) {
-        if (line.tag === "HUSB" || line.tag === "WIFE") {
-          currentFam.partnerIds.push(idOf(stripPointer(line.value)));
-        } else if (line.tag === "CHIL") {
-          currentFam.childrenIds.push(idOf(stripPointer(line.value)));
-        }
-      }
-    }
-  }
-
-  flushIndi();
-  flushFam();
 
   if (people.length === 0) {
     throw new Error("Keine Personen (INDI) in der GEDCOM-Datei gefunden.");
   }
 
-  return { people, families: withKnownMembers(people, families) };
-}
-
-// Files can point to people they don't contain or name someone twice.
-function withKnownMembers(people: Person[], families: Family[]): Family[] {
   const known = new Set(people.map((p) => p.id));
-  return families
-    .map((family) => {
-      const partnerIds = [...new Set(family.partnerIds)].filter((id) => known.has(id)).slice(0, 2);
-      const childrenIds = [...new Set(family.childrenIds)].filter((id) => known.has(id) && !partnerIds.includes(id));
-      return { ...family, partnerIds, childrenIds };
+  const families = records
+    .filter(({ tag, xref }) => tag === "FAM" && xref)
+    .map((fam): Family => {
+      // Files can point to people they don't contain or name someone twice.
+      const partnerIds = [...new Set(idsIn(fam, "HUSB", "WIFE"))].filter((id) => known.has(id)).slice(0, 2);
+      const childrenIds = [...new Set(idsIn(fam, "CHIL"))].filter((id) => known.has(id) && !partnerIds.includes(id));
+      // Without children, a couple that separated would vanish from the tree.
+      const hasSeparated = first(fam, "DIV") && childrenIds.length > 0;
+      return { id: ids.get(fam.xref!)!, partnerIds, childrenIds, ...(hasSeparated && { isPartnership: false }) };
     })
     .filter((family) => family.partnerIds.length + family.childrenIds.length > 1);
+
+  const skipped: Record<string, number> = {};
+  for (const record of records) {
+    if (record.tag !== "INDI" && record.tag !== "FAM") continue;
+    for (const { tag } of record.children) {
+      const name = SKIPPED_TAGS[tag];
+      if (name) skipped[name] = (skipped[name] ?? 0) + 1;
+    }
+  }
+
+  return { people, families, skipped };
 }

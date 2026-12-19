@@ -38,12 +38,12 @@ describe("useFamilyData edits", () => {
     expect(find("child1")).toBeUndefined();
   });
 
-  describe("importGedcomFile", () => {
+  describe("GEDCOM import", () => {
     const validGedcom = "0 HEAD\n0 @I1@ INDI\n1 NAME Erika /Muster/\n1 SEX F\n0 TRLR";
 
     it("sets isLoading while the import is in progress and clears it afterward", async () => {
       const file = new File([validGedcom], "test.ged");
-      const promise = useFamilyData.getState().importGedcomFile(file);
+      const promise = useFamilyData.getState().readGedcomFile(file);
       expect(useFamilyData.getState().isLoading).toBe(true);
       await promise;
       expect(useFamilyData.getState().isLoading).toBe(false);
@@ -51,16 +51,28 @@ describe("useFamilyData edits", () => {
 
     it("replaces people and families with the imported data on success", async () => {
       const file = new File([validGedcom], "test.ged");
-      await useFamilyData.getState().importGedcomFile(file);
+      await store().readGedcomFile(file);
+      await store().applyImport();
       const state = useFamilyData.getState();
+      expect(state.importPreview).toBeNull();
       expect(state.people).toHaveLength(1);
       expect(state.people[0]).toMatchObject({ firstName: "Erika", lastName: "Muster" });
       expect(state.error).toBeNull();
     });
 
+    it("changes nothing before it is confirmed or when it is cancelled", async () => {
+      const { people, revision } = store();
+      await store().readGedcomFile(new File([validGedcom], "test.ged"));
+      expect(store().importPreview).toMatchObject({ fileName: "test.ged", tree: { people: [{ firstName: "Erika" }] } });
+      expect(store().people).toBe(people);
+      store().cancelImport();
+      await store().applyImport();
+      expect(store()).toMatchObject({ people, revision, importPreview: null, unsavedEdits: [] });
+    });
+
     it("keeps the existing data and sets an error when the file is invalid", async () => {
       const file = new File(["0 HEAD\n0 TRLR"], "empty.ged");
-      await useFamilyData.getState().importGedcomFile(file);
+      await useFamilyData.getState().readGedcomFile(file);
       const state = useFamilyData.getState();
       expect(state.error).toBeInstanceOf(Error);
       expect(state.people.some((p) => p.id === "me")).toBe(true);
@@ -355,7 +367,8 @@ describe("useFamilyData network integration", () => {
       it("warns when an own import would replace everything", async () => {
         const server = await loadFresh();
         await server.stored.save((await server.stored.load()).tree, 0);
-        await store().importGedcomFile(new File(["0 @I1@ INDI\n1 NAME Erika /Muster/"], "test.ged"));
+        await store().readGedcomFile(new File(["0 @I1@ INDI\n1 NAME Erika /Muster/"], "test.ged"));
+        await store().applyImport();
         expect(store().conflict?.replacesTree).toBe(true);
       });
     });

@@ -28,9 +28,9 @@ function asWritten(date?: string): string | undefined {
   return date?.trim().replace(/^\((.*)\)$/, "$1") || undefined;
 }
 
-// Just the year of a complete date; anything else stays as it was written.
+// Dates become years, also in "um 1890-05" or "1889–1891".
 function yearOrText(date?: string): string | undefined {
-  return date?.match(/^(\d{4})(-\d{2}){0,2}$/)?.[1] ?? asWritten(date);
+  return asWritten(date)?.replace(/(?<!\d)(\d{4})-\d{2}(?:-\d{2})?(?!\d)/g, "$1");
 }
 
 export function formatYears(person: Person, currentYear: number): string {
@@ -41,17 +41,30 @@ export function formatYears(person: Person, currentYear: number): string {
   return lifespanOf(person, currentYear)?.to === undefined ? `${birth} – ?` : birth;
 }
 
-function formatDate(date?: string): string | undefined {
-  const [, year, month, day] = date?.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/) ?? [];
-  if (!year) return asWritten(date) && `(${asWritten(date)})`;
-  if (!month || !day) return year;
-  const written = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).toLocaleDateString("de-DE", {
+// "3. Mai 1890", or just the year if the day isn't known.
+function formatPlainDate(date: string): string | undefined {
+  const [, year, month, day] = date.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/) ?? [];
+  if (!year || !month || !day) return year;
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).toLocaleDateString("de-DE", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
-  return `am ${written}`;
+}
+
+// Reads on after "Geboren".
+function formatDate(date?: string): string | undefined {
+  const written = asWritten(date);
+  if (!written) return undefined;
+  const plain = formatPlainDate(written);
+  if (plain) return plain.length > 4 ? `am ${plain}` : plain;
+  const [, word, rest = ""] = written.match(/^(um|vor|nach) (.+)$/) ?? [];
+  const approximate = formatPlainDate(rest);
+  if (approximate) return `${word} ${word !== "um" && approximate.length > 4 ? "dem " : ""}${approximate}`;
+  const [from, to, ...more] = written.split("–").map(formatPlainDate);
+  if (from && to && more.length === 0) return `zwischen ${from} und ${to}`;
+  return `(${written})`;
 }
 
 function formatEvent(event: string, date?: string, place?: string): string | undefined {

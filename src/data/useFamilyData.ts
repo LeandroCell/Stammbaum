@@ -4,6 +4,7 @@ import { checkTree } from "../domain/treeSchema";
 import { changePassword, signIn, signOut } from "./account";
 import { NotSignedInError } from "./api";
 import { parseGedcom } from "./gedcomImport";
+import { decodeGedcom } from "./gedcomText";
 import { repository } from "./repository";
 import type { Family, Person, StoredTree, Tree } from "./types";
 
@@ -18,6 +19,13 @@ export interface Conflict {
   dropped: { label: string; reason: string }[];
   // An import among the edits would replace everything the other person did.
   replacesTree: boolean;
+}
+
+// A file that was read but replaces nothing until the user says so.
+export interface ImportPreview {
+  fileName: string;
+  tree: Tree;
+  skipped: Record<string, number>;
 }
 
 interface FamilyDataState {
@@ -50,7 +58,11 @@ interface FamilyDataState {
   // nothing, when the edit isn't possible.
   savePerson: (edit: PersonEdit) => Promise<void>;
   deletePerson: (personId: string) => Promise<void>;
-  importGedcomFile: (file: File) => Promise<void>;
+  importPreview: ImportPreview | null;
+  readGedcomFile: (file: File) => Promise<void>;
+  // Replaces the whole tree by the previewed one.
+  applyImport: () => Promise<void>;
+  cancelImport: () => void;
   retrySaving: () => Promise<void>;
   // "keepMine" leaves out the edits listed as dropped.
   resolveConflict: (choice: "keepMine" | "discardMine") => Promise<void>;
@@ -75,6 +87,7 @@ const signedOut = {
   revision: 0,
   hasLoaded: false,
   isLoading: false,
+  importPreview: null,
   loadError: null,
   saveState: "saved" as const,
   saveError: null,
@@ -84,16 +97,16 @@ const signedOut = {
   needsLogin: false,
 };
 
-// ponytail: FileReader instead of the newer Blob.text() — both work in
+// ponytail: FileReader instead of the newer Blob.arrayBuffer() — both work in
 // every real browser, but this project's test environment (jsdom) doesn't
-// implement Blob.text() yet, and FileReader is the one that's testable
+// implement Blob.arrayBuffer() yet, and FileReader is the one that's testable
 // there too.
-function readFileAsText(file: File): Promise<string> {
+function readBytes(file: File): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
     reader.onerror = () => reject(reader.error ?? new Error("Datei konnte nicht gelesen werden."));
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
   });
 }
 
@@ -286,19 +299,30 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     // ponytail: a GEDCOM import replaces the whole tree rather than merging
     // it into the current one — the file represents a complete, independent
     // family tree, and there's no reliable way to match its ids against ours.
-    importGedcomFile: async (file) => {
+    applyImport: async () => {
+      const preview = get().importPreview;
+      if (!preview) return;
+      set({ importPreview: null });
+      await edit({
+        label: "Ganzen Stammbaum durch einen Import ersetzt",
+        apply: () => preview.tree,
+        replacesTree: true,
+      });
+    },
+
+    cancelImport: () => set({ importPreview: null }),
+
+    readGedcomFile: async (file) => {
       set({ isLoading: true, error: null });
       try {
-        const imported = parseGedcom(await readFileAsText(file));
-        set({ isLoading: false });
-        await edit({
-          label: "Ganzen Stammbaum durch einen Import ersetzt",
-          apply: () => imported,
-          replacesTree: true,
-        });
+        const { skipped, ...tree } = parseGedcom(decodeGedcom(await readBytes(file)));
+        checkTree(tree);
+        // Meanwhile someone may have signed out.
+        if (get().hasLoaded) set({ importPreview: { fileName: file.name, tree, skipped } });
       } catch (err) {
-        set({ isLoading: false, error: toError(err) });
+        set({ error: toError(err) });
       }
+      set({ isLoading: false });
     },
 
     retrySaving: save,
