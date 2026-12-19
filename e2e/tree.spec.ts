@@ -70,6 +70,8 @@ test("loses nobody's edit when two people change the tree", async ({ page, brows
   await page.reload();
   await page.getByRole("button", { name: /Ben Berger/ }).click();
   await expect(page.getByText("Geburtsort: Kiel")).toBeVisible();
+  // On a phone the open panel covers the tree.
+  await page.getByRole("button", { name: "Schließen" }).click();
   await page.getByRole("button", { name: /Max Berger/ }).click();
   await expect(page.getByText("Geburtsort: Hamburg")).toBeVisible();
   await other.context().close();
