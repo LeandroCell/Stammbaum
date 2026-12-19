@@ -1,0 +1,17 @@
+# 0003: Fotos und PDFs liegen in Postgres
+
+Status: Accepted · Datum: 2026-12-19
+
+## Kontext
+Einige hundert Fotos und PDFs dürfen nur nach der Anmeldung abrufbar sein. Eine Anfrage an Vercel darf höchstens 4,5 MB groß sein.
+
+## Entscheidung
+Eigene Tabelle `files` mit Bild, Vorschaubild und Typ. Der Browser verkleinert Fotos vor dem Hochladen. Ausgeliefert wird über die App, nach Prüfung der Sitzung. Dateien ändern sich nie, deshalb darf der Browser sie dauerhaft privat zwischenspeichern.
+
+## Alternativen
+- **Vercel Blob (privat):** für Dateien gemacht und im Gratis-Tarif enthalten (1 GB). Bedeutet aber einen zweiten Speicher, einen weiteren Zugangsschlüssel und Aufräumen über zwei Systeme hinweg. Wird eine Grenze überschritten, ist der Zugriff 30 Tage gesperrt.
+
+## Folgen
+- 500 Fotos belegen geschätzt 150 bis 200 MB von 1 GB.
+- Neon erlaubt 5 GB Datenverkehr im Monat. Baum und Karten laden nur Vorschaubilder.
+- Reicht der Platz nicht mehr, lässt sich der Speicher hinter der Datei-Adresse austauschen.

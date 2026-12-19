@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stammbaum – Gestaltungsentwurf</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#edf0ee,#101312); --card:light-dark(#fff,#1e2321); --text:light-dark(#17201b,#eef2ef); --text-2:light-dark(#53605a,#a9b4ae);
+  --line:light-dark(#a3aea8,#56615b); --hair:light-dark(rgb(23 32 27/.1),rgb(238 242 239/.12));
+  --accent:light-dark(#2b6b4c,#86cba5); --on-accent:light-dark(#fff,#0e1a14);
+  --glass:light-dark(#fff,#262c29); --rim:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.16)); --shadow:0 8px 28px light-dark(rgb(20 30 25/.12),rgb(0 0 0/.4));
+  --g:.55; /* Glasstärke 0..1 */
+  --fill:calc(100% - var(--g)*55%); --blur:calc(var(--g)*18px);
+}
+html{height:100%;overflow:hidden}.stage{position:fixed;inset:0;overflow:hidden}
+*{box-sizing:border-box;margin:0}
+body{height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);font:400 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;min-height:44px;border-radius:14px;padding:0 14px;transition:background-color .15s}
+button:hover{background:var(--hair)} :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.glass{position:absolute;z-index:2;border-radius:22px;background:color-mix(in srgb,var(--glass) var(--fill),transparent);
+  backdrop-filter:blur(var(--blur)) saturate(1.35);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.35);
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--hair),var(--shadow)}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass{background:var(--glass)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+.bar{top:16px;right:16px;display:flex;align-items:center;gap:4px;padding:4px}
+.bar input{width:220px;height:44px;border:0;border-radius:18px;background:var(--hair);padding:0 16px}
+.bar input::placeholder{color:var(--text-2)}
+.seg{display:flex}.seg [aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.14);font-weight:600}
+.primary{background:var(--accent);color:var(--on-accent);border-radius:18px;font-weight:600}.primary:hover{background:var(--accent);filter:brightness(1.08)}
+#tree{position:absolute;left:0;top:0;transform-origin:0 0}
+#tree svg{position:absolute;overflow:visible;fill:none;stroke:var(--line);stroke-width:1.5}
+#tree svg .on{stroke:var(--accent);stroke-width:2.5}
+.card{position:absolute;width:196px;height:76px;padding:10px 12px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 1px 2px rgb(0 0 0/.05);display:grid;grid-template-columns:40px 1fr;column-gap:10px;text-align:left}
+.card:hover{background:var(--card)} .card.sel{box-shadow:0 0 0 2.5px var(--accent)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--hair);display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--text-2)}
+.card b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.card small{font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.life{grid-column:1/-1;height:3px;border-radius:2px;background:var(--hair);position:relative;margin-top:7px}
+.life i{position:absolute;inset-block:0;border-radius:2px;background:var(--text-2)} .sel .life i,.on .life i{background:var(--accent)}
+.panel{left:16px;top:16px;bottom:16px;width:340px;padding:20px;overflow:auto;--fill:calc(100% - var(--g)*35%)}
+.panel h1{font-size:24px;font-weight:600;line-height:1.2;margin:12px 0 4px}.panel .meta{color:var(--text-2)}
+.panel h2{font-size:13px;font-weight:600;color:var(--text-2);margin:24px 0 4px}
+.panel .av{width:72px;height:72px;font-size:22px}
+.rel{display:flex;align-items:center;gap:12px;width:100%;padding:6px 8px;margin-inline:-8px;width:calc(100% + 16px);text-align:left}.rel .av{width:32px;height:32px;font-size:11px}
+.rel span:last-child{margin-left:auto;color:var(--text-2);font-size:13px}
+.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}.quiet{background:var(--hair)}
+.set{right:16px;bottom:16px;padding:14px 18px;width:300px}.set label{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+.set input{width:100%;height:32px;accent-color:var(--accent)}.set div{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2)}
+.grab{display:none}
+@media (max-width:1000px){.bar input{width:120px}}
+@media (max-width:760px){
+  .bar{left:12px;right:12px;top:12px}.bar input{flex:1;width:0}.seg{display:none}.primary span{display:none}
+  .panel{left:8px;right:8px;width:auto;top:auto;bottom:8px;height:46dvh;border-radius:26px;padding-top:8px}
+  .grab{display:block;width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}.set{display:none}
+  .panel .head{display:flex;gap:14px;align-items:center}.panel .av{width:56px;height:56px}.panel h1{font-size:21px;margin-top:0}
+}
+</style>
+</head>
+<body>
+<main class="stage"><div id="tree"><svg width="1" height="1"></svg></div></main>
+
+<aside class="glass panel" aria-label="Person">
+  <div class="grab"></div>
+  <div class="head"><div class="av">CL</div><div><h1>Clara Lindner</h1><p class="meta">geboren am 14. Mai 1994 in Lübeck</p></div></div>
+  <div class="actions"><button class="quiet">Zentrieren</button><button class="quiet">Bearbeiten</button></div>
+  <h2>Eltern</h2>
+  <button class="rel"><span class="av">HL</span>Henrik Lindner<span>1962</span></button>
+  <button class="rel"><span class="av">MB</span>Maren Lindner<span>1965</span></button>
+  <h2>Geschwister</h2>
+  <button class="rel"><span class="av">JL</span>Jonas Lindner<span>1991</span></button>
+  <h2>Kinder</h2>
+  <button class="rel"><span class="av">EL</span>Emil Lindner<span>2022</span></button>
+  <h2>Biografie</h2>
+  <p>Aufgewachsen in Travemünde, Bootsbauerin wie ihr Urgroßvater.</p>
+</aside>
+
+<nav class="glass bar" aria-label="Werkzeuge">
+  <input type="search" aria-label="Person suchen" placeholder="Person suchen">
+  <div class="seg"><button aria-pressed="true">Klassisch</button><button aria-pressed="false">Rund</button></div>
+  <button class="primary" aria-label="Person hinzufügen">+<span> Person</span></button>
+  <button aria-label="Weitere Aktionen">•••</button>
+</nav>
+
+<section class="glass set"><label for="g">Glaseffekt <output id="o"></output></label>
+  <input id="g" type="range" min="0" max="100" value="55"><div><span>Aus</span><span>Stark</span></div><button class="quiet" id="mode" style="width:100%;margin-top:10px">Nur im Entwurf: hell / dunkel</button></section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<script>
+// Entwurf mit erfundener Familie. Kein Produktivcode.
+const P=[["cl","Clara Lindner",1994,0,730,660,1],["jl","Jonas Lindner",1991,0,510,660],["ts","Tarek Samar",1992,0,950,660],
+["hl","Henrik Lindner",1962,0,960,480,1],["mb","Maren Lindner",1965,0,500,480,1],
+["al","Arne Lindner",1934,2011,1070,300,1],["il","Inge Lindner",1937,2019,850,300,1],["kb","Karl Brandt",1931,1998,610,300,1],["eb","Elsa Brandt",1938,0,390,300,1],
+["wl","Wilhelm Lindner",1902,1979,1180,120,1],["fl","Frieda Lindner",1908,1990,960,120,1],["ob","Otto Brandt",1899,1944,610,120,1]];
+const L=[["hl","mb",["cl","jl"]],["al","il",["hl"]],["kb","eb",["mb"]],["wl","fl",["al"]],["ob",null,["kb"]],["cl","ts",[]]];
+const T=document.getElementById("tree"),by={},W=196,H=76,Y0=1895,Y1=2027;
+for(const[id,n,b,d,x,y,on]of P){by[id]={x,y,on};const e=document.createElement("button");e.className="card"+(id=="cl"?" sel":on?" on":"");e.style.cssText=`left:${x}px;top:${y}px`;
+ const l=(b-Y0)/(Y1-Y0)*100,r=((d||Y1)-Y0)/(Y1-Y0)*100;
+ e.innerHTML=`<span class="av">${n.split(" ").map(s=>s[0]).join("")}</span><span style="min-width:0"><b>${n}</b><small>${b}${d?" – "+d:""}</small></span><span class="life"><i style="left:${l}%;width:${r-l}%"></i></span>`;T.append(e)}
+let s="";const c=i=>by[i].x+W/2;
+for(const[a,b,k]of L){const y=by[a].y+H/2,m=b?(c(a)+c(b))/2:c(a),on=k.length?"on":"";if(b)s+=`<path class="${on}" d="M${c(a)} ${y}H${c(b)}"/>`;
+ for(const q of k){const t=by[q].y,h=t-38;s+=`<path class="${by[q].on?"on":""}" d="M${m} ${y}V${h-10}Q${m} ${h} ${m+Math.sign(c(q)-m)*10} ${h}H${c(q)-Math.sign(c(q)-m)*10}Q${c(q)} ${h} ${c(q)} ${h+10}V${t}"/>`}}
+T.querySelector("svg").innerHTML=s;
+// Lichtbrechung: Verschiebungskarte, deren Rand den Hintergrund wie eine Glaskante biegt (nur Chromium).
+const chromium=!!navigator.userAgentData||/Chrome\//.test(navigator.userAgent);
+function lens(el,i){const w=el.offsetWidth,h=el.offsetHeight,R=Math.min(22,h/2),B=16;if(!w)return;const cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d"),im=x.createImageData(w,h);
+ for(let j=0;j<h;j++)for(let k=0;k<w;k++){const px=k-w/2+.5,py=j-h/2+.5,qx=Math.abs(px)-w/2+R,qy=Math.abs(py)-h/2+R,ax=Math.max(qx,0),ay=Math.max(qy,0),len=Math.hypot(ax,ay),dist=R-len-Math.min(Math.max(qx,qy),0);
+  let nx=0,ny=0;if(len>0){nx=ax/len;ny=ay/len}else if(qx>qy)nx=1;else ny=1;const f=dist<B?Math.pow(1-Math.max(dist,0)/B,2):0,o=(j*w+k)*4;
+  im.data[o]=128-Math.sign(px)*nx*f*127;im.data[o+1]=128-Math.sign(py)*ny*f*127;im.data[o+2]=128;im.data[o+3]=255}
+ x.putImageData(im,0,0);let f=document.getElementById("l"+i);if(!f){f=document.createElementNS("http://www.w3.org/2000/svg","filter");f.id="l"+i;defs.append(f)}
+ f.setAttribute("color-interpolation-filters","sRGB");for(const[a,v]of[["x",0],["y",0],["width",w],["height",h]])f.setAttribute(a,v);f.setAttribute("filterUnits","userSpaceOnUse");
+ const g=+document.getElementById("g").value/100;f.innerHTML=`<feImage href="${cv.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${g*70}" xChannelSelector="R" yChannelSelector="G"/>`;
+ el.style.backdropFilter=g?`url(#l${i}) blur(${g*(el.matches(".panel")?14:7)}px) saturate(1.35)`:"none"}
+function draw(){const r=document.getElementById("g");document.documentElement.style.setProperty("--g",r.value/100);o.textContent=r.value+" %";if(chromium)document.querySelectorAll(".glass").forEach(lens)}
+let tx=0,ty=0,k=1;const put=()=>T.style.transform=`translate(${tx}px,${ty}px) scale(${k})`;
+function fit(){const m=innerWidth<=760,x0=m?0:372;k=m?.62:Math.min(1,(innerWidth-x0-32)/990,innerHeight/780);tx=m?innerWidth/2-828*k:x0+(innerWidth-x0)/2-883*k;ty=m?-140:(innerHeight-860*k)/2+10;put();draw()}
+document.getElementById("g").oninput=draw;addEventListener("resize",fit);
+let p=null;T.parentNode.onpointerdown=e=>{if(!e.target.closest(".glass"))p=[e.clientX-tx,e.clientY-ty]};onpointermove=e=>{if(p){tx=e.clientX-p[0];ty=e.clientY-p[1];put()}};onpointerup=()=>p=null;
+let dark=matchMedia("(prefers-color-scheme:dark)").matches;document.getElementById("mode").onclick=()=>{dark=!dark;document.documentElement.style.colorScheme=dark?"dark":"light"};
+fit();
+</script>
+</body>
+</html>

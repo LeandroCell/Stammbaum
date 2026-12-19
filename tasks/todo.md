@@ -1,0 +1,61 @@
+# Aufgaben: Stammbaum V1
+
+Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm run check` grün, Änderungen gelesen, lokal committet. Buchstaben verweisen auf SPEC.md.
+
+## Phase 1: Gerüst
+- [ ] **1.1 Arbeitszweig und ein Prüfbefehl.** `npm run check` prüft Typen (auch Server-Code, der heute nicht geprüft wird), Tests und Build. Prüfung: Befehl grün, absichtlicher Typfehler im Server wird erkannt.
+- [ ] **1.2 Server-Grundgerüst.** `server/app.ts` mit Verteiler und Fehlerformat, Datenbankzugriff für Neon und PGlite, `npm run dev:full`. Prüfung: Test ruft `GET /api/health` mit Datenbankabfrage auf. Nach 1.1.
+- [ ] **1.3 `TreeRepository`.** Oberfläche lädt über die Schnittstelle; Server- und Demo-Ausführung. Prüfung: beide bestehen dieselben Tests. Nach 1.2.
+- [ ] **1.4 Playwright.** Ein Durchstich im Browser: Seite öffnen, Baum aus der Testdatenbank sehen. Prüfung: `npm run test:e2e` grün auf Desktop und Handy. Nach 1.3.
+- [ ] **1.5 Automatische Prüfung auf GitHub.** Workflow führt alle Prüfungen aus, veröffentlicht nichts. Prüfung: erster Lauf grün (nach deinem Okay zum Hochladen). Nach 1.4.
+- [ ] **1.6 Probeveröffentlichung.** Anleitung für Vercel und Neon, Region Frankfurt, erfundene Daten. Prüfung: `/api/health` antwortet online. Braucht deine Konten. Nach 1.2.
+- [ ] **Stopp 1:** Review, `pruefer`, kurzer Bericht.
+
+## Phase 2: Zugang und Speichern
+- [ ] **2.1 Anmelden und Abmelden (A1, A3, A6).** Tabellen, Passwort-Hash, Sitzung, `user:add`. Prüfung: jede Adresse außer Anmelden antwortet ohne Sitzung mit 401.
+- [ ] **2.2 Schutz gegen Ausprobieren (A4).** Zähler in der Datenbank. Prüfung: Sperre greift, läuft ab und trifft keine andere Netzwerkadresse. Nach 2.1.
+- [ ] **2.3 Passwort ändern und Zugang sperren (A3, A5).** Prüfung: andere Sitzungen enden sofort. Nach 2.1.
+- [ ] **2.4 Sicherheitskopfzeilen und Herkunftsprüfung.** Prüfung: Anfrage von fremder Herkunft wird abgelehnt. Nach 2.1.
+- [ ] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 2.1 bis 2.4.
+- [ ] **2.5 Beziehungsregeln als reine Funktionen (B7, D5, D6).** Behebt den Elternverlust; Kreise werden abgelehnt. Prüfung: zuerst ein Test, der den heutigen Fehler zeigt.
+- [ ] **2.6 Speichern mit Revision (B1, B6).** Eingabeprüfung, eine Datenbankanweisung. Prüfung: zwei gleichzeitige Speicherungen ergeben genau einen Erfolg und einen 409. Nach 2.1 und 2.5.
+- [ ] **2.7 Speicherstatus und Ausfälle (B1, B3).** Prüfung: Browser-Test mit unterbrochener Verbindung zeigt Fehler und „Erneut versuchen“, keine Beispieldaten. Nach 2.6.
+- [ ] **2.8 Konfliktdialog (B2).** Prüfung: Browser-Test mit zwei Fenstern, keine Eingabe geht verloren. Nach 2.6.
+- [ ] **Stopp 2:** Review, `pruefer`, Bericht.
+
+## Phase 3: Gestaltung
+- [ ] **3.1 Farben, Schrift und Grundbausteine (E1, E5, E7).** Prüfung: Kontrasttest für alle Farbpaare, hell und dunkel.
+- [ ] **3.2 Glas mit Regler (E2 bis E4).** Prüfung: Text lesbar bei 0, 50 und 100 %, Systemeinstellungen haben Vorrang, Wert bleibt erhalten. Nach 3.1.
+- [ ] **3.3 Karten mit Lebenslinie und hervorgehobene Abstammung.** Prüfung: fehlende und ungenaue Daten, Auswahl ändert die Linie. Nach 3.1.
+- [ ] **3.4 Werkzeugleiste und Menü.** Prüfung: bedienbar ab 360 px, per Tastatur. Nach 3.2.
+- [ ] **3.5 Info-Panel und Blatt von unten (E6).** Prüfung: Wischen, Escape, Fokus kehrt zurück. Nach 3.2.
+- [ ] **3.6 Formular, Anmeldung, Dialoge.** Prüfung: alle bisherigen Formulartests grün. Nach 3.2.
+- [ ] **3.7 Baumsteuerung.** Sanftes Zentrieren, Zoomknöpfe, nur sichtbare Karten. Prüfung: 1.000 Personen, Ansichtswechsel unter 200 ms. Nach 3.3.
+- [ ] **Stopp 3:** Ansicht im Browser, `unslop`, dann `apple-design`, Prüfung auf Barrierefreiheit, `pruefer`, Bericht mit Screenshots.
+
+## Phase 4: Stammbaum
+- [ ] **4.1 Suche (D2).** Umlaute und Geburtsnamen. Prüfung: findet auch unverbundene Personen.
+- [ ] **4.2 Liste „Alle Personen“ (D3).** Prüfung: Anzahl stimmt mit den Daten überein. Nach 4.1.
+- [ ] **4.3 Verwandte im Panel (D4).** Prüfung: Kinder aus mehreren Partnerschaften richtig zugeordnet.
+- [ ] **4.4 Mehrere Partner im Formular (D5).** Prüfung: hinzufügen, entfernen, Kinder behalten ihre Eltern.
+- [ ] **4.5 Besserer GEDCOM-Austausch (D7).** Geburtsname, „um 1890“, lange Notizen, ältere Zeichensätze. Prüfung: Export und Import ergeben dieselben Daten.
+- [ ] **4.6 Leerer Baum und Import mit Vorschau (B5, D8).** Prüfung: Abbrechen ändert nichts.
+- [ ] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
+
+## Phase 5: Dateien und Stände
+- [ ] **5.1 Dateien speichern und ausliefern (C1, C3).** Prüfung: 401 ohne Sitzung, getarnte und zu große Dateien abgelehnt.
+- [ ] **5.2 Fotos verkleinern und anzeigen (C2).** Prüfung: höchstens 1.600 px, keine Standortdaten mehr enthalten. Nach 5.1.
+- [ ] **5.3 PDFs und Quellen im Formular (C3).** Prüfung: Hochladen, Öffnen, Entfernen. Nach 5.1.
+- [ ] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 5.1 bis 5.3.
+- [ ] **5.4 Ältere Stände sichern und wiederherstellen (B4).** Prüfung: Import, dann Wiederherstellen ergibt den vorherigen Stand samt Fotos. Nach 5.1.
+- [ ] **5.5 Aufräumen (C4) und alle älteren Stände löschen.** Prüfung: verwendete Dateien bleiben immer erhalten. Nach 5.4.
+- [ ] **5.6 Belastungsprobe.** 1.000 Personen, 300 Fotos. Prüfung: jede Anfrage unter 4,5 MB, Suche unter 200 ms. Nach 5.5.
+- [ ] **Stopp 5:** Review, `pruefer`, Bericht.
+
+## Phase 6: Demo und Abschluss
+- [ ] **6.1 Erfundene Familie und Demo-Build (F1 bis F3).** Prüfung: keine Server-Adressen im Build, keine Anfragen nach außen.
+- [ ] **6.2 Screenshots (F4).** Per Befehl neu erzeugbar. Nach 6.1.
+- [ ] **6.3 Fehler im Betrieb erkennen.** Fehlerprotokoll ohne persönliche Daten. Prüfung: Test sucht nach Namen im Protokoll.
+- [ ] **6.4 Dokumentation.** README, Einrichtung, Wiederherstellung; veraltete Dateien ersetzen.
+- [ ] **6.5 Abnahme.** Jeden Punkt der SPEC prüfen und die App wirklich benutzen. Nach allen.
+- [ ] **6.6 Veröffentlichen.** App und Demo, nur mit deinem Okay; danach Kurztest online und beide Zugänge. Nach 6.5.
