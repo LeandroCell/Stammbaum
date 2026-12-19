@@ -16,7 +16,7 @@ npx vercel login
 npx vercel link
 ```
 
-Beim zweiten Befehl ein neues Projekt anlegen, zum Beispiel `stammbaum`. Ist das GitHub-Repo mit dem Projekt verbunden, veröffentlicht Vercel künftig jeden Stand von `main` automatisch.
+Das Projekt `stammbaum` gibt es seit dem 19.12.2026, Adresse: https://stammbaum-jet.vercel.app. Der zweite Befehl ist nur auf einem neuen Rechner nötig, dort das vorhandene Projekt auswählen. Mit GitHub ist es absichtlich nicht verbunden: Veröffentlicht wird nur mit dem Befehl aus Schritt 5.
 
 ## 2. Datenbank anlegen
 
@@ -56,6 +56,8 @@ Dein Freund kann sein Passwort danach in der App unter **Passwort ändern** selb
 | `npm run user unlock <Name>` | Zugang wieder freigeben |
 
 ## 5. Veröffentlichen
+
+Auch nötig, nachdem die Datenbank verbunden wurde. Erst danach kennt die App sie.
 
 ```powershell
 npx vercel --prod

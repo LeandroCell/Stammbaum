@@ -21,7 +21,7 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **2.6 Speichern mit Revision (B1, B6).** Eingabeprüfung, eine Datenbankanweisung. Prüfung: zwei gleichzeitige Speicherungen ergeben genau einen Erfolg und einen 409. Nach 2.1 und 2.5.
 - [x] **2.7 Speicherstatus und Ausfälle (B1, B3).** Prüfung: Browser-Test mit unterbrochener Verbindung zeigt Fehler und „Erneut versuchen“, keine Beispieldaten. Nach 2.6.
 - [x] **2.8 Konfliktdialog (B2).** Prüfung: Browser-Test mit zwei Fenstern, keine Eingabe geht verloren. Nach 2.6.
-- [ ] **Stopp 2:** Review, `pruefer`, Bericht.
+- [x] **Stopp 2:** `pruefer` für Anmeldung und Speichern am 2026-12-19, Befunde mit Tests behoben. Offen bleibt 1.6: Die App ist online, es fehlt die Datenbank.
 
 ## Phase 3: Gestaltung
 - [ ] **3.1 Farben, Schrift und Grundbausteine (E1, E5, E7).** Prüfung: Kontrasttest für alle Farbpaare, hell und dunkel.
