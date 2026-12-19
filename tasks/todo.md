@@ -35,8 +35,8 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **Stopp 3:** Ansicht im Browser, `unslop`, dann `apple-design`, Prüfung auf Barrierefreiheit, `pruefer`, Bericht mit Screenshots.
 
 ## Phase 4: Stammbaum
-- [ ] **4.1 Suche (D2). Übernimmt der Kollege.** Umlaute und Geburtsnamen. Prüfung: findet auch unverbundene Personen.
-- [ ] **4.2 Liste „Alle Personen“ (D3). Übernimmt der Kollege.** Prüfung: Anzahl stimmt mit den Daten überein. Nach 4.1.
+- [ ] **4.1 Suche (D2).** Umlaute und Geburtsnamen. Prüfung: findet auch unverbundene Personen.
+- [ ] **4.2 Liste „Alle Personen“ (D3).** Prüfung: Anzahl stimmt mit den Daten überein. Nach 4.1.
 - [ ] **4.3 Verwandte im Panel (D4).** Prüfung: Kinder aus mehreren Partnerschaften richtig zugeordnet.
 - [x] **4.4 Mehrere Partner im Formular (D5).** Prüfung: hinzufügen, entfernen, Kinder behalten ihre Eltern.
 - [ ] **4.5 Besserer GEDCOM-Austausch (D7).** Geburtsname, „um 1890“, lange Notizen, ältere Zeichensätze. Beendete Partnerschaften (`isPartnership: false`) bleiben erhalten. Prüfung: Export und Import ergeben dieselben Daten.
