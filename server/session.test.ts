@@ -41,7 +41,7 @@ describe("signing in", () => {
     expect(wrong.headers.get("Set-Cookie")).toBeNull();
   });
 
-  it.each([{}, { name: "Leandro" }, { name: 1, password: {} }, { name: "Leandro", password: "x".repeat(5000) }])(
+  it.each([{}, { name: "Leandro\0", password: PASSWORD }, { name: "Leandro" }, { name: 1, password: {} }, { name: "Leandro", password: "x".repeat(5000) }])(
     "rejects malformed input %#",
     async (body) => {
       expect((await call("POST", "/api/session", { body })).status).toBe(400);
@@ -90,6 +90,29 @@ describe("ending sessions", () => {
     await setPassword(db, "Leandro", "vier-grosse-Birken");
     expect(await statusWith(cookie)).toBe(401);
     expect((await signIn("Leandro", "vier-grosse-Birken")).status).toBe(200);
+  });
+
+  it("can't be kept alive by signing in with the old password during the change", async () => {
+    // Holds back the new session until the password has been changed.
+    let passwordChanged = () => {};
+    const change = new Promise<void>((resolve) => (passwordChanged = resolve));
+    const slow: Db = {
+      query: async (sql, params) => {
+        if (sql.includes("INSERT INTO sessions")) await change;
+        return db.query(sql, params);
+      },
+    };
+    const response = createTestClient(slow)("POST", "/api/session", { body: { name: "Leandro", password: PASSWORD } });
+    await setPassword(db, "Leandro", "vier-grosse-Birken");
+    passwordChanged();
+    const setCookie = (await response).headers.get("Set-Cookie");
+    if (setCookie) expect(await statusWith(cookieOf(setCookie))).toBe(401);
+  });
+
+  it("stay closed for a locked account even if one were left over", async () => {
+    const cookie = await sessionOf(signIn("Leandro", PASSWORD));
+    await db.query("UPDATE users SET is_locked = true");
+    expect(await statusWith(cookie)).toBe(401);
   });
 
   it.each(["", "__Host-session=", "__Host-session=%E0%A4%A", "__Host-session=abc; __Host-session=def"])(

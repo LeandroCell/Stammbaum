@@ -14,8 +14,11 @@ export function json(status: number, body: unknown, headers: Record<string, stri
 
 export async function readJson(request: Request): Promise<unknown> {
   try {
-    return await request.json();
+    const text = await request.text();
+    // Postgres can't store this character.
+    if (text.includes("\\u0000")) throw new Error();
+    return JSON.parse(text);
   } catch {
-    throw new HttpError(400, "INVALID_REQUEST", "Die Anfrage ist kein gültiges JSON.");
+    throw new HttpError(400, "INVALID_REQUEST", "Die Anfrage ist nicht lesbar.");
   }
 }

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { deletePerson, hasAncestryLoop, type PersonEdit, savePerson } from "../domain/editTree";
-import { signIn, signOut } from "./account";
+import { changePassword, signIn, signOut } from "./account";
 import { NotSignedInError } from "./api";
 import { parseGedcom } from "./gedcomImport";
 import { repository } from "./repository";
@@ -31,6 +31,10 @@ interface FamilyDataState {
   loadTree: () => Promise<void>;
   login: (name: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  // Shows the login screen but keeps unsaved edits, unlike logout.
+  requireLogin: () => void;
+  // Rejects with a message for the user.
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   // Both show at once and then save. They throw a TreeError, changing
   // nothing, when the edit isn't possible.
   savePerson: (edit: PersonEdit) => Promise<void>;
@@ -113,7 +117,7 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       set({ ...tree, revision, hasLoaded: true, isLoading: false, needsLogin: false, saveState: "saved" });
     } catch (err) {
       if (err instanceof NotSignedInError) set({ isLoading: false, needsLogin: true });
-      else set({ isLoading: false, loadError: toError(err) });
+      else set({ isLoading: false, needsLogin: false, loadError: toError(err) });
     }
   }
 
@@ -195,6 +199,17 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       }
       reset();
       set({ ...signedOut, needsLogin: true });
+    },
+
+    requireLogin: () => set({ needsLogin: true }),
+
+    changePassword: async (currentPassword, newPassword) => {
+      try {
+        await changePassword(currentPassword, newPassword);
+      } catch (err) {
+        if (err instanceof NotSignedInError) get().requireLogin();
+        throw err;
+      }
     },
 
     savePerson: (personEdit) => {

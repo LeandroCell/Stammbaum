@@ -5,8 +5,20 @@ export async function signIn(name: string, password: string): Promise<void> {
   await succeed(callApi("POST", "/api/session", { name, password }));
 }
 
+const SIGNED_OUT = "stammbaum-signed-out";
+
 export async function signOut(): Promise<void> {
   await succeed(callApi("DELETE", "/api/session"));
+  const otherTabs = new BroadcastChannel(SIGNED_OUT);
+  otherTabs.postMessage(null);
+  otherTabs.close();
+}
+
+// Returns a function that stops listening.
+export function onSignedOutInOtherTab(listener: () => void): () => void {
+  const otherTabs = new BroadcastChannel(SIGNED_OUT);
+  otherTabs.onmessage = listener;
+  return () => otherTabs.close();
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {

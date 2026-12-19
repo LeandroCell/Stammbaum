@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useFamilyData } from "./data/useFamilyData";
-import { changePassword } from "./data/account";
+import { onSignedOutInOtherTab } from "./data/account";
 import { isDemo } from "./data/repository";
 import { useTreeStore, type ViewMode } from "./state/useTreeStore";
 import { TreeCanvas } from "./components/TreeCanvas/TreeCanvas";
@@ -49,6 +49,8 @@ function App() {
   const people = useFamilyData((s) => s.people);
   const families = useFamilyData((s) => s.families);
   const needsLogin = useFamilyData((s) => s.needsLogin);
+  const requireLogin = useFamilyData((s) => s.requireLogin);
+  const changePassword = useFamilyData((s) => s.changePassword);
   const loadError = useFamilyData((s) => s.loadError);
   const hasLoaded = useFamilyData((s) => s.hasLoaded);
   const loadTree = useFamilyData((s) => s.loadTree);
@@ -90,6 +92,12 @@ function App() {
   useEffect(() => {
     loadTree();
   }, [loadTree]);
+
+  useEffect(() => (isDemo ? undefined : onSignedOutInOtherTab(requireLogin)), [requireLogin]);
+
+  useEffect(() => {
+    if (needsLogin) setIsChangingPassword(false);
+  }, [needsLogin]);
 
   const hasUnsavedEdits = unsavedEdits.length > 0;
   useEffect(() => {

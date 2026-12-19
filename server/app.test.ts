@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { publicRoutes } from "./app.js";
 import type { Db } from "./db.js";
 import { createSignedInClient, createTestClient } from "./testClient.js";
 import { createTestDb } from "./testDb.js";
@@ -35,6 +36,10 @@ describe("app", () => {
     expect(res.status).toBe(401);
     const stored = await db.query<{ revision: number }>("SELECT revision FROM tree_state");
     expect(stored[0].revision).toBe(0);
+  });
+
+  it("is open to strangers only for the health check and signing in", () => {
+    expect(publicRoutes).toEqual(["GET /api/health", "POST /api/session"]);
   });
 
   it("saves a tree and returns it on the next load", async () => {

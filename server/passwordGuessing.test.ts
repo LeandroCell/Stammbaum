@@ -52,7 +52,7 @@ describe("guessing passwords", () => {
   it("opens again after 15 minutes, and attempts while blocked don't extend that", async () => {
     await fail(5, () => signIn("Leandro", "falsch"));
     await db.query("UPDATE login_attempts SET attempted_at = now() - interval '14 minutes'");
-    expect((await signIn("Leandro", PASSWORD)).status).toBe(429);
+    for (let i = 0; i < 6; i++) expect((await signIn("Leandro", PASSWORD)).status).toBe(429);
     await db.query("UPDATE login_attempts SET attempted_at = attempted_at - interval '2 minutes'");
     expect((await signIn("Leandro", PASSWORD)).status).toBe(200);
   });

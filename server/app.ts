@@ -83,6 +83,10 @@ const routes: Record<string, Record<string, Route>> = {
   },
 };
 
+export const publicRoutes = Object.entries(routes).flatMap(([path, methods]) =>
+  Object.keys(methods).flatMap((method) => (methods[method].isPublic ? [`${method} ${path}`] : []))
+);
+
 export function createApp({ db, secureCookies = true }: AppOptions): (request: Request) => Promise<Response> {
   const context = { db, sessions: createSessions(db, secureCookies) };
 

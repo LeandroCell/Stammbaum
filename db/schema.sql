@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   is_locked BOOLEAN NOT NULL DEFAULT false,
+  -- Raised by every password change and lock. A session counts only while it
+  -- carries the same number.
+  access_version INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -24,6 +27,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  access_version INTEGER NOT NULL,
   expires_at TIMESTAMPTZ NOT NULL
 );
 

@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import type { Db } from "./db.js";
 import { createSessions } from "./session.js";
+import type { User } from "./users.js";
 
 interface Options {
   body?: unknown;
@@ -25,8 +26,8 @@ export function createTestClient(db: Db): Call {
 
 // A signed-in client without the deliberately slow password hashing.
 export async function createSignedInClient(db: Db, name = "Test"): Promise<Call> {
-  const [user] = await db.query<{ id: string; name: string }>(
-    "INSERT INTO users (name, password_hash) VALUES ($1, '') RETURNING id, name",
+  const [user] = await db.query<User>(
+    "INSERT INTO users (name, password_hash) VALUES ($1, '') RETURNING id, name, access_version AS \"accessVersion\"",
     [name]
   );
   const cookie = cookieOf(await createSessions(db, true).open(user));

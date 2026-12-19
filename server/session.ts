@@ -28,7 +28,8 @@ export function createSessions(db: Db, isSecure: boolean) {
       if (!token) return null;
       const tokenHash = hashToken(token);
       const [user] = await db.query<User>(
-        `SELECT users.id, users.name FROM sessions JOIN users ON users.id = sessions.user_id
+        `SELECT users.id, users.name, users.access_version AS "accessVersion"
+         FROM sessions JOIN users ON users.id = user_id AND users.access_version = sessions.access_version
          WHERE token_hash = $1 AND expires_at > now() AND NOT is_locked`,
         [tokenHash]
       );
@@ -39,8 +40,9 @@ export function createSessions(db: Db, isSecure: boolean) {
       const token = randomBytes(32).toString("base64url");
       await db.query("DELETE FROM sessions WHERE expires_at <= now()");
       await db.query(
-        `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))`,
-        [hashToken(token), user.id, SESSION_DAYS]
+        `INSERT INTO sessions (token_hash, user_id, access_version, expires_at)
+         VALUES ($1, $2, $3, now() + make_interval(days => $4))`,
+        [hashToken(token), user.id, user.accessVersion, SESSION_DAYS]
       );
       return cookie(token, SESSION_DAYS * 24 * 60 * 60);
     },

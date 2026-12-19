@@ -144,6 +144,25 @@ describe("useFamilyData network integration", () => {
     });
   });
 
+  it("reports a tree that can't be loaded right after signing in", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ name: "Leandro" }))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await store().loadTree();
+    await store().login("Leandro", "geheim123");
+    expect(store().needsLogin).toBe(false);
+    expect(store().loadError?.message).toBe("Serverfehler (500).");
+  });
+
+  it("asks to sign in when the session has ended while changing the password", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+    await expect(store().changePassword("alt", "neu")).rejects.toThrow();
+    expect(store().needsLogin).toBe(true);
+  });
+
   describe("logout", () => {
     beforeEach(async () => {
       stubTreeServer();

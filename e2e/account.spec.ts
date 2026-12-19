@@ -18,6 +18,17 @@ test("shows nothing of the family before signing in and after signing out", asyn
   await expect(page.getByText("Berger")).toHaveCount(0);
 });
 
+test("hides the family in every tab after signing out in one", async ({ page, context }) => {
+  await signIn(page);
+  await expect(page.getByRole("button", { name: /Ben Berger/ })).toBeVisible();
+  const otherTab = await context.newPage();
+  await otherTab.goto("/");
+  await expect(otherTab.getByRole("button", { name: /Ben Berger/ })).toBeVisible();
+  await page.getByRole("button", { name: "Abmelden" }).click();
+  await expect(otherTab.getByRole("button", { name: "Anmelden" })).toBeVisible();
+  await expect(otherTab.getByText("Berger")).toHaveCount(0);
+});
+
 test("changes the password", async ({ page }) => {
   const next = "ein-neues-Testpasswort";
   await signIn(page);
