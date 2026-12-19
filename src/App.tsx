@@ -76,6 +76,7 @@ function App() {
   const families = useFamilyData((s) => s.families);
   const needsLogin = useFamilyData((s) => s.needsLogin);
   const loadError = useFamilyData((s) => s.loadError);
+  const hasLoaded = useFamilyData((s) => s.hasLoaded);
   const loadTree = useFamilyData((s) => s.loadTree);
   const login = useFamilyData((s) => s.login);
   const logout = useFamilyData((s) => s.logout);
@@ -133,6 +134,14 @@ function App() {
           Erneut versuchen
         </button>
       </div>
+    );
+  }
+
+  if (!hasLoaded) {
+    return (
+      <p role="status" className="flex h-screen items-center justify-center bg-slate-100 text-slate-600">
+        Stammbaum wird geladen …
+      </p>
     );
   }
 

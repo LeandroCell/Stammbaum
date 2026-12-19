@@ -44,7 +44,7 @@ interface PersonFormProps {
   people: Person[];
   initialValues: PersonFormValues;
   excludePersonId?: string;
-  onSubmit: (values: PersonFormValues) => void;
+  onSubmit: (values: PersonFormValues) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -158,15 +158,22 @@ function ListEditor<T extends { id: string }>({
 
 export function PersonForm({ mode, people, initialValues, excludePersonId, onSubmit, onCancel }: PersonFormProps) {
   const [values, setValues] = useState<PersonFormValues>(initialValues);
+  const [isSaving, setIsSaving] = useState(false);
   const selectablePeople = people.filter((p) => p.id !== excludePersonId);
 
   function update<K extends keyof PersonFormValues>(key: K, value: PersonFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    onSubmit(values);
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      await onSubmit(values);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -436,9 +443,10 @@ export function PersonForm({ mode, people, initialValues, excludePersonId, onSub
           </button>
           <button
             type="submit"
-            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+            disabled={isSaving}
+            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
           >
-            Speichern
+            {isSaving ? "Speichert …" : "Speichern"}
           </button>
         </div>
       </form>

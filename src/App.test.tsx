@@ -4,29 +4,63 @@ import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import App from "./App";
 import { useTreeStore } from "./state/useTreeStore";
 import { useFamilyData } from "./data/useFamilyData";
-import { families, people } from "./data/sampleData";
 import { stubTreeServer } from "./test/fakeServer";
 
 const initialTreeState = useTreeStore.getState();
 const initialFamilyState = useFamilyData.getState();
 
+async function renderLoadedApp() {
+  render(<App />);
+  await screen.findByRole("heading", { name: "Stammbaum" });
+}
+
 describe("App", () => {
   beforeEach(() => {
     useTreeStore.setState({ ...initialTreeState, centerPersonId: "me" }, true);
-    // Already loaded, so each test can act on the first render.
-    useFamilyData.setState({ ...initialFamilyState, people, families }, true);
+    useFamilyData.setState(initialFamilyState, true);
     stubTreeServer();
   });
 
   it("starts with the person who has the most known ancestors", async () => {
     useTreeStore.setState(initialTreeState, true);
-    render(<App />);
+    await renderLoadedApp();
     expect(screen.getByText("Ben Berger")).toBeInTheDocument();
-    await waitFor(() => expect(useFamilyData.getState().isLoading).toBe(false));
+  });
+
+  it("offers no editing until the tree has arrived", async () => {
+    const { fetchMock } = stubTreeServer();
+    let deliver = () => {};
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementationOnce(async (...args) => {
+      await new Promise<void>((resolve) => (deliver = resolve));
+      return answer(...args);
+    });
+    render(<App />);
+    expect(screen.getByRole("status")).toHaveTextContent("wird geladen");
+    expect(screen.queryByText("+ Neue Person")).not.toBeInTheDocument();
+
+    deliver();
+    expect(await screen.findByText("+ Neue Person")).toBeInTheDocument();
+  });
+
+  it("adds a person only once when 'Speichern' is clicked twice", async () => {
+    const { fetchMock } = stubTreeServer();
+    await renderLoadedApp();
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return answer(...args);
+    });
+    await userEvent.click(screen.getByText("+ Neue Person"));
+    await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
+    await userEvent.type(screen.getByLabelText(/Nachname/), "Berger");
+    await userEvent.dblClick(screen.getByText("Speichern"));
+
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Neue Person" })).not.toBeInTheDocument());
+    expect(useFamilyData.getState().people.filter((p) => p.firstName === "Nina")).toHaveLength(1);
   });
 
   it("asks to retry instead of showing sample data when the server is down", async () => {
-    useFamilyData.setState(initialFamilyState, true);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     render(<App />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Der Server ist nicht erreichbar.");
@@ -38,21 +72,19 @@ describe("App", () => {
   });
 
   it("renders the app title", async () => {
-    render(<App />);
+    await renderLoadedApp();
     expect(screen.getByText("Stammbaum")).toBeInTheDocument();
-    // Let the mount-time loadTree() settle inside act().
-    await waitFor(() => expect(useFamilyData.getState().isLoading).toBe(false));
   });
 
   it("opens the info panel with the clicked person's details", async () => {
-    render(<App />);
+    await renderLoadedApp();
     await userEvent.click(screen.getByText("Thomas Berger"));
     expect(screen.getByText("Zentrieren")).toBeInTheDocument();
     expect(screen.getByText("Geburtsort: München")).toBeInTheDocument();
   });
 
   it("re-centers the tree on the selected person, showing their ancestors instead of their descendants", async () => {
-    render(<App />);
+    await renderLoadedApp();
     await userEvent.click(screen.getByText("Thomas Berger"));
     await userEvent.click(screen.getByText("Zentrieren"));
     // Karl Berger is Thomas's own father — newly visible now that Thomas is
@@ -64,7 +96,7 @@ describe("App", () => {
   });
 
   it("shows the whole tree anchored on the youngest person when 'Alle Personen' is clicked", async () => {
-    render(<App />);
+    await renderLoadedApp();
     await userEvent.click(screen.getByLabelText("Darstellung wählen"));
     await userEvent.click(screen.getByText(/Runder Stammbaum/));
     expect(screen.queryByText("Julia Berger")).not.toBeInTheDocument();
@@ -80,7 +112,7 @@ describe("App", () => {
   });
 
   it("switches to the radial view via the three-dot menu, hiding the sibling that the classic view shows", async () => {
-    render(<App />);
+    await renderLoadedApp();
     expect(screen.getByText("Julia Berger")).toBeInTheDocument();
 
     await userEvent.click(screen.getByLabelText("Darstellung wählen"));
@@ -90,7 +122,7 @@ describe("App", () => {
   });
 
   it("adds a new person connected as a child of the center person", async () => {
-    render(<App />);
+    await renderLoadedApp();
     await userEvent.click(screen.getByText("+ Neue Person"));
 
     await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
@@ -111,7 +143,7 @@ describe("App", () => {
   });
 
   it("edits an existing person's details via the info panel", async () => {
-    render(<App />);
+    await renderLoadedApp();
     await userEvent.click(screen.getByText("Thomas Berger"));
     await userEvent.click(screen.getByText("Bearbeiten"));
 
@@ -125,7 +157,7 @@ describe("App", () => {
   });
 
   it("re-opens the panel when clicking the same person again after collapsing it", async () => {
-    render(<App />);
+    await renderLoadedApp();
     await userEvent.click(screen.getByText("Thomas Berger"));
     await userEvent.click(screen.getByLabelText("Info-Panel ausblenden"));
     expect(screen.getByRole("complementary", { hidden: true })).toHaveAttribute("aria-hidden", "true");
@@ -135,7 +167,7 @@ describe("App", () => {
   });
 
   it("opens the info panel on double-click and doesn't zoom the canvas", async () => {
-    render(<App />);
+    await renderLoadedApp();
     await userEvent.dblClick(screen.getByText("Thomas Berger"));
     expect(screen.getByRole("complementary", { hidden: true })).toHaveAttribute("aria-hidden", "false");
     expect(screen.getByText("Zentrieren")).toBeInTheDocument();
@@ -148,7 +180,7 @@ describe("App", () => {
 
     it("removes the person from the tree after confirming deletion", async () => {
       vi.spyOn(window, "confirm").mockReturnValue(true);
-      render(<App />);
+      await renderLoadedApp();
       await userEvent.click(screen.getByText("Thomas Berger"));
       await userEvent.click(screen.getByText("Löschen"));
 
@@ -159,7 +191,7 @@ describe("App", () => {
 
   describe("GEDCOM-Import", () => {
     it("replaces the tree with the imported people and centers on the first one", async () => {
-      render(<App />);
+      await renderLoadedApp();
       const file = new File(
         ["0 HEAD\n0 @I1@ INDI\n1 NAME Erika /Muster/\n1 SEX F\n0 TRLR"],
         "test.ged",
@@ -174,7 +206,7 @@ describe("App", () => {
     });
 
     it("shows a dismissible error and keeps the current tree when the file is invalid", async () => {
-      render(<App />);
+      await renderLoadedApp();
       const file = new File(["0 HEAD\n0 TRLR"], "empty.ged", { type: "text/plain" });
 
       const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -203,7 +235,7 @@ describe("App", () => {
       });
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-      render(<App />);
+      await renderLoadedApp();
       await userEvent.click(screen.getByText("GEDCOM exportieren"));
 
       expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));

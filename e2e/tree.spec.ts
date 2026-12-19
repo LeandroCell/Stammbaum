@@ -16,6 +16,8 @@ test("keeps an edit after reloading the page", async ({ page }) => {
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByLabel("Geburtsort").fill("Kiel");
   await page.getByRole("button", { name: "Speichern" }).click();
+  // The form closes only after the server has answered.
+  await expect(page.getByRole("form", { name: "Person bearbeiten" })).toBeHidden();
   await expect(page.getByText("Geburtsort: Kiel")).toBeVisible();
 
   await page.reload();

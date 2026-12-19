@@ -3,7 +3,8 @@ import { createNeonDb, type Db } from "../server/db.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} is not configured.`);
+  // Only the code reaches the log, so it has to name the variable.
+  if (!value) throw Object.assign(new Error(), { code: `MISSING_${name}` });
   return value;
 }
 

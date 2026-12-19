@@ -9,7 +9,7 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **1.4 Playwright.** Ein Durchstich im Browser: Seite öffnen, Baum aus der Testdatenbank sehen. Prüfung: `npm run test:e2e` grün auf Desktop und Handy. Nach 1.3.
 - [ ] **1.5 Automatische Prüfung auf GitHub.** Workflow führt alle Prüfungen aus, veröffentlicht nichts. Prüfung: erster Lauf grün (nach deinem Okay zum Hochladen). Nach 1.4.
 - [ ] **1.6 Probeveröffentlichung.** Anleitung für Vercel und Neon, Region Frankfurt, erfundene Daten. Prüfung: `/api/health` antwortet online. Braucht deine Konten. Nach 1.2.
-- [ ] **Stopp 1:** Review, `pruefer`, kurzer Bericht.
+- [x] **Stopp 1:** Review und `pruefer` am 2026-12-19, fünf Befunde behoben. Offen bleiben 1.5 (erster Lauf auf GitHub) und 1.6 (Probeveröffentlichung), beide warten auf Leandro.
 
 ## Phase 2: Zugang und Speichern
 - [ ] **2.1 Anmelden und Abmelden (A1, A3, A6).** Tabellen, Passwort-Hash, Sitzung, `user:add`. Prüfung: jede Adresse außer Anmelden antwortet ohne Sitzung mit 401.

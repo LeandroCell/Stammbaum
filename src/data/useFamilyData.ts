@@ -8,6 +8,9 @@ interface FamilyDataState {
   people: Person[];
   families: Family[];
   revision: number;
+  // False until the tree has arrived. Editing before that would be based on
+  // an empty tree, and the late answer would then discard the edit.
+  hasLoaded: boolean;
   isLoading: boolean;
   error: Error | null;
   // Set when the tree could not be loaded at all; `error` is for everything later.
@@ -60,6 +63,18 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     return lastSave;
   }
 
+  let currentLoad: Promise<void> | undefined;
+  async function load() {
+    set({ hasLoaded: false, isLoading: true, error: null, loadError: null });
+    try {
+      const { tree, revision } = await repository.load();
+      set({ ...tree, revision, hasLoaded: true, isLoading: false, needsLogin: false });
+    } catch (err) {
+      if (err instanceof NotSignedInError) set({ isLoading: false, needsLogin: true });
+      else set({ isLoading: false, loadError: err instanceof Error ? err : new Error("Laden fehlgeschlagen.") });
+    }
+  }
+
   async function save() {
     const { people, families, revision } = get();
     try {
@@ -78,20 +93,15 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     people: [],
     families: [],
     revision: 0,
+    hasLoaded: false,
     isLoading: false,
     error: null,
     loadError: null,
     needsLogin: false,
 
-    loadTree: async () => {
-      set({ isLoading: true, error: null, loadError: null });
-      try {
-        const { tree, revision } = await repository.load();
-        set({ ...tree, revision, isLoading: false, needsLogin: false });
-      } catch (err) {
-        if (err instanceof NotSignedInError) set({ isLoading: false, needsLogin: true });
-        else set({ isLoading: false, loadError: err instanceof Error ? err : new Error("Laden fehlgeschlagen.") });
-      }
+    loadTree: () => {
+      currentLoad ??= load().finally(() => (currentLoad = undefined));
+      return currentLoad;
     },
 
     login: async (password) => {

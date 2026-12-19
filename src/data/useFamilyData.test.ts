@@ -165,6 +165,13 @@ describe("useFamilyData network integration", () => {
     });
   });
 
+  it("shares one request between overlapping loads, so a late answer can't undo an edit", async () => {
+    const { fetchMock } = stubTreeServer();
+    const { loadTree } = useFamilyData.getState();
+    await Promise.all([loadTree(), loadTree()]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   describe("login", () => {
     it("returns true, clears needsLogin, and reloads the tree on success", async () => {
       const serverPeople = [{ id: "server-1", firstName: "Erika", lastName: "Muster" }];
