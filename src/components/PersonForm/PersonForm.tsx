@@ -27,6 +27,8 @@ interface PersonFormProps {
   mode: "create" | "edit";
   people: Person[];
   initialValues: PersonFormValues;
+  // What was typed before the form had to be opened again.
+  draft?: PersonFormValues | null;
   excludePersonId?: string;
   // Throws with a message for the user when the values aren't possible.
   onSubmit: (values: PersonFormValues) => void;
@@ -98,12 +100,13 @@ export function PersonForm({
   mode,
   people,
   initialValues,
+  draft,
   excludePersonId,
   onSubmit,
   onChange,
   onCancel,
 }: PersonFormProps) {
-  const [values, setValues] = useState<PersonFormValues>(initialValues);
+  const [values, setValues] = useState<PersonFormValues>(draft ?? initialValues);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => onChange?.(values), [onChange, values]);
   const selectablePeople = people.filter((p) => p.id !== excludePersonId);
@@ -141,12 +144,12 @@ export function PersonForm({
       <form onSubmit={handleSubmit} className="flex h-full max-h-[inherit] flex-col">
         <h2
           id="person-form-title"
-          className="px-5 pt-[max(20px,env(safe-area-inset-top))] pb-3 text-[1.375rem] font-semibold sm:px-6"
+          className="px-5 pt-5 pb-3 text-[1.375rem] font-semibold sm:px-6"
         >
           {mode === "create" ? "Neue Person" : "Person bearbeiten"}
         </h2>
 
-        <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-5 pb-6 sm:grid-cols-2 sm:px-6">
+        <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto overscroll-contain px-5 pb-6 sm:grid-cols-2 sm:px-6">
           <label className="label">
             Vorname*
             <input
@@ -401,7 +404,7 @@ export function PersonForm({
           </p>
         )}
 
-        <div className={`flex gap-2 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:justify-end sm:px-6 sm:pb-5 ${
+        <div className={`flex gap-2 px-5 pt-3 pb-3 sm:justify-end sm:px-6 sm:pb-5 ${
             error ? "" : "border-t border-fill"
           }`}>
           <button

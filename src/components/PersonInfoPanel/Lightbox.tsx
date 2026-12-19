@@ -34,7 +34,7 @@ export function Lightbox({ photos, index, onShow, onClose }: LightboxProps) {
           data-autofocus
           onClick={onClose}
           aria-label="Bild schließen"
-          className={`${BUTTON} top-[max(16px,env(safe-area-inset-top))] right-4`}
+          className={`${BUTTON} top-4 right-4`}
         >
           <X size={20} aria-hidden="true" />
         </button>

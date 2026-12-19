@@ -65,9 +65,10 @@ export function useSheet(sheetRef: RefObject<HTMLElement>, onClose: () => void) 
     },
     onPointerUp: (event: PointerEvent<HTMLElement>) => release(event, false),
     onPointerCancel: (event: PointerEvent<HTMLElement>) => release(event, true),
-    // Letting go after dragging also counts as a click on the grabber.
+    // Letting go of the mouse after dragging also counts as a click on the
+    // grabber. The keyboard's clicks have no detail.
     onClickCapture(event: MouseEvent) {
-      if (!wasDragged.current) return;
+      if (!wasDragged.current || event.detail === 0) return;
       wasDragged.current = false;
       event.stopPropagation();
     },

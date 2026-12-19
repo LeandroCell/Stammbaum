@@ -168,7 +168,7 @@ export function TreeCanvas({
       <Glass
         role="group"
         aria-label="Ausschnitt"
-        className="fixed right-3 bottom-[max(12px,env(safe-area-inset-bottom))] flex flex-col p-1 md:right-4 md:bottom-4"
+        className="fixed right-3 bottom-3 flex flex-col p-1 md:right-4 md:bottom-4"
       >
         <button type="button" onClick={() => zoomBy(1.4)} aria-label="Vergrößern" className="btn btn-icon rounded-[18px]">
           <Plus size={18} strokeWidth={1.75} />

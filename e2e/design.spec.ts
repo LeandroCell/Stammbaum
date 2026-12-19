@@ -204,5 +204,5 @@ test("stays quick with 1,000 people", async ({ page, db }) => {
     return measured.sort((a, b) => a - b);
   });
   console.log(`${tree.people.length} people, view switches: ${times.map(Math.round).join(", ")} ms`);
-  expect(times[1]).toBeLessThan(200);
+  expect(times.at(-1)).toBeLessThan(200);
 });

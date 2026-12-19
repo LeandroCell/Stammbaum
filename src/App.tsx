@@ -51,6 +51,16 @@ interface FormState {
   initialValues: PersonFormValues;
 }
 
+// Back to where the panel was opened from, or to the tree if that card is gone.
+function focusCard(personId: string | null) {
+  requestAnimationFrame(() => {
+    const card = [...document.querySelectorAll<HTMLElement>("[data-person-id]")].find(
+      (element) => element.dataset.personId === personId
+    );
+    (card ?? document.querySelector<HTMLElement>("[data-tree]"))?.focus({ preventScroll: true });
+  });
+}
+
 function App() {
   const people = useFamilyData((s) => s.people);
   const families = useFamilyData((s) => s.families);
@@ -121,6 +131,22 @@ function App() {
   }, [hasUnsavedEdits]);
 
   const selectedPerson = people.find((p) => p.id === selectedPersonId) ?? null;
+
+  function closePanel() {
+    selectPerson(null);
+    focusCard(selectedPersonId);
+  }
+
+  // On the document, because nothing has the focus after a click on plain
+  // text. Dialogs and the menu keep their own Escape key to themselves.
+  useEffect(() => {
+    if (!selectedPerson) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) closePanel();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  });
 
   if (needsLogin) {
     return <LoginScreen onLogin={login} />;
@@ -217,35 +243,17 @@ function App() {
   function handleDelete(personId: string) {
     const fallbackPerson = people.find((p) => p.id !== personId);
     void deletePerson(personId);
-    selectPerson(null);
+    closePanel();
     if (centerPersonId === personId) {
       setCenterPerson(fallbackPerson ? fallbackPerson.id : "");
     }
-  }
-
-  function closePanel() {
-    const personId = selectedPersonId;
-    selectPerson(null);
-    // Back to where the panel was opened from.
-    requestAnimationFrame(() => {
-      const card = [...document.querySelectorAll<HTMLElement>("[data-person-id]")].find(
-        (element) => element.dataset.personId === personId
-      );
-      (card ?? document.querySelector<HTMLElement>("[data-tree]"))?.focus({ preventScroll: true });
-    });
   }
 
   const isPanelOpen = selectedPerson !== null && (isPhone || !isPanelCollapsed);
   const coveredByPanel = !isPanelOpen ? 0 : isPhone ? SHEET_HALF * window.innerHeight : PANEL_WIDTH;
 
   return (
-    <div
-      className="relative h-dvh w-screen overflow-clip"
-      // Dialogs and the menu keep their own Escape key to themselves.
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && selectedPerson) closePanel();
-      }}
-    >
+    <div className="group relative h-dvh w-screen overflow-clip">
       <Toolbar
         isPhone={isPhone}
         activeView={activeView}
@@ -288,8 +296,9 @@ function App() {
         coveredByPanel={coveredByPanel}
       />
 
-      {/* Below the bar on a phone, because the sheet covers the bottom. */}
-      <div className="pointer-events-none fixed inset-x-3 top-[calc(max(12px,env(safe-area-inset-top))+60px)] z-20 flex flex-col items-center gap-2 md:inset-x-[380px] md:top-auto md:bottom-4">
+      {/* Beside the panel and the zoom buttons. On a phone below the bar, or at
+          the bottom once the sheet reaches up there. */}
+      <div className="pointer-events-none fixed inset-x-3 top-[72px] z-20 flex flex-col items-center gap-2 group-has-data-[sheet=full]:top-auto group-has-data-[sheet=full]:bottom-3 md:top-auto md:right-20 md:bottom-4 md:left-[396px] xl:right-[396px]">
         {isDemo && <p className="notice">Demo: Änderungen verschwinden beim Neuladen</p>}
         {error && (
           <div role="alert" className="notice">
@@ -311,7 +320,8 @@ function App() {
           mode={formState.mode}
           people={people}
           excludePersonId={formState.personId}
-          initialValues={formDraft.current ?? formState.initialValues}
+          initialValues={formState.initialValues}
+          draft={formDraft.current}
           onChange={keepFormDraft}
           onSubmit={handleFormSubmit}
           onCancel={() => setFormState(null)}

@@ -37,8 +37,19 @@ export function Toolbar({ isPhone, activeView, onChangeView, onAddPerson, ...men
     const closeOutside = (event: PointerEvent) => {
       if (!wrapperRef.current?.contains(event.target as Node)) setIsMenuOpen(false);
     };
+    // Safari doesn't focus a clicked button, so the key may arrive anywhere.
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setIsMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
     document.addEventListener("pointerdown", closeOutside, true);
-    return () => document.removeEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("keydown", closeOnEscape, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("keydown", closeOnEscape, true);
+    };
   }, [isMenuOpen]);
 
   function run(action: () => void) {
@@ -53,16 +64,11 @@ export function Toolbar({ isPhone, activeView, onChangeView, onAddPerson, ...men
   return (
     <div
       ref={wrapperRef}
-      className="pointer-events-none fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-20 flex flex-col items-end gap-2 md:inset-x-4 md:top-4"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !isMenuOpen) return;
-        event.stopPropagation();
-        setIsMenuOpen(false);
-        menuButtonRef.current?.focus();
-      }}
+      className="pointer-events-none fixed inset-x-3 top-3 z-20 flex flex-col items-end gap-2 md:inset-x-4 md:top-4"
     >
       <Glass as="nav" refracts aria-label="Werkzeuge" className="pointer-events-auto flex w-full items-center gap-1 p-1 md:w-auto">
-        <h1 className="flex-1 truncate pr-3 pl-4 text-[1.0625rem] font-semibold">Stammbaum</h1>
+        {/* On narrow tablets the bar would reach above the info panel with it. */}
+        <h1 className="flex-1 truncate pr-3 pl-4 text-[1.0625rem] font-semibold md:max-[960px]:sr-only">Stammbaum</h1>
         {!isPhone && viewSwitch}
         <button type="button" onClick={onAddPerson} className={`btn btn-primary rounded-[18px] ${isPhone ? "btn-icon" : "ml-1"}`}>
           <Plus {...ICON} />

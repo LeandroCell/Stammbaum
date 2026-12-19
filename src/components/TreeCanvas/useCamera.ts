@@ -71,8 +71,9 @@ export function useCamera({ rootRef, layerRef, card, insets, padding }: CameraOp
       .scaleExtent(SCALE_LIMITS)
       .clickDistance(6)
       // Dragging may start on a card, but a double click there only selects.
+      // d3 reports a double tap with its "touchend".
       .filter((event: MouseEvent) => {
-        if (event.type === "dblclick") return !(event.target as Element).closest("button");
+        if (event.type === "dblclick" || event.type === "touchend") return !(event.target as Element).closest("button");
         // d3 needs the window of an event; only events made by scripts lack it.
         return event.type === "wheel" || (!event.ctrlKey && !event.button && Boolean(event.view));
       })
@@ -87,6 +88,12 @@ export function useCamera({ rootRef, layerRef, card, insets, padding }: CameraOp
       root.on(".zoom", null);
     };
   }, [rootRef, layerRef, drawAround]);
+
+  useLayoutEffect(() => {
+    const onResize = () => drawAround(d3.zoomTransform(rootRef.current!));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [rootRef, drawAround]);
 
   const getCamera = useCallback(() => d3.zoomTransform(rootRef.current!), [rootRef]);
 

@@ -86,14 +86,14 @@ export function PasswordDialog({ onSubmit, onClose }: PasswordDialogProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="btn btn-quiet flex-1"
+                className="btn btn-quiet flex-auto"
               >
                 Abbrechen
               </button>
               <button
                 type="submit"
                 disabled={status === "saving"}
-                className="btn btn-primary flex-1 px-3"
+                className="btn btn-primary flex-auto px-3"
               >
                 {status === "saving" ? "Wird geändert …" : "Passwort ändern"}
               </button>

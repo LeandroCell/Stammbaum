@@ -70,6 +70,7 @@ function Panel({
         ref={panelRef}
         refracts={!isPhone}
         aria-label="Person"
+        data-sheet={isPhone ? (isFull ? "full" : "half") : undefined}
         aria-hidden={isHidden}
         className={`fixed z-10 flex flex-col ${placement}`}
       >
@@ -102,7 +103,7 @@ function Panel({
               <X {...ICON} />
             </button>
           </div>
-          <div className="mt-4 flex gap-2 pb-4">
+          <div className="mt-4 flex flex-wrap gap-2 pb-4">
             <button type="button" onClick={() => onCenter(person.id)} className="btn btn-quiet flex-1 px-3">
               <Crosshair {...ICON} />
               Zentrieren
@@ -117,7 +118,7 @@ function Panel({
         <div
           className={`min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain border-t border-fill pt-4 ${
             isPhone ? "px-4" : "px-5 pb-5"
-          } ${isPhone ? (isFull ? "pb-6" : "pb-[calc(42dvh+24px)]") : ""}`}
+          } ${isPhone ? (isFull ? "pb-32" : "pb-[calc(42dvh+24px)]") : ""}`}
         >
           <div className="space-y-1">
             {describeLife(person).map((sentence) => (
@@ -195,7 +196,7 @@ function Panel({
             type="button"
             onClick={onToggleCollapsed}
             aria-label={isHidden ? "Info-Panel einblenden" : "Info-Panel ausblenden"}
-            className="grid h-14 w-7 place-items-center"
+            className="relative grid h-14 w-7 place-items-center after:absolute after:-inset-x-2 after:inset-y-0"
           >
             {isHidden ? <ChevronRight {...ICON} /> : <ChevronLeft {...ICON} />}
           </button>
