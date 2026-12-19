@@ -1,6 +1,6 @@
 # Einrichtung bei Vercel und Neon
 
-Stand: Phase 1. Veröffentlicht wird zunächst nur das Gerüst. Anmelden kann sich noch niemand, und alle Daten sind gesperrt. **Noch keine echten Familiendaten eintragen.**
+Stand: Phase 2. Logins und Speichern sind fertig, ältere Stände werden aber noch nicht gesichert. **Noch keine echten Familiendaten eintragen.**
 
 Die Bezeichnungen in den Oberflächen von Vercel und Neon können leicht abweichen.
 
@@ -39,16 +39,32 @@ npm run db:setup
 
 Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten.
 
-## 4. Veröffentlichen
+## 4. Logins anlegen
+
+Für jede Person einmal, mit dem gewünschten Namen. Das Passwort wird unsichtbar abgefragt und braucht mindestens 12 Zeichen.
+
+```powershell
+npm run user add Leandro
+```
+
+Dein Freund kann sein Passwort danach in der App unter **Passwort ändern** selbst neu setzen.
+
+| Befehl | Zweck |
+|---|---|
+| `npm run user password <Name>` | Vergessenes Passwort neu setzen, meldet alle Geräte ab |
+| `npm run user lock <Name>` | Zugang sofort sperren |
+| `npm run user unlock <Name>` | Zugang wieder freigeben |
+
+## 5. Veröffentlichen
 
 ```powershell
 npx vercel --prod
 ```
 
-## 5. Prüfen
+## 6. Prüfen
 
 - `https://<deine-adresse>/api/health` zeigt `{"ok":true}`. Dann laufen Server und Datenbank zusammen.
 - `https://<deine-adresse>/api/tree` zeigt `Nicht angemeldet.`
-- Die Startseite zeigt die Anmeldung, die erst ab Phase 2 funktioniert.
+- Die Startseite zeigt die Anmeldung, und beide Logins funktionieren.
 
 Zeigt `/api/health` einen Fehler mit einer Vorgangsnummer, steht unter derselben Nummer im Vercel-Protokoll (**Logs**) die Art des Fehlers.

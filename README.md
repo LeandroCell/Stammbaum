@@ -22,10 +22,12 @@ npm run dev
 | `npm run check` | Alle Prüfungen gleichzeitig |
 | `npm run build` | Typprüfung und Produktions-Build |
 | `npm run db:setup` | Tabellen in der echten Datenbank anlegen |
+| `npm run user` | Logins anlegen, sperren und Passwörter zurücksetzen, siehe Anleitung |
 
 ## Aufbau
 
 - `src/`: Oberfläche in React. Sie lädt und speichert nur über `src/data/treeRepository.ts`.
+- `src/domain/`: Regeln für Beziehungen und Änderungen, ohne Oberfläche.
 - `server/`: Server-Code. Ohne Anmeldung ist jede Adresse gesperrt, die nicht ausdrücklich öffentlich ist.
 - `api/index.ts`: einzige Vercel-Funktion, leitet an `server/` weiter.
 - `e2e/`: Browser-Tests, jeder mit eigener Datenbank.
