@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronLeft, Download, Ellipsis, KeyRound, LogOut, Palette, Plus, TreeDeciduous, Upload } from "lucide-react";
+import { Check, ChevronLeft, Download, Ellipsis, KeyRound, LogOut, Palette, Plus, Search, Upload, Users } from "lucide-react";
 import type { ViewMode } from "../../state/useTreeStore";
 import { ACCENTS, THEMES, useAppearance } from "../../theme/useAppearance";
 import { useGlassStrength } from "../../theme/useGlassStrength";
@@ -19,7 +19,7 @@ interface ToolbarProps {
   showSiblings: boolean;
   onToggleSiblings: () => void;
   onAddPerson: () => void;
-  onShowWholeTree: () => void;
+  onShowPeople: () => void;
   isImporting: boolean;
   onImport: () => void;
   onExport: () => void;
@@ -71,12 +71,16 @@ export function Toolbar({ isPhone, activeView, onChangeView, onAddPerson, ...men
       className="pointer-events-none fixed inset-x-3 top-3 z-20 flex flex-col items-end gap-2 md:inset-x-4 md:top-4"
     >
       <Glass as="nav" refracts aria-label="Werkzeuge" className="pointer-events-auto flex w-full items-center gap-1 p-1 md:w-auto">
-        {/* On narrow tablets the bar would reach above the info panel with it. */}
+        {/* On narrow tablets the bar would reach above the info panel with the
+            title and the words on the button. */}
         <h1 className="flex-1 truncate pr-3 pl-4 text-[1.0625rem] font-semibold md:max-[960px]:sr-only">Stammbaum</h1>
         {!isPhone && viewSwitch}
+        <button type="button" onClick={menu.onShowPeople} aria-label="Person suchen" className="btn btn-icon rounded-[18px]">
+          <Search {...ICON} />
+        </button>
         <button type="button" onClick={onAddPerson} className={`btn btn-primary rounded-[18px] ${isPhone ? "btn-icon" : "ml-1"}`}>
           <Plus {...ICON} />
-          <span className={isPhone ? "sr-only" : undefined}>Neue Person</span>
+          <span className={isPhone ? "sr-only" : "md:max-[960px]:sr-only"}>Neue Person</span>
         </button>
         <button
           ref={menuButtonRef}
@@ -124,7 +128,7 @@ export function Toolbar({ isPhone, activeView, onChangeView, onAddPerson, ...men
                   Geschwister anzeigen
                 </MenuButton>
               )}
-              <MenuButton icon={<TreeDeciduous {...ICON} />} onClick={() => run(menu.onShowWholeTree)}>
+              <MenuButton icon={<Users {...ICON} />} onClick={() => run(menu.onShowPeople)}>
                 Alle Personen
               </MenuButton>
               <MenuButton icon={<Palette {...ICON} />} onClick={() => setIsLookOpen(true)} autoFocus={isLookOpen === false}>

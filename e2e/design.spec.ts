@@ -33,6 +33,10 @@ for (const theme of ["light", "dark"] as const) {
     await expectAccessible(page);
     await page.keyboard.press("Escape");
 
+    await page.getByRole("button", { name: "Person suchen" }).click();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+
     await card(page, /Ben Berger/).click();
     await expectAccessible(page);
     await page.getByRole("button", { name: "Bearbeiten" }).click();

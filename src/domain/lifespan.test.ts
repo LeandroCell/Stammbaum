@@ -13,7 +13,8 @@ describe("lifespanOf", () => {
     ["an unknown birth", { deathDate: "1979" }, undefined],
     ["a death without a year", { birthDate: "1994", deathDate: "(im Krieg)" }, { from: 1994, to: undefined }],
     ["a death with only a place", { birthDate: "1994", deathPlace: "Bonn" }, { from: 1994, to: undefined }],
-    ["an unusable date", { birthDate: "um 1900" }, undefined],
+    ["an approximate date", { birthDate: "um 1900" }, { from: 1900, to: undefined }],
+    ["a date without a year", { birthDate: "im Winter" }, undefined],
     ["a death before the birth", { birthDate: "1950", deathDate: "1940" }, { from: 1950, to: 1950 }],
   ])("handles %s", (_case, dates, expected) => {
     expect(lifespanOf(person(dates), 2026)).toEqual(expected);
@@ -27,6 +28,8 @@ describe("formatYears", () => {
     [{ birthDate: "1880" }, "1880 – ?"],
     [{ deathDate: "1979" }, "? – 1979"],
     [{ birthDate: "um 1900" }, "um 1900 – ?"],
+    [{ birthDate: "um 1960" }, "um 1960"],
+    [{ birthDate: "12.03.1890", deathDate: "1950" }, "12.03.1890 – 1950"],
     [{ birthDate: "BET 1889 AND 1891", deathDate: "(im Krieg)" }, "BET 1889 AND 1891 – im Krieg"],
     [{}, "Jahre unbekannt"],
   ])("%j becomes %s", (dates, expected) => {

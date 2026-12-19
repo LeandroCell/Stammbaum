@@ -1,5 +1,7 @@
 import { useEffect, useState, type FocusEvent } from "react";
 import type { Person } from "../../data/types";
+import { yearOf } from "../../domain/lifespan";
+import { searchPeople } from "../../domain/search";
 
 interface PersonPickerProps {
   label: string;
@@ -12,7 +14,7 @@ interface PersonPickerProps {
 const MAX_RESULTS = 50;
 
 export function personLabel(person: Person): string {
-  const year = person.birthDate?.slice(0, 4);
+  const year = yearOf(person.birthDate);
   return year ? `${person.firstName} ${person.lastName} (${year})` : `${person.firstName} ${person.lastName}`;
 }
 
@@ -31,9 +33,7 @@ export function PersonPicker({ label, people, value, onChange, clearLabel }: Per
     setQuery(person ? personLabel(person) : "");
   }, [value, people]);
 
-  const matches = people
-    .filter((p) => personLabel(p).toLowerCase().includes(query.trim().toLowerCase()))
-    .slice(0, MAX_RESULTS);
+  const matches = searchPeople(people, query).slice(0, MAX_RESULTS);
 
   function selectPerson(personId: string) {
     onChange(personId);

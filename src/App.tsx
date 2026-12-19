@@ -13,6 +13,7 @@ import { LoginScreen } from "./components/LoginScreen/LoginScreen";
 import { PasswordDialog } from "./components/PasswordDialog/PasswordDialog";
 import { ConflictDialog } from "./components/ConflictDialog/ConflictDialog";
 import { SaveStatus } from "./components/SaveStatus/SaveStatus";
+import { PeopleDialog } from "./components/PeopleDialog/PeopleDialog";
 import { PersonForm } from "./components/PersonForm/PersonForm";
 import {
   emptyPersonFormValues,
@@ -25,7 +26,8 @@ import { radialLayout } from "./layout/radialLayout";
 import type { LayoutFn } from "./layout/layout.types";
 import { exportGedcom } from "./data/gedcomExport";
 import { newId } from "./domain/editTree";
-import { pickDefaultCenter, pickYoungestPerson } from "./data/familyGraph";
+import { relativesOf } from "./domain/relatives";
+import { pickDefaultCenter } from "./data/familyGraph";
 import { useIsPhone } from "./theme/useIsPhone";
 
 // Including its distance to the edge and the handle for hiding it.
@@ -110,6 +112,7 @@ function App() {
     formDraft.current = values;
   }, []);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isListOpen, setIsListOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -119,7 +122,9 @@ function App() {
   useEffect(() => (isDemo ? undefined : onSignedOutInOtherTab(requireLogin)), [requireLogin]);
 
   useEffect(() => {
-    if (needsLogin) setIsChangingPassword(false);
+    if (!needsLogin) return;
+    setIsChangingPassword(false);
+    setIsListOpen(false);
   }, [needsLogin]);
 
   const hasUnsavedEdits = unsavedEdits.length > 0;
@@ -131,6 +136,7 @@ function App() {
   }, [hasUnsavedEdits]);
 
   const selectedPerson = people.find((p) => p.id === selectedPersonId) ?? null;
+  const relatives = useMemo(() => relativesOf({ people, families }, selectedPersonId ?? ""), [people, families, selectedPersonId]);
 
   function closePanel() {
     selectPerson(null);
@@ -229,15 +235,11 @@ function App() {
     if (window.confirm("Deine letzten Änderungen verwerfen und den gespeicherten Stand laden?")) void loadTree();
   }
 
-  // Shows the whole tree, anchored on the youngest known person — their
-  // ancestor chain plus siblings/partner is the most complete single view
-  // the classic layout can produce.
-  function handleShowWholeTree() {
-    const youngest = pickYoungestPerson(people);
-    if (!youngest) return;
-    setActiveView("classic");
-    setCenterPerson(youngest);
-    selectPerson(null);
+  // Stays in the tree on the screen if the person is in it.
+  function showPerson(personId: string) {
+    const { nodes } = LAYOUTS[activeView](people, families, centerPersonId, { showSiblings });
+    if (!nodes.some((node) => node.personId === personId)) setCenterPerson(personId);
+    selectPerson(personId);
   }
 
   function handleDelete(personId: string) {
@@ -261,7 +263,7 @@ function App() {
         showSiblings={showSiblings}
         onToggleSiblings={toggleShowSiblings}
         onAddPerson={() => openForm()}
-        onShowWholeTree={handleShowWholeTree}
+        onShowPeople={() => setIsListOpen(true)}
         isImporting={isImporting}
         onImport={() => fileInputRef.current?.click()}
         onExport={handleGedcomExport}
@@ -271,6 +273,8 @@ function App() {
 
       <PersonInfoPanel
         person={selectedPerson}
+        relatives={relatives}
+        onSelectPerson={showPerson}
         isPhone={isPhone}
         onClose={closePanel}
         onCenter={(personId) => {
@@ -310,6 +314,17 @@ function App() {
         )}
         {!isDemo && <SaveStatus state={saveState} error={saveError} onRetry={retrySaving} onDiscard={handleDiscard} />}
       </div>
+
+      {isListOpen && (
+        <PeopleDialog
+          people={people}
+          onSelect={(personId) => {
+            setIsListOpen(false);
+            showPerson(personId);
+          }}
+          onClose={() => setIsListOpen(false)}
+        />
+      )}
 
       {isChangingPassword && (
         <PasswordDialog onSubmit={changePassword} onClose={() => setIsChangingPassword(false)} />

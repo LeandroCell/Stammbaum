@@ -1,8 +1,8 @@
 import { memo } from "react";
-import { Mars, Venus } from "lucide-react";
-import type { Gender, Person } from "../../data/types";
+import type { Person } from "../../data/types";
 import { formatYears } from "../../domain/lifespan";
 import { Avatar } from "./Avatar";
+import { GenderSign } from "./GenderSign";
 
 export const CARD_WIDTH = 196;
 export const CARD_HEIGHT = 76;
@@ -49,14 +49,3 @@ export const PersonCard = memo(function PersonCard({
     </button>
   );
 });
-
-const GENDER_SIGNS = {
-  male: { Icon: Mars, label: "männlich" },
-  female: { Icon: Venus, label: "weiblich" },
-};
-
-function GenderSign({ gender }: { gender: Gender | undefined }) {
-  if (gender !== "male" && gender !== "female") return null;
-  const { Icon, label } = GENDER_SIGNS[gender];
-  return <Icon size={14} strokeWidth={2} role="img" aria-label={label} aria-hidden={false} className="shrink-0" />;
-}

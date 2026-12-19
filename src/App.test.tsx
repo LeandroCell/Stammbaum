@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import App from "./App";
@@ -97,20 +97,27 @@ describe("App", () => {
     expect(screen.queryByText("Zentrieren")).not.toBeInTheDocument();
   });
 
-  it("shows the whole tree anchored on the youngest person when 'Alle Personen' is clicked", async () => {
+  it("jumps from the list to someone the tree doesn't show", async () => {
     await renderLoadedApp();
     await userEvent.click(screen.getByRole("button", { name: "Rund" }));
     expect(screen.queryByText("Julia Berger")).not.toBeInTheDocument();
-    expect(screen.queryByText("Lisa Berger")).not.toBeInTheDocument();
 
-    await openMenu();
-    await userEvent.click(screen.getByText("Alle Personen"));
+    await userEvent.click(screen.getByRole("button", { name: "Person suchen" }));
+    await userEvent.type(screen.getByLabelText("Name suchen"), "julia");
+    await userEvent.click(screen.getByRole("button", { name: /Julia Berger/ }));
 
-    // Ben (child1) is the youngest in the sample data, and centering the
-    // classic view on him reveals every other person too.
-    expect(screen.getByText("Ben Berger")).toBeInTheDocument();
-    expect(screen.getByText("Julia Berger")).toBeInTheDocument();
-    expect(screen.getByText("Lisa Berger")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Julia Berger" })).toHaveFocus();
+    expect(useTreeStore.getState().centerPersonId).not.toBe("me");
+  });
+
+  it("jumps to a relative and keeps the tree when they are in it", async () => {
+    await renderLoadedApp();
+    await userEvent.click(screen.getByText("Max Berger"));
+    const panel = screen.getByRole("complementary", { name: "Person" });
+    await userEvent.click(within(panel).getByRole("button", { name: /Thomas Berger/ }));
+    expect(screen.getByRole("heading", { name: "Thomas Berger" })).toHaveFocus();
+    expect(useTreeStore.getState().centerPersonId).toBe("me");
   });
 
   it("switches to the radial view hiding the sibling that the classic view shows", async () => {

@@ -9,8 +9,9 @@ export interface Lifespan {
   to?: number;
 }
 
+// Also finds it in "um 1890" or "12.03.1890".
 export function yearOf(date?: string): number | undefined {
-  const year = date?.match(/^\d{4}/)?.[0];
+  const year = date?.match(/(?<!\d)\d{4}(?!\d)/)?.[0];
   return year ? Number(year) : undefined;
 }
 
@@ -27,12 +28,17 @@ function asWritten(date?: string): string | undefined {
   return date?.trim().replace(/^\((.*)\)$/, "$1") || undefined;
 }
 
+// Just the year of a complete date; anything else stays as it was written.
+function yearOrText(date?: string): string | undefined {
+  return date?.match(/^(\d{4})(-\d{2}){0,2}$/)?.[1] ?? asWritten(date);
+}
+
 export function formatYears(person: Person, currentYear: number): string {
-  const birth = yearOf(person.birthDate) ?? asWritten(person.birthDate);
-  const death = yearOf(person.deathDate) ?? asWritten(person.deathDate);
+  const birth = yearOrText(person.birthDate);
+  const death = yearOrText(person.deathDate);
   if (!birth) return death ? `? – ${death}` : "Jahre unbekannt";
   if (death) return `${birth} – ${death}`;
-  return lifespanOf(person, currentYear)?.to === undefined ? `${birth} – ?` : String(birth);
+  return lifespanOf(person, currentYear)?.to === undefined ? `${birth} – ?` : birth;
 }
 
 function formatDate(date?: string): string | undefined {

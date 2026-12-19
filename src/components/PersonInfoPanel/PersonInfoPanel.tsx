@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Crosshair, Pencil, X } from "lucide-react";
 import type { Person } from "../../data/types";
 import { describeLife } from "../../domain/lifespan";
+import type { Relatives } from "../../domain/relatives";
 import { Glass } from "../Glass/Glass";
 import { Avatar } from "../PersonCard/Avatar";
+import { PersonRow } from "../PersonCard/PersonRow";
 import { Lightbox } from "./Lightbox";
 import { useSheet } from "./useSheet";
 
@@ -11,6 +13,8 @@ const ICON = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 interface PersonInfoPanelProps {
   person: Person | null;
+  relatives: Relatives;
+  onSelectPerson: (personId: string) => void;
   isPhone?: boolean;
   onClose: () => void;
   onCenter: (personId: string) => void;
@@ -28,6 +32,8 @@ export function PersonInfoPanel({ person, ...props }: PersonInfoPanelProps) {
 
 function Panel({
   person,
+  relatives,
+  onSelectPerson,
   isPhone = false,
   onClose,
   onCenter,
@@ -122,7 +128,7 @@ function Panel({
         <div
           className={`min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain border-t border-fill pt-4 ${
             isPhone ? "px-4" : "px-5 pb-5"
-          } ${isPhone ? (isFull ? "pb-32" : "pb-[calc(42dvh+24px)]") : ""}`}
+          } ${isPhone ? (isFull ? "pb-32" : "scroll-pb-[calc(42dvh+24px)] pb-[calc(42dvh+24px)]") : ""}`}
         >
           {/* With large text they may not fit into the half open sheet, so they scroll. */}
           {isPhone && actions}
@@ -132,6 +138,8 @@ function Panel({
               <p key={sentence}>{sentence}</p>
             ))}
           </div>
+
+          <RelativesSections relatives={relatives} onSelect={onSelectPerson} />
 
           {person.biography && (
             <Section title="Biografie">
@@ -219,6 +227,40 @@ function Panel({
         />
       )}
     </>
+  );
+}
+
+interface RelativesSectionsProps {
+  relatives: Relatives;
+  onSelect: (personId: string) => void;
+}
+
+function RelativesSections({ relatives, onSelect }: RelativesSectionsProps) {
+  const { parents, siblings, partners, children } = relatives;
+  const needsNames = children.length > 1 || children.some(({ otherParent }) => otherParent && !partners.includes(otherParent));
+  const groups = [
+    { title: "Eltern", members: parents.map((person) => ({ person, note: undefined })) },
+    { title: "Geschwister", members: siblings.map(({ person, isHalf }) => ({ person, note: isHalf ? "halb" : undefined })) },
+    { title: "Partner", members: partners.map((person) => ({ person, note: undefined })) },
+    ...children.map(({ otherParent, people }) => ({
+      title:
+        needsNames && otherParent ? `Kinder mit ${otherParent.firstName} ${otherParent.lastName}` : "Kinder",
+      members: people.map((person) => ({ person, note: undefined })),
+    })),
+  ];
+  return groups.map(
+    ({ title, members }, index) =>
+      members.length > 0 && (
+        <Section key={index} title={title}>
+          <ul className="-mx-2">
+            {members.map(({ person, note }) => (
+              <li key={person.id}>
+                <PersonRow person={person} note={note} onSelect={onSelect} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )
   );
 }
 

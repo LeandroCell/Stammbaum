@@ -11,7 +11,7 @@ function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}) {
     showSiblings: true,
     onToggleSiblings: vi.fn(),
     onAddPerson: vi.fn(),
-    onShowWholeTree: vi.fn(),
+    onShowPeople: vi.fn(),
     isImporting: false,
     onImport: vi.fn(),
     onExport: vi.fn(),
