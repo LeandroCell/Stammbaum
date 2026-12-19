@@ -20,6 +20,8 @@ Das Projekt `stammbaum` gibt es seit dem 19.12.2026, Adresse: https://stammbaum-
 
 ## 2. Datenbank anlegen
 
+Erledigt am 19.12.2026: Die Neon-Datenbank `stammbaum-db` (Gratis-Tarif, Frankfurt) ist nur mit **Production** verbunden. Die Schritte hier und in Abschnitt 3 braucht nur eine neue Einrichtung.
+
 1. Im Vercel-Projekt den Bereich **Storage** öffnen und eine **Neon**-Datenbank (Postgres) anlegen.
 2. Gratis-Tarif und Region **Frankfurt** wählen.
 3. Beim Verbinden nur die Umgebung **Production** auswählen, nicht **Preview**. Sonst hätten Vorschau-Versionen Zugriff auf die echten Daten.

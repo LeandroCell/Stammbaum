@@ -8,7 +8,7 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **1.3 `TreeRepository`.** Oberfläche lädt über die Schnittstelle; Server- und Demo-Ausführung. Prüfung: beide bestehen dieselben Tests. Nach 1.2.
 - [x] **1.4 Playwright.** Ein Durchstich im Browser: Seite öffnen, Baum aus der Testdatenbank sehen. Prüfung: `npm run test:e2e` grün auf Desktop und Handy. Nach 1.3.
 - [x] **1.5 Automatische Prüfung auf GitHub.** Workflow führt alle Prüfungen aus, veröffentlicht nichts. Prüfung: erster Lauf grün (nach deinem Okay zum Hochladen). Nach 1.4.
-- [ ] **1.6 Probeveröffentlichung.** Anleitung für Vercel und Neon, Region Frankfurt, erfundene Daten. Prüfung: `/api/health` antwortet online. Braucht deine Konten. Nach 1.2.
+- [x] **1.6 Probeveröffentlichung.** Anleitung für Vercel und Neon, Region Frankfurt, erfundene Daten. Prüfung: `/api/health` antwortet online. Braucht deine Konten. Nach 1.2.
 - [x] **Stopp 1:** Review und `pruefer` am 2026-12-19, fünf Befunde behoben. Offen bleibt 1.6 (Probeveröffentlichung), wartet auf Leandros Okay.
 
 ## Phase 2: Zugang und Speichern
@@ -21,7 +21,7 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **2.6 Speichern mit Revision (B1, B6).** Eingabeprüfung, eine Datenbankanweisung. Prüfung: zwei gleichzeitige Speicherungen ergeben genau einen Erfolg und einen 409. Nach 2.1 und 2.5.
 - [x] **2.7 Speicherstatus und Ausfälle (B1, B3).** Prüfung: Browser-Test mit unterbrochener Verbindung zeigt Fehler und „Erneut versuchen“, keine Beispieldaten. Nach 2.6.
 - [x] **2.8 Konfliktdialog (B2).** Prüfung: Browser-Test mit zwei Fenstern, keine Eingabe geht verloren. Nach 2.6.
-- [x] **Stopp 2:** `pruefer` für Anmeldung und Speichern am 2026-12-19, Befunde mit Tests behoben. Offen bleibt 1.6: Die App ist online, es fehlt die Datenbank.
+- [x] **Stopp 2:** `pruefer` für Anmeldung und Speichern am 2026-12-19, Befunde mit Tests behoben. Online mit Datenbank. Offen: erstes echtes Anmelden und Speichern online.
 
 ## Phase 3: Gestaltung
 - [ ] **3.1 Farben, Schrift und Grundbausteine (E1, E5, E7).** Prüfung: Kontrasttest für alle Farbpaare, hell und dunkel.
