@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { expect, signIn, test } from "./fixtures.js";
+import { expect, openLook, signIn, test } from "./fixtures.js";
 import { buildDynasty } from "../src/layout/largeTree.fixture.js";
 import { saveTree } from "../server/tree.js";
 
@@ -27,6 +27,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectAccessible(page);
 
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Aussehen" }).click();
     await expectAccessible(page);
     await page.keyboard.press("Escape");
 
@@ -152,20 +154,97 @@ test("remembers the strength of the glass and obeys the system", async ({ page }
     });
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page);
-  await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await openLook(page);
   const slider = page.getByRole("slider", { name: /Glaseffekt/ });
   await slider.fill("100");
-  expect((await look()).alpha).toBeCloseTo(0.62, 2);
-  expect((await look()).backdropFilter).toContain("blur(16px)");
+  expect((await look()).alpha).toBeCloseTo(0.3, 2);
+  expect((await look()).backdropFilter).toContain("blur(5px)");
   await page.reload();
-  await expect.poll(async () => (await look()).alpha).toBeCloseTo(0.62, 2);
+  await expect.poll(async () => (await look()).alpha).toBeCloseTo(0.3, 2);
 
   await page.emulateMedia({ contrast: "more" });
   expect(await look()).toEqual({ alpha: 1, backdropFilter: "none" });
   await page.emulateMedia({ contrast: "no-preference" });
-  await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await openLook(page);
   await slider.fill("0");
   expect((await look()).alpha).toBe(1);
+});
+
+// The contrast test relies on this: the filter behind clear glass has to limit
+// what is too dark or too bright for the text. Measured on the screen.
+for (const { theme, behind, from, to } of [
+  { theme: "Hell", behind: "black", from: 125, to: 165 },
+  { theme: "Hell", behind: "white", from: 250, to: 255 },
+  { theme: "Dunkel", behind: "white", from: 60, to: 90 },
+  { theme: "Dunkel", behind: "black", from: 5, to: 25 },
+]) {
+  for (const isChromium of [true, false]) {
+    const name = `${theme} above ${behind}, ${isChromium ? "Chromium" : "other browsers"}`;
+    test(`keeps clear glass within its limits, ${name}`, async ({ page, browserName }) => {
+      test.skip(browserName === "webkit", "Playwright's WebKit draws no backdrop filters on Windows");
+      if (!isChromium) {
+        await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", { value: "CriOS Safari" }));
+      }
+      await signIn(page);
+      await openLook(page);
+      await page.getByRole("button", { name: theme, exact: true }).click();
+      await page.getByRole("slider", { name: /Glaseffekt/ }).fill("100");
+      await page.keyboard.press("Escape");
+      await page.evaluate((color) => {
+        const cover = document.createElement("div");
+        Object.assign(cover.style, { position: "absolute", inset: "0", background: color });
+        document.querySelector("main")!.append(cover);
+      }, behind);
+      const bar = page.getByRole("navigation", { name: "Werkzeuge" });
+      expect(await bar.evaluate((element) => element.classList.contains("glass-cuts"))).toBe(isChromium);
+      const { x, y, height } = await box(bar);
+      // The whole window, because blurred glass is missing in small clips.
+      const image = (await page.screenshot({ scale: "css" })).toString("base64");
+      // Between the rim and the title there is nothing but glass.
+      const color = await page.evaluate(
+        async ({ image, x, y }) => {
+          const picture = new Image();
+          picture.src = `data:image/png;base64,${image}`;
+          await picture.decode();
+          const context = document.createElement("canvas").getContext("2d")!;
+          context.drawImage(picture, -x, -y);
+          return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        },
+        { image, x: Math.round(x + 14), y: Math.round(y + height / 2) }
+      );
+      expect(Math.min(...color)).toBeGreaterThanOrEqual(from);
+      expect(Math.max(...color)).toBeLessThanOrEqual(to);
+    });
+  }
+}
+
+test("keeps the chosen brightness and accent, whatever the system says", async ({ page }) => {
+  const colors = () =>
+    page.evaluate(() => ({
+      background: getComputedStyle(document.body).backgroundColor,
+      accent: getComputedStyle([...document.querySelectorAll("nav button")].find((b) => b.textContent === "Neue Person")!)
+        .backgroundColor,
+    }));
+  await page.emulateMedia({ colorScheme: "light" });
+  await signIn(page);
+  await expect(page.getByRole("button", { name: "Neue Person" })).toBeVisible();
+  expect(await colors()).toEqual({ background: "rgb(237, 240, 238)", accent: "rgb(43, 107, 76)" });
+
+  await openLook(page);
+  await page.getByRole("button", { name: "Dunkel" }).click();
+  await page.getByRole("button", { name: "Blau" }).click();
+  const chosen = { background: "rgb(16, 19, 18)", accent: "rgb(143, 189, 242)" };
+  await expect.poll(colors).toEqual(chosen);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Neue Person" })).toBeVisible();
+  expect(await colors()).toEqual(chosen);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openLook(page);
+  await page.getByRole("button", { name: "Hell" }).click();
+  expect((await colors()).background).toBe("rgb(237, 240, 238)");
+  await page.getByRole("button", { name: "Auto" }).click();
+  expect((await colors()).background).toBe("rgb(16, 19, 18)");
 });
 
 test("moves the tree by dragging a card, without opening it", async ({ page }) => {

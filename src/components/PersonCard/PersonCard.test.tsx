@@ -13,8 +13,6 @@ function renderCard(overrides: Partial<Person> = {}, onSelect = vi.fn()) {
       x={0}
       y={0}
       isSelected={false}
-      isOnLine={false}
-      firstYear={1926}
       currentYear={2026}
       onSelect={onSelect}
     />
@@ -41,23 +39,17 @@ describe("PersonCard", () => {
     expect(onSelect).toHaveBeenCalledWith("me");
   });
 
-  describe("life line", () => {
-    const bar = () => screen.getByTestId("life-line").firstElementChild as HTMLElement;
+  it.each([
+    ["male", "männlich"],
+    ["female", "weiblich"],
+  ] as const)("shows a sign for %s", (gender, label) => {
+    renderCard({ gender });
+    expect(screen.getByRole("img", { name: label })).toBeInTheDocument();
+    expect(screen.getByRole("button")).toHaveAccessibleName(`Max Berger ${label} 1976`);
+  });
 
-    it("reaches from birth to death on the shared time axis", () => {
-      renderCard({ deathDate: "2001" });
-      expect(bar().style.left).toContain("50%");
-      expect(bar().style.width).toBe("25%");
-    });
-
-    it("reaches to the present for the living", () => {
-      renderCard();
-      expect(bar().style.width).toBe("50%");
-    });
-
-    it("is missing without a birth year", () => {
-      renderCard({ birthDate: undefined });
-      expect(screen.queryByTestId("life-line")).not.toBeInTheDocument();
-    });
+  it.each([undefined, "other"] as const)("shows no sign for %s", (gender) => {
+    renderCard({ gender });
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });

@@ -5,9 +5,10 @@ import { drawLensMap } from "./lensMap";
 const CORNER_RADIUS = 22;
 const MAX_BEND = 70;
 
-// Only Chromium can bend what is behind an element. Browsers on iPhones call
+// Only Chromium can bend what is behind an element, and only there it is
+// measured that filters cut off at white (see .glass-cuts). Browsers on iPhones call
 // themselves "CriOS" and stay with plain blur, like Firefox and Safari.
-const canRefract = /Chrome\//.test(navigator.userAgent) && typeof ResizeObserver !== "undefined";
+const isChromium = /Chrome\//.test(navigator.userAgent) && typeof ResizeObserver !== "undefined";
 
 interface GlassProps extends HTMLAttributes<HTMLElement> {
   as?: "div" | "nav" | "aside";
@@ -24,7 +25,7 @@ export const Glass = forwardRef<HTMLElement, GlassProps>(function Glass(
   const filterId = useId().replace(/:/g, "");
   const strength = useGlassStrength((s) => s.strength);
   const [lens, setLens] = useState<{ width: number; height: number; map: string } | null>(null);
-  const isActive = refracts && canRefract;
+  const isActive = refracts && isChromium;
 
   useLayoutEffect(() => {
     if (!isActive) return setLens(null);
@@ -46,7 +47,7 @@ export const Glass = forwardRef<HTMLElement, GlassProps>(function Glass(
         if (typeof forwardedRef === "function") forwardedRef(element);
         else if (forwardedRef) forwardedRef.current = element;
       }}
-      className={`glass rounded-[22px] ${className}`}
+      className={`glass ${isChromium ? "glass-cuts" : ""} rounded-[22px] ${className}`}
       style={isBent ? ({ ...style, "--lens": `url(#${filterId})` } as CSSProperties) : style}
     >
       {isBent && (

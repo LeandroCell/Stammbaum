@@ -3,7 +3,6 @@ import { Maximize, Minus, Plus } from "lucide-react";
 import type { Person, Family } from "../../data/types";
 import type { LayoutFn } from "../../layout/layout.types";
 import { lineageOf } from "../../domain/lineage";
-import { yearOf } from "../../domain/lifespan";
 import { Glass } from "../Glass/Glass";
 import { PersonCard, CARD_WIDTH, CARD_HEIGHT } from "../PersonCard/PersonCard";
 import { buildFamilyConnectors, toPath, type ConnectorStyle } from "./familyConnectors";
@@ -52,11 +51,6 @@ export function TreeCanvas({
   );
   const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.personId, node])), [layout]);
   const peopleById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
-  const firstYear = useMemo(() => {
-    const years = layout.nodes.flatMap((node) => yearOf(peopleById.get(node.personId)?.birthDate) ?? []);
-    return Math.min(currentYear, ...years);
-  }, [layout, peopleById, currentYear]);
-
   const lineage = useMemo(
     () => lineageOf(families, selectedPersonId ?? centerPersonId, centerPersonId),
     [families, selectedPersonId, centerPersonId]
@@ -128,7 +122,7 @@ export function TreeCanvas({
         tabIndex={-1}
         aria-label="Stammbaum"
         data-tree
-        className="absolute inset-0 cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
+        className="daylight absolute inset-0 cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
         // Keeps the focused card in sight when moving with the Tab key.
         onFocus={(event) => {
           if (!event.target.matches(":focus-visible")) return;
@@ -155,8 +149,6 @@ export function TreeCanvas({
                 x={node.x}
                 y={node.y}
                 isSelected={node.personId === selectedPersonId}
-                isOnLine={lineage.has(node.personId)}
-                firstYear={firstYear}
                 currentYear={currentYear}
                 onSelect={onSelectPerson}
               />
@@ -166,6 +158,7 @@ export function TreeCanvas({
       </main>
 
       <Glass
+        refracts
         role="group"
         aria-label="Ausschnitt"
         className="fixed right-3 bottom-3 flex flex-col p-1 md:right-4 md:bottom-4"

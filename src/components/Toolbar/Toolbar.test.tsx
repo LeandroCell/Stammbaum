@@ -22,6 +22,10 @@ function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}) {
   return props;
 }
 const more = () => screen.getByRole("button", { name: "Weitere Aktionen" });
+async function openLook() {
+  await userEvent.click(more());
+  await userEvent.click(screen.getByRole("button", { name: "Aussehen" }));
+}
 
 describe("Toolbar", () => {
   it("switches the view and marks the active one", async () => {
@@ -76,9 +80,32 @@ describe("Toolbar", () => {
     expect(screen.getByRole("button", { name: "Neue Person" })).toBeInTheDocument();
   });
 
+  it("keeps the focus in the menu when going to the settings and back", async () => {
+    renderToolbar();
+    await openLook();
+    expect(screen.getByRole("button", { name: "Zurück" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Aussehen" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(more());
+    expect(screen.getByText("GEDCOM exportieren")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aussehen" })).not.toHaveFocus();
+  });
+
+  it("changes brightness and accent colour", async () => {
+    renderToolbar();
+    await openLook();
+    expect(screen.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Dunkel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Violett" }));
+    expect(screen.getByRole("button", { name: "Dunkel" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Violett" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.dataset).toMatchObject({ theme: "dark", accent: "violet" });
+  });
+
   it("changes the strength of the glass", async () => {
     renderToolbar();
-    await userEvent.click(more());
+    await openLook();
     fireEvent.change(screen.getByRole("slider", { name: /Glaseffekt/ }), { target: { value: "20" } });
     expect(screen.getByText("20 %")).toBeInTheDocument();
     expect(document.documentElement.style.getPropertyValue("--glass-strength")).toBe("0.2");

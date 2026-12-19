@@ -1,44 +1,56 @@
 @import "tailwindcss";
 
-/* Contrasts of these pairs are checked in src/theme/contrast.test.ts. */
+/* First value for light, second for dark. Contrasts of these pairs are checked
+   in src/theme/contrast.test.ts. */
 :root {
   color-scheme: light dark;
-  --bg: #edf0ee;
-  --card: #ffffff;
-  --ink: #17201b;
-  --ink-2: #53605a;
-  --line: #7b8881;
-  --fill: #17201b14;
-  --accent: #2b6b4c;
-  --on-accent: #ffffff;
-  --danger: #a12c20;
-  --glass: #ffffff;
-  --glass-ink-2: #232d28;
-  --glass-rim: #ffffffd9;
-  --glass-shadow: 0 8px 28px #141e191f;
-  /* How see-through glass may get at most. Text keeps 4.5:1 even above pure
-     black or white, whatever is underneath. */
-  --glass-floor: 62%;
+  --bg: light-dark(#edf0ee, #101312);
+  --card: light-dark(#ffffff, #1e2321);
+  --ink: light-dark(#17201b, #eef2ef);
+  --ink-2: light-dark(#53605a, #a9b4ae);
+  --line: light-dark(#66736c, #7f8b84);
+  --fill: light-dark(#17201b14, #eef2ef1a);
+  --danger: light-dark(#a12c20, #f2a69c);
+  --glass: light-dark(#ffffff, #262c29);
+  --glass-ink-2: light-dark(#17201b, #e4eae6);
+  --glass-edge: light-dark(#17201b1f, #ffffff1f);
+  --glass-shine: light-dark(#ffffff, #ffffffb3);
+  --glass-shadow: 0 8px 28px light-dark(#141e191f, #00000066);
+  /* How much colour the clearest glass keeps of its own. */
+  --glass-floor: 30%;
+  /* Whatever lies behind glass: light keeps it from getting too dark for the
+     text, dark from getting too bright. */
+  --glass-light: invert(1) brightness(0.62) invert(1);
+  --glass-dark: brightness(0.4);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101312;
-    --card: #1e2321;
-    --ink: #eef2ef;
-    --ink-2: #a9b4ae;
-    --line: #6b7770;
-    --fill: #eef2ef1a;
-    --accent: #86cba5;
-    --on-accent: #0e1a14;
-    --danger: #f2a69c;
-    --glass: #262c29;
-    --glass-ink-2: #e4eae6;
-    --glass-rim: #ffffff29;
-    --glass-shadow: 0 8px 28px #00000066;
-    --glass-floor: 80%;
-  }
+/* Also on the buttons that offer these colours. */
+:root,
+[data-accent="green"] {
+  --accent: light-dark(#2b6b4c, #86cba5);
+  --on-accent: light-dark(#ffffff, #0e1a14);
+}
+[data-accent="blue"] {
+  --accent: light-dark(#1f5fa8, #8fbdf2);
+}
+[data-accent="violet"] {
+  --accent: light-dark(#6a4aa5, #c0a8ee);
+}
+[data-accent="berry"] {
+  --accent: light-dark(#a02c63, #f0a0c4);
+}
+[data-accent="amber"] {
+  --accent: light-dark(#8a4b0c, #eeb07a);
+}
+[data-accent="graphite"] {
+  --accent: light-dark(#2f3a35, #d5ddd8);
 }
 
 @theme inline {
@@ -161,26 +173,58 @@
     pointer-events: auto;
   }
 
+  /* Brightening first cuts off what is too bright and leaves the rest as it is.
+     Only for browsers known to cut off between two filters. */
+  .glass-cuts {
+    --glass-dark: brightness(2.5) brightness(0.4);
+  }
   .glass {
     --ink-2: var(--glass-ink-2);
     --lens: ;
-    background: color-mix(
-      in srgb,
-      var(--glass) calc(100% - var(--glass-strength, 0.55) * (100% - var(--glass-floor))),
-      transparent
-    );
-    -webkit-backdrop-filter: blur(calc(var(--glass-strength, 0.55) * 16px)) saturate(1.35);
-    backdrop-filter: var(--lens) blur(calc(var(--glass-strength, 0.55) * 16px)) saturate(1.35);
+    --glass-clamp: var(--glass-light);
+    --s: var(--glass-strength, 0.55);
+    /* Frosted in the middle, clear at full strength. */
+    --blur: blur(calc(var(--s) * (1 - var(--s)) * 40px + var(--s) * 5px));
+    background: color-mix(in srgb, var(--glass) calc(100% - var(--s) * (100% - var(--glass-floor))), transparent);
+    -webkit-backdrop-filter: var(--blur) saturate(1.5) var(--glass-clamp);
+    backdrop-filter: var(--lens) var(--blur) saturate(1.5) var(--glass-clamp);
+    /* Light from the top left, caught again at the bottom right. */
     box-shadow:
-      inset 0 1px 0 var(--glass-rim),
-      inset 0 0 0 1px var(--fill),
+      inset 1.5px 1.5px 1px -0.5px color-mix(in srgb, var(--glass-shine) calc(40% + var(--s) * 60%), transparent),
+      inset -1.5px -1.5px 1px -0.5px color-mix(in srgb, var(--glass-shine) calc(var(--s) * 70%), transparent),
+      inset 0 0 14px color-mix(in srgb, var(--glass-shine) calc(var(--s) * 22%), transparent),
+      0 0 0 1px var(--glass-edge),
       var(--glass-shadow);
+  }
+  :root[data-theme="dark"] .glass {
+    --glass-clamp: var(--glass-dark);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .glass {
+      --glass-clamp: var(--glass-dark);
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: var(--glass);
+    }
+  }
+  /* Clear glass needs something to show. Up to half strength there is nothing. */
+  .daylight {
+    --wash: color-mix(in srgb, var(--accent) calc(max(0, var(--glass-strength, 0.55) - 0.5) * 36%), transparent);
+    background:
+      radial-gradient(closest-side, var(--wash) 35%, transparent) 108% -22vmax / 64vmax 56vmax no-repeat,
+      radial-gradient(closest-side, var(--wash) 35%, transparent) -20vmax 70% / 60vmax 66vmax no-repeat,
+      radial-gradient(closest-side, var(--wash) 35%, transparent) 106% 118% / 46vmax 44vmax no-repeat;
   }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
     .glass {
       background: var(--glass);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+    .daylight {
+      background: none;
     }
   }
 
@@ -220,5 +264,6 @@
 @keyframes fade-out {
   to {
     opacity: 0;
+    visibility: hidden;
   }
 }

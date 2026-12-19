@@ -47,11 +47,11 @@ Unbezahltes, privates Projekt. Ausgelegt auf bis zu 1.000 Personen und einige hu
 - D8: Ein leerer Baum führt zur ersten Person oder zum Import.
 
 ### E. Gestaltung
-- E1: Schlicht, nach Apples Gestaltungsrichtlinien: ruhiger Hintergrund, eine Akzentfarbe, Systemschrift.
+- E1: Schlicht, nach Apples Gestaltungsrichtlinien: ruhiger Hintergrund, eine Akzentfarbe, Systemschrift. Die Akzentfarbe ist aus sechs Farben wählbar und wird pro Gerät gemerkt. Karten zeigen mit einem Symbol, ob jemand männlich oder weiblich ist; ohne Angabe fehlt es.
 - E2: Liquid Glass nur für Bedienelemente (Leisten, Panels, Menüs). Personenkarten sind fast deckend und jederzeit lesbar.
-- E3: Die Stärke des Glaseffekts ist stufenlos von „Aus“ bis „Stark“ einstellbar und wird pro Gerät gemerkt. Text bleibt in jeder Stufe lesbar.
+- E3: Die Stärke des Glaseffekts ist stufenlos von „Aus“ über mattes bis zu klarem Glas mit Lichtkante einstellbar und wird pro Gerät gemerkt. Text bleibt in jeder Stufe lesbar.
 - E4: Lichtbrechung erscheint, wo der Browser sie beherrscht; sonst weichgezeichnetes Glas. Systemeinstellungen für weniger Transparenz und weniger Bewegung haben Vorrang.
-- E5: Heller und dunkler Modus nach Systemeinstellung.
+- E5: Heller und dunkler Modus, voreingestellt nach dem System, fest wählbar und pro Gerät gemerkt.
 - E6: Ab 360 px Breite vollständig bedienbar. Auf dem Handy öffnen sich Details von unten; Berührungsflächen sind mindestens 44 × 44 px groß.
 - E7: Bedienbar per Tastatur und Screenreader, Kontraste nach WCAG 2.2 AA.
 

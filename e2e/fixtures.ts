@@ -47,4 +47,8 @@ export async function chooseAction(page: Page, name: string) {
   await page.getByRole("group", { name: "Weitere Aktionen" }).getByRole("button", { name }).click();
 }
 
+export async function openLook(page: Page) {
+  await chooseAction(page, "Aussehen");
+}
+
 export { expect } from "@playwright/test";

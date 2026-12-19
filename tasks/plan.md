@@ -86,7 +86,7 @@ Entwurf zum Ausprobieren: [docs/design/entwurf.html](../docs/design/entwurf.html
 - **Charakter:** ruhig, genau, vertraut.
 - **Welt:** Fotoplatten aus Glas und das Familienalbum bei Tageslicht. Daher neutrale Flächen mit einem Hauch Grün und ein Blattgrün als einzige Akzentfarbe.
 - **Moment:** Der Baum selbst. Die Abstammungslinie zur gewählten Person leuchtet grün, alles andere tritt zurück.
-- **Erkennungszeichen:** Die **Lebenslinie** auf jeder Karte zeigt Geburt bis Tod auf einer gemeinsamen Zeitachse. So sieht man, wer wann gleichzeitig gelebt hat. Ohne bekanntes Geburtsjahr entfällt sie.
+- **Erkennungszeichen:** Klares Glas, durch das der Baum scheint. Die früher geplante Lebenslinie auf den Karten entfällt auf Wunsch; dort steht jetzt ein Symbol für männlich oder weiblich.
 
 | Rolle | Hell | Dunkel |
 |---|---|---|
@@ -97,7 +97,9 @@ Entwurf zum Ausprobieren: [docs/design/entwurf.html](../docs/design/entwurf.html
 | Akzent | `#2B6B4C` | `#86CBA5` |
 
 - Berechnete Kontraste im Entwurf: auf Karten und Hintergrund mindestens 5,7:1, auf Glas in stärkster Stufe über dem Hintergrund mindestens 5,0:1. Gefordert sind 4,5:1.
-- **Glas ist nie ganz durchsichtig:** In stärkster Stufe bleibt es zu 62 % (hell) oder 80 % (dunkel) gedeckt. So hält Text 4,5:1, selbst wenn darunter reines Schwarz oder Weiß läge, etwa ein Foto. Ein Test rechnet das für Aus, Mitte und Stark nach. Zweittext ist auf Glas deshalb fast so kräftig wie Text.
+- **Glas bleibt lesbar:** In klarster Stufe behält es 30 % eigene Farbe. Der Filter dahinter begrenzt, wie dunkel (hell) oder hell (dunkel) der Hintergrund höchstens wird. So hält Text 4,5:1 selbst über reinem Schwarz oder Weiß. Ein Test rechnet das für alle Stufen und Akzentfarben nach, ein Browser-Test misst es am Bild. Chromium schneidet nur das zu Helle ab, andere Browser dunkeln im dunklen Modus gleichmäßig ab, weil das Abschneiden dort nicht gemessen ist. Echtes Safari ist noch nicht geprüft.
+- **Über 50 % Glaseffekt** bekommt der Hintergrund weiche Flächen in der Akzentfarbe, sonst gäbe es hinter klarem Glas nichts zu sehen.
+- **Hell/Dunkel in der App** weicht von Apples Empfehlung ab (nur Systemeinstellung), auf ausdrücklichen Wunsch. Voreinstellung bleibt das System.
 - **Fenster mit Eingaben sind deckend**, anders als im Entwurf: Dort stehen rote Fehlermeldungen, die auf Glas nicht sicher lesbar wären.
 - Die Verbindungslinien sind dunkler als im Entwurf (3:1 statt 2:1), damit man sie erkennt.
 - Systemschrift, Symbole aus Lucide, Glas nur für Leiste, Panel, Menüs und Dialoge.

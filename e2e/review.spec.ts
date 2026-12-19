@@ -129,6 +129,11 @@ test("survives twice the text size", async ({ page }) => {
       all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent)
     );
   expect(await overflowing("[data-person-id]")).toEqual([]);
+  await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+  expect(await overflowing("#more-actions button")).toEqual([]);
+  await page.getByRole("button", { name: "Aussehen" }).click();
+  expect(await overflowing("#more-actions button")).toEqual([]);
+  await page.keyboard.press("Escape");
   await card(page, /Ben Berger/).click();
   const center = (await page.getByRole("button", { name: "Zentrieren" }).boundingBox())!;
   const edit = (await page.getByRole("button", { name: "Bearbeiten" }).boundingBox())!;
@@ -171,4 +176,18 @@ test("obeys the keyboard right after the sheet was dragged with a finger", async
   await grabber.focus();
   await page.keyboard.press("Enter");
   await expect(grabber).toHaveAttribute("aria-expanded", "false");
+});
+
+test("leaves nothing invisible in the way once a notice has faded", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page);
+  await page.locator("input[type=file]").setInputFiles({
+    name: "eine.ged",
+    mimeType: "text/plain",
+    buffer: Buffer.from("0 HEAD\n0 @I1@ INDI\n1 NAME Eva /Muster/\n0 TRLR"),
+  });
+  const notice = page.getByText("Gespeichert", { exact: true });
+  await expect(notice).toBeVisible();
+  // Playwright counts transparent elements as visible, as does a finger.
+  await expect(notice).toBeHidden();
 });
