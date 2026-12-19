@@ -57,6 +57,19 @@ function Panel({
     !person.documents?.length && "Dokumente",
   ].filter((name): name is string => Boolean(name));
 
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={() => onCenter(person.id)} className="btn btn-quiet flex-auto px-3">
+        <Crosshair {...ICON} />
+        Zentrieren
+      </button>
+      <button type="button" onClick={() => onEdit(person.id)} className="btn btn-quiet flex-auto px-3">
+        <Pencil {...ICON} />
+        Bearbeiten
+      </button>
+    </div>
+  );
+
   const placement = isPhone
     ? `inset-x-2 bottom-0 h-[88dvh] rounded-b-none transition-transform duration-300 ease-(--ease) motion-reduce:transition-none ${
         isFull ? "translate-y-0" : "translate-y-[42dvh]"
@@ -88,7 +101,7 @@ function Panel({
             </button>
           )}
           <div className="flex items-start gap-3">
-            <Avatar person={person} className="h-14 w-14 text-[1.125rem]" />
+            <Avatar person={person} className="h-[56px] w-[56px] text-[18px]" />
             <div className="min-w-0 flex-1 self-center">
               <h2
                 ref={headingRef}
@@ -103,16 +116,7 @@ function Panel({
               <X {...ICON} />
             </button>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2 pb-4">
-            <button type="button" onClick={() => onCenter(person.id)} className="btn btn-quiet flex-1 px-3">
-              <Crosshair {...ICON} />
-              Zentrieren
-            </button>
-            <button type="button" onClick={() => onEdit(person.id)} className="btn btn-quiet flex-1 px-3">
-              <Pencil {...ICON} />
-              Bearbeiten
-            </button>
-          </div>
+          {isPhone ? <div className="h-4" /> : <div className="py-4">{actions}</div>}
         </div>
 
         <div
@@ -120,6 +124,9 @@ function Panel({
             isPhone ? "px-4" : "px-5 pb-5"
           } ${isPhone ? (isFull ? "pb-32" : "pb-[calc(42dvh+24px)]") : ""}`}
         >
+          {/* With large text they may not fit into the half open sheet, so they scroll. */}
+          {isPhone && actions}
+
           <div className="space-y-1">
             {describeLife(person).map((sentence) => (
               <p key={sentence}>{sentence}</p>

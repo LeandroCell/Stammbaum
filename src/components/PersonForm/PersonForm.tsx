@@ -59,7 +59,7 @@ function ListEditor<T extends { id: string }>({
 }: ListEditorProps<T>) {
   return (
     <div className="sm:col-span-2">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between">
         <h3 className="font-medium">{legend}</h3>
         <button
           type="button"
@@ -74,7 +74,7 @@ function ListEditor<T extends { id: string }>({
       <div className="space-y-2">
         {items.map((item, index) => (
           <div key={item.id} className="flex items-start gap-1 rounded-2xl bg-fill p-3 pr-1">
-            <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
               {renderFields(item, (patch) => {
                 const next = [...items];
                 next[index] = { ...item, ...patch };
@@ -404,19 +404,19 @@ export function PersonForm({
           </p>
         )}
 
-        <div className={`flex gap-2 px-5 pt-3 pb-3 sm:justify-end sm:px-6 sm:pb-5 ${
+        <div className={`flex flex-wrap gap-2 px-5 pt-3 pb-3 sm:justify-end sm:px-6 sm:pb-5 ${
             error ? "" : "border-t border-fill"
           }`}>
           <button
             type="button"
             onClick={onCancel}
-            className="btn btn-quiet flex-1 sm:flex-none"
+            className="btn btn-quiet flex-auto sm:flex-none"
           >
             Abbrechen
           </button>
           <button
             type="submit"
-            className="btn btn-primary flex-1 sm:flex-none"
+            className="btn btn-primary flex-auto sm:flex-none"
           >
             Speichern
           </button>

@@ -121,7 +121,9 @@ test("survives twice the text size", async ({ page }) => {
   test.skip(!isPhone(page), "phone only");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page);
-  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  // A small phone and a wide font, because the system's own differs.
+  await page.setViewportSize({ width: 360, height: 600 });
+  await page.evaluate(() => Object.assign(document.documentElement.style, { fontSize: "32px", fontFamily: "monospace" }));
   const overflowing = (selector: string) =>
     page.locator(selector).evaluateAll((all) =>
       all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent)
@@ -132,7 +134,10 @@ test("survives twice the text size", async ({ page }) => {
   const edit = (await page.getByRole("button", { name: "Bearbeiten" }).boundingBox())!;
   expect(center.x + center.width <= edit.x || center.y + center.height <= edit.y).toBe(true);
   expect(edit.x + edit.width).toBeLessThanOrEqual(360);
+  // The label may be wider than its button, so the boxes alone prove little.
+  expect(await overflowing("aside button:not([aria-label])")).toEqual([]);
   await page.getByRole("button", { name: "Bearbeiten" }).click();
+  expect(await overflowing("dialog button")).toEqual([]);
   const field = (await page.getByLabel("Vorname").boundingBox())!;
   expect(field.x + field.width).toBeLessThanOrEqual(360);
 });
