@@ -1,12 +1,20 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
-import * as d3 from "d3";
+import { Maximize, Minus, Plus } from "lucide-react";
 import type { Person, Family } from "../../data/types";
 import type { LayoutFn } from "../../layout/layout.types";
+import { lineageOf } from "../../domain/lineage";
+import { yearOf } from "../../domain/lifespan";
+import { Glass } from "../Glass/Glass";
 import { PersonCard, CARD_WIDTH, CARD_HEIGHT } from "../PersonCard/PersonCard";
-import { computeFitTransform } from "./fitTransform";
-import { buildFamilyConnectors, type ConnectorStyle } from "./familyConnectors";
+import { buildFamilyConnectors, toPath, type ConnectorStyle } from "./familyConnectors";
+import { touches } from "./camera";
+import { useCamera } from "./useCamera";
 
-const VIEWPORT_PADDING = 80;
+const CARD = { width: CARD_WIDTH, height: CARD_HEIGHT };
+// Below this scale names can no longer be read.
+const MIN_READABLE_SCALE = 0.62;
+const SMALLEST_SCALE = 0.1;
+const BAR_HEIGHT = 76;
 
 interface TreeCanvasProps {
   people: Person[];
@@ -17,6 +25,9 @@ interface TreeCanvasProps {
   onSelectPerson: (personId: string) => void;
   showSiblings?: boolean;
   edgeStyle?: ConnectorStyle;
+  isPhone?: boolean;
+  // Room covered by the info panel: on the left, or on a phone at the bottom.
+  coveredByPanel?: number;
 }
 
 export function TreeCanvas({
@@ -28,93 +39,153 @@ export function TreeCanvas({
   onSelectPerson,
   showSiblings = true,
   edgeStyle = "elbow",
+  isPhone = false,
+  coveredByPanel = 0,
 }: TreeCanvasProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const groupRef = useRef<SVGGElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const currentYear = new Date().getFullYear();
 
   const layout = useMemo(
     () => layoutFn(people, families, centerPersonId, { showSiblings }),
     [people, families, centerPersonId, layoutFn, showSiblings]
   );
+  const nodeById = useMemo(() => new Map(layout.nodes.map((node) => [node.personId, node])), [layout]);
+  const peopleById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
+  const firstYear = useMemo(() => {
+    const years = layout.nodes.flatMap((node) => yearOf(peopleById.get(node.personId)?.birthDate) ?? []);
+    return Math.min(currentYear, ...years);
+  }, [layout, peopleById, currentYear]);
 
-  useLayoutEffect(() => {
-    if (!svgRef.current || !groupRef.current) return;
-    const svg = d3.select(svgRef.current);
-    const group = d3.select(groupRef.current);
-
-    // ponytail: camera reset on re-center is instant; add a d3 transition
-    // for a smooth animated pan if that's noticeably jarring in practice.
-    const zoomBehavior = d3
-      .zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.1, 3])
-      .extent([[0, 0], [window.innerWidth, window.innerHeight]])
-      .filter((event: MouseEvent | WheelEvent) => {
-        if (event.type === "wheel") return true;
-        const target = event.target as Element | null;
-        return !event.ctrlKey && !(event as MouseEvent).button && !target?.closest("button");
-      })
-      .on("zoom", (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
-        group.attr("transform", event.transform.toString());
-      });
-
-    svg.call(zoomBehavior);
-
-    // Fit every node in the current layout within the viewport, instead of
-    // always centering at scale 1 — otherwise a relative placed far from
-    // the center (e.g. an extra sibling the naive spacing pushed further
-    // out) can end up entirely outside the visible pan/zoom window, which
-    // looks exactly like they vanished until you happen to zoom out.
-    const fit = computeFitTransform(
-      layout.nodes,
-      window.innerWidth,
-      window.innerHeight,
-      CARD_WIDTH,
-      CARD_HEIGHT,
-      VIEWPORT_PADDING
-    );
-    svg.call(zoomBehavior.transform, d3.zoomIdentity.translate(fit.x, fit.y).scale(fit.k));
-
-    return () => {
-      svg.on(".zoom", null);
-    };
-  }, [centerPersonId, layout]);
-
-  const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
-  const nodeById = useMemo(() => new Map(layout.nodes.map((n) => [n.personId, n])), [layout]);
+  const lineage = useMemo(
+    () => lineageOf(families, selectedPersonId ?? centerPersonId, centerPersonId),
+    [families, selectedPersonId, centerPersonId]
+  );
   const connectors = useMemo(
     () => buildFamilyConnectors(families, nodeById, edgeStyle),
     [families, nodeById, edgeStyle]
   );
+  const highlighted = useMemo(
+    () => buildFamilyConnectors(families, nodeById, edgeStyle, lineage),
+    [families, nodeById, edgeStyle, lineage]
+  );
+
+  const { drawnArea, getCamera, moveTo, frame, show, zoomBy } = useCamera({
+    rootRef,
+    layerRef,
+    card: CARD,
+    insets: {
+      left: isPhone ? 0 : coveredByPanel,
+      top: BAR_HEIGHT,
+      bottom: isPhone ? coveredByPanel : 0,
+    },
+    padding: isPhone ? 20 : 56,
+  });
+
+  // Frame the tree again when other people are shown, not when a name changes.
+  const shownIds = layout.nodes.map((node) => node.personId).join("\n");
+  const previousNodes = useRef<typeof nodeById | null>(null);
+  useLayoutEffect(() => {
+    const before = previousNodes.current;
+    const center = nodeById.get(centerPersonId);
+    if (!center) return;
+    // Start with the new center where it was on the screen before.
+    const oldCenter = before?.get(centerPersonId);
+    if (oldCenter) {
+      const { x, y, k } = getCamera();
+      moveTo({ x: x + (oldCenter.x - center.x) * k, y: y + (oldCenter.y - center.y) * k, k }, false);
+    }
+    frame(layout.nodes, center, MIN_READABLE_SCALE, Boolean(oldCenter));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+  }, [centerPersonId, layoutFn, shownIds, isPhone]);
+  useLayoutEffect(() => {
+    previousNodes.current = nodeById;
+  }, [nodeById]);
+
+  // Turning a phone changes the width; its address bar only the height.
+  useLayoutEffect(() => {
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      const center = nodeById.get(centerPersonId);
+      if (center) frame(layout.nodes, center, MIN_READABLE_SCALE, false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [layout, nodeById, centerPersonId, frame]);
+
+  useLayoutEffect(() => {
+    const node = selectedPersonId ? nodeById.get(selectedPersonId) : undefined;
+    if (node && coveredByPanel) show(node, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the panel opens or shows someone else
+  }, [selectedPersonId, coveredByPanel]);
 
   return (
-    <svg ref={svgRef} className="h-full w-full bg-slate-100">
-      <g ref={groupRef}>
-        {connectors.map((segment) => (
-          <line
-            key={segment.id}
-            x1={segment.x1}
-            y1={segment.y1}
-            x2={segment.x2}
-            y2={segment.y2}
-            stroke="#94a3b8"
-            strokeWidth={2}
-          />
-        ))}
-        {layout.nodes.map((node) => {
-          const person = peopleById.get(node.personId);
-          if (!person) return null;
-          return (
-            <PersonCard
-              key={node.personId}
-              person={person}
-              x={node.x}
-              y={node.y}
-              isSelected={node.personId === selectedPersonId}
-              onSelect={onSelectPerson}
-            />
-          );
-        })}
-      </g>
-    </svg>
+    <>
+      <main
+        ref={rootRef}
+        tabIndex={-1}
+        aria-label="Stammbaum"
+        data-tree
+        className="absolute inset-0 cursor-grab touch-none overflow-clip outline-none select-none active:cursor-grabbing"
+        // Keeps the focused card in sight when moving with the Tab key.
+        onFocus={(event) => {
+          if (!event.target.matches(":focus-visible")) return;
+          const node = nodeById.get(event.target.dataset.personId ?? "");
+          if (node) show(node, true);
+        }}
+      >
+        <div ref={layerRef} className="absolute left-0 top-0 origin-top-left">
+          <svg width="1" height="1" aria-hidden="true" className="absolute overflow-visible fill-none">
+            {connectors.map(({ id, points }) => (
+              <path key={id} data-connector={id} d={toPath(points)} className="stroke-line" strokeWidth={1.5} />
+            ))}
+            {highlighted.map(({ id, points }) => (
+              <path key={id} data-highlighted={id} d={toPath(points)} className="stroke-accent" strokeWidth={2.5} />
+            ))}
+          </svg>
+          {layout.nodes.map((node) => {
+            const person = peopleById.get(node.personId);
+            if (!person || (drawnArea && !touches(drawnArea, node, CARD))) return null;
+            return (
+              <PersonCard
+                key={node.personId}
+                person={person}
+                x={node.x}
+                y={node.y}
+                isSelected={node.personId === selectedPersonId}
+                isOnLine={lineage.has(node.personId)}
+                firstYear={firstYear}
+                currentYear={currentYear}
+                onSelect={onSelectPerson}
+              />
+            );
+          })}
+        </div>
+      </main>
+
+      <Glass
+        role="group"
+        aria-label="Ausschnitt"
+        className="fixed right-3 bottom-[max(12px,env(safe-area-inset-bottom))] flex flex-col p-1 md:right-4 md:bottom-4"
+      >
+        <button type="button" onClick={() => zoomBy(1.4)} aria-label="Vergrößern" className="btn btn-icon rounded-[18px]">
+          <Plus size={18} strokeWidth={1.75} />
+        </button>
+        <button type="button" onClick={() => zoomBy(1 / 1.4)} aria-label="Verkleinern" className="btn btn-icon rounded-[18px]">
+          <Minus size={18} strokeWidth={1.75} />
+        </button>
+        <button
+          type="button"
+          onClick={() => frame(layout.nodes, nodeById.get(centerPersonId)!, SMALLEST_SCALE, true)}
+          disabled={layout.nodes.length === 0}
+          aria-label="Alles zeigen"
+          className="btn btn-icon rounded-[18px]"
+        >
+          <Maximize size={18} strokeWidth={1.75} />
+        </button>
+      </Glass>
+    </>
   );
 }

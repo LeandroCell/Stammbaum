@@ -41,4 +41,10 @@ export async function signIn(page: Page, password = testUser.password) {
   await page.getByRole("button", { name: "Anmelden" }).click();
 }
 
+// Runs an action from the menu in the bar.
+export async function chooseAction(page: Page, name: string) {
+  await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await page.getByRole("group", { name: "Weitere Aktionen" }).getByRole("button", { name }).click();
+}
+
 export { expect } from "@playwright/test";

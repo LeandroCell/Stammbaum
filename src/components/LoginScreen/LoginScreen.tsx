@@ -25,11 +25,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   }
 
   return (
-    <main className="flex h-screen w-screen items-center justify-center bg-slate-100 p-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl">
-        <h1 className="text-lg font-semibold text-slate-900">Stammbaum</h1>
+    <main className="flex h-dvh items-center justify-center overflow-y-auto p-4">
+      <form onSubmit={handleSubmit} className="my-auto w-full max-w-sm rounded-[22px] bg-card p-6">
+        <h1 className="text-[1.75rem] leading-tight font-semibold">Stammbaum</h1>
+        <p className="mt-1 text-ink-2">Melde dich an, um die Familie zu sehen.</p>
 
-        <label className="mt-4 block text-sm text-slate-700">
+        <label className="label mt-4">
           Name
           <input
             name="username"
@@ -39,11 +40,11 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+            className="field"
           />
         </label>
 
-        <label className="mt-4 block text-sm text-slate-700">
+        <label className="label mt-4">
           Passwort
           <input
             type="password"
@@ -52,12 +53,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+            className="field"
           />
         </label>
 
         {error && (
-          <p role="alert" className="mt-2 text-sm text-red-700">
+          <p role="alert" className="mt-3 text-danger">
             {error}
           </p>
         )}
@@ -65,7 +66,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-4 w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+          className="btn btn-primary mt-6 w-full"
         >
           {isSubmitting ? "Wird angemeldet …" : "Anmelden"}
         </button>

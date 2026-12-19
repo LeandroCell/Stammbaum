@@ -24,13 +24,13 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **Stopp 2:** `pruefer` für Anmeldung und Speichern am 2026-12-19, Befunde mit Tests behoben. Online mit Datenbank. Offen: erstes echtes Anmelden und Speichern online.
 
 ## Phase 3: Gestaltung
-- [ ] **3.1 Farben, Schrift und Grundbausteine (E1, E5, E7).** Prüfung: Kontrasttest für alle Farbpaare, hell und dunkel.
-- [ ] **3.2 Glas mit Regler (E2 bis E4).** Prüfung: Text lesbar bei 0, 50 und 100 %, Systemeinstellungen haben Vorrang, Wert bleibt erhalten. Nach 3.1.
-- [ ] **3.3 Karten mit Lebenslinie und hervorgehobene Abstammung.** Prüfung: fehlende und ungenaue Daten, Auswahl ändert die Linie. Nach 3.1.
-- [ ] **3.4 Werkzeugleiste und Menü.** Prüfung: bedienbar ab 360 px, per Tastatur. Nach 3.2.
-- [ ] **3.5 Info-Panel und Blatt von unten (E6).** Prüfung: Wischen, Escape, Fokus kehrt zurück. Nach 3.2.
-- [ ] **3.6 Formular, Anmeldung, Dialoge.** Fokus bleibt im offenen Dialog. Prüfung: alle bisherigen Formulartests grün. Nach 3.2.
-- [ ] **3.7 Baumsteuerung.** Sanftes Zentrieren, Zoomknöpfe, nur sichtbare Karten. Prüfung: 1.000 Personen, Ansichtswechsel unter 200 ms. Nach 3.3.
+- [x] **3.1 Farben, Schrift und Grundbausteine (E1, E5, E7).** Prüfung: Kontrasttest für alle Farbpaare, hell und dunkel.
+- [x] **3.2 Glas mit Regler (E2 bis E4).** Prüfung: Text lesbar bei 0, 50 und 100 %, Systemeinstellungen haben Vorrang, Wert bleibt erhalten. Nach 3.1.
+- [x] **3.3 Karten mit Lebenslinie und hervorgehobene Abstammung.** Prüfung: fehlende und ungenaue Daten, Auswahl ändert die Linie. Nach 3.1.
+- [x] **3.4 Werkzeugleiste und Menü.** Prüfung: bedienbar ab 360 px, per Tastatur. Nach 3.2.
+- [x] **3.5 Info-Panel und Blatt von unten (E6).** Prüfung: Wischen, Escape, Fokus kehrt zurück. Nach 3.2.
+- [x] **3.6 Formular, Anmeldung, Dialoge.** Fokus bleibt im offenen Dialog. Prüfung: alle bisherigen Formulartests grün. Nach 3.2.
+- [x] **3.7 Baumsteuerung.** Sanftes Zentrieren, Zoomknöpfe, nur sichtbare Karten. Prüfung: 1.000 Personen, Ansichtswechsel unter 200 ms. Nach 3.3.
 - [ ] **Stopp 3:** Ansicht im Browser, `unslop`, dann `apple-design`, Prüfung auf Barrierefreiheit, `pruefer`, Bericht mit Screenshots.
 
 ## Phase 4: Stammbaum

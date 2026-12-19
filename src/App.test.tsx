@@ -14,6 +14,8 @@ async function renderLoadedApp() {
   await screen.findByRole("heading", { name: "Stammbaum" });
 }
 
+const openMenu = () => userEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
+
 describe("App", () => {
   beforeEach(() => {
     useTreeStore.setState({ ...initialTreeState, centerPersonId: "me" }, true);
@@ -37,10 +39,10 @@ describe("App", () => {
     });
     render(<App />);
     expect(screen.getByRole("status")).toHaveTextContent("wird geladen");
-    expect(screen.queryByText("+ Neue Person")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Neue Person" })).not.toBeInTheDocument();
 
     deliver();
-    expect(await screen.findByText("+ Neue Person")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Neue Person" })).toBeInTheDocument();
   });
 
   it("adds a person only once when 'Speichern' is clicked twice", async () => {
@@ -51,7 +53,7 @@ describe("App", () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
       return answer(...args);
     });
-    await userEvent.click(screen.getByText("+ Neue Person"));
+    await userEvent.click(screen.getByRole("button", { name: "Neue Person" }));
     await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
     await userEvent.type(screen.getByLabelText(/Nachname/), "Berger");
     await userEvent.dblClick(screen.getByText("Speichern"));
@@ -80,7 +82,7 @@ describe("App", () => {
     await renderLoadedApp();
     await userEvent.click(screen.getByText("Thomas Berger"));
     expect(screen.getByText("Zentrieren")).toBeInTheDocument();
-    expect(screen.getByText("Geburtsort: München")).toBeInTheDocument();
+    expect(screen.getByText("Geboren am 21. September 1958 in München")).toBeInTheDocument();
   });
 
   it("re-centers the tree on the selected person, showing their ancestors instead of their descendants", async () => {
@@ -97,11 +99,11 @@ describe("App", () => {
 
   it("shows the whole tree anchored on the youngest person when 'Alle Personen' is clicked", async () => {
     await renderLoadedApp();
-    await userEvent.click(screen.getByLabelText("Darstellung wählen"));
-    await userEvent.click(screen.getByText(/Runder Stammbaum/));
+    await userEvent.click(screen.getByRole("button", { name: "Rund" }));
     expect(screen.queryByText("Julia Berger")).not.toBeInTheDocument();
     expect(screen.queryByText("Lisa Berger")).not.toBeInTheDocument();
 
+    await openMenu();
     await userEvent.click(screen.getByText("Alle Personen"));
 
     // Ben (child1) is the youngest in the sample data, and centering the
@@ -111,19 +113,18 @@ describe("App", () => {
     expect(screen.getByText("Lisa Berger")).toBeInTheDocument();
   });
 
-  it("switches to the radial view via the three-dot menu, hiding the sibling that the classic view shows", async () => {
+  it("switches to the radial view hiding the sibling that the classic view shows", async () => {
     await renderLoadedApp();
     expect(screen.getByText("Julia Berger")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByLabelText("Darstellung wählen"));
-    await userEvent.click(screen.getByText(/Runder Stammbaum/));
+    await userEvent.click(screen.getByRole("button", { name: "Rund" }));
 
     expect(screen.queryByText("Julia Berger")).not.toBeInTheDocument();
   });
 
   it("adds a new person connected as a child of the center person", async () => {
     await renderLoadedApp();
-    await userEvent.click(screen.getByText("+ Neue Person"));
+    await userEvent.click(screen.getByRole("button", { name: "Neue Person" }));
 
     await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
     await userEvent.type(screen.getByLabelText(/Nachname/), "Berger");
@@ -153,7 +154,7 @@ describe("App", () => {
     await userEvent.click(screen.getByText("Speichern"));
 
     expect(screen.queryByRole("heading", { name: "Person bearbeiten" })).not.toBeInTheDocument();
-    expect(screen.getByText("Geburtsort: Stuttgart")).toBeInTheDocument();
+    expect(screen.getByText("Geboren am 21. September 1958 in Stuttgart")).toBeInTheDocument();
   });
 
   it("re-opens the panel when clicking the same person again after collapsing it", async () => {
@@ -202,6 +203,7 @@ describe("App", () => {
     it("asks before signing out and before discarding", async () => {
       const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
       await failToSave(unreachable);
+      await openMenu();
       await userEvent.click(screen.getByText("Abmelden"));
       await userEvent.click(screen.getByText("Verwerfen"));
       expect(confirm).toHaveBeenCalledTimes(2);
@@ -215,7 +217,7 @@ describe("App", () => {
 
     it("keeps an open form while signing in again", async () => {
       await renderLoadedApp();
-      await userEvent.click(screen.getByText("+ Neue Person"));
+      await userEvent.click(screen.getByRole("button", { name: "Neue Person" }));
       await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
       act(() => useFamilyData.getState().requireLogin());
       expect(screen.getByRole("button", { name: "Anmelden" })).toBeInTheDocument();
@@ -226,7 +228,7 @@ describe("App", () => {
     it("lets no key typed into a form decide a conflict", async () => {
       const { stored } = stubTreeServer();
       await renderLoadedApp();
-      await userEvent.click(screen.getByText("+ Neue Person"));
+      await userEvent.click(screen.getByRole("button", { name: "Neue Person" }));
       await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
       await stored.save((await stored.load()).tree, 0);
       await act(() => useFamilyData.getState().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } }));
@@ -303,6 +305,7 @@ describe("App", () => {
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
       await renderLoadedApp();
+      await openMenu();
       await userEvent.click(screen.getByText("GEDCOM exportieren"));
 
       expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));

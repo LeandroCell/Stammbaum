@@ -1,230 +1,232 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Crosshair, Pencil, X } from "lucide-react";
 import type { Person } from "../../data/types";
+import { describeLife } from "../../domain/lifespan";
+import { Glass } from "../Glass/Glass";
+import { Avatar } from "../PersonCard/Avatar";
+import { Lightbox } from "./Lightbox";
+import { useSheet } from "./useSheet";
+
+const ICON = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 interface PersonInfoPanelProps {
   person: Person | null;
+  isPhone?: boolean;
   onClose: () => void;
   onCenter: (personId: string) => void;
   onEdit: (personId: string) => void;
   onDelete: (personId: string) => void;
+  // Only used beside the tree. The sheet on a phone is closed instead.
   isCollapsed: boolean;
   onToggleCollapsed: () => void;
 }
 
-function formatDate(dateString?: string): string | undefined {
-  if (!dateString) return undefined;
-  const [year, month, day] = dateString.split("-");
-  if (!month || !day) return year;
-  return `${day}.${month}.${year}`;
+export function PersonInfoPanel({ person, ...props }: PersonInfoPanelProps) {
+  // Starts anew for every person, with the details scrolled to the top.
+  return person && <Panel key={person.id} person={person} {...props} />;
 }
 
-export function PersonInfoPanel({
+function Panel({
   person,
+  isPhone = false,
   onClose,
   onCenter,
   onEdit,
   onDelete,
   isCollapsed,
   onToggleCollapsed,
-}: PersonInfoPanelProps) {
-  const isVisible = Boolean(person) && !isCollapsed;
+}: PersonInfoPanelProps & { person: Person }) {
+  const panelRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [openPhotoIndex, setOpenPhotoIndex] = useState<number | null>(null);
+  const { isFull, toggleFull, dragHandlers } = useSheet(panelRef, onClose);
+  const isHidden = isCollapsed && !isPhone;
+  const fullName = `${person.firstName} ${person.lastName}`;
+  const photos = person.photos ?? [];
 
-  // A stale index from a previous person's (possibly longer) photo list
-  // must never leak into the next person's lightbox.
+  // Screen readers and the keyboard continue in the panel. App puts the focus
+  // back on the card when it closes.
   useEffect(() => {
-    setOpenPhotoIndex(null);
-  }, [person?.id]);
+    if (!isHidden) headingRef.current?.focus({ preventScroll: true });
+  }, [isHidden]);
 
-  const photos = person?.photos ?? [];
-  const openPhoto = openPhotoIndex !== null ? photos[openPhotoIndex] : undefined;
+  const missing = [
+    !person.biography && "Biografie",
+    photos.length === 0 && "Bilder",
+    !person.sources?.length && "Quellen",
+    !person.documents?.length && "Dokumente",
+  ].filter((name): name is string => Boolean(name));
 
-  function showPhoto(index: number) {
-    setOpenPhotoIndex(((index % photos.length) + photos.length) % photos.length);
-  }
+  const placement = isPhone
+    ? `inset-x-2 bottom-0 h-[88dvh] rounded-b-none transition-transform duration-300 ease-(--ease) motion-reduce:transition-none ${
+        isFull ? "translate-y-0" : "translate-y-[42dvh]"
+      }`
+    : `top-4 bottom-4 left-4 w-[340px] ${isHidden ? "invisible" : ""}`;
 
   return (
     <>
-    <aside
-      className={`fixed left-0 top-0 z-20 h-full w-full max-w-sm transform bg-white shadow-xl transition-transform duration-300 ease-out ${
-        isVisible ? "translate-x-0" : "-translate-x-full"
-      }`}
-      aria-hidden={!isVisible}
-    >
-      {person && (
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          aria-label={isCollapsed ? "Info-Panel einblenden" : "Info-Panel ausblenden"}
-          className="absolute -right-7 top-1/2 flex h-14 w-7 -translate-y-1/2 items-center justify-center rounded-r-md bg-white text-slate-400 shadow-md hover:text-slate-600"
-        >
-          {isCollapsed ? "›" : "‹"}
-        </button>
-      )}
-
-      {person && (
-        <div className="flex h-full flex-col overflow-y-auto p-6">
-          <div className="flex items-start justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">
-              {person.firstName} {person.lastName}
-            </h2>
-            <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600" aria-label="Schließen">
-              ✕
-            </button>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2">
+      <Glass
+        as="aside"
+        ref={panelRef}
+        refracts={!isPhone}
+        aria-label="Person"
+        aria-hidden={isHidden}
+        className={`fixed z-10 flex flex-col ${placement}`}
+      >
+        <div {...(isPhone ? dragHandlers : {})} className={`shrink-0 ${isPhone ? "touch-none px-4" : "px-5 pt-5"}`}>
+          {isPhone && (
             <button
               type="button"
-              onClick={() => onCenter(person.id)}
-              className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+              data-grabber
+              onClick={toggleFull}
+              aria-label={isFull ? "Details verkleinern" : "Details vergrößern"}
+              aria-expanded={isFull}
+              className="mx-auto -mb-4 grid h-11 w-24 justify-items-center pt-2"
             >
+              <span className="h-[5px] w-9 rounded-full bg-line" />
+            </button>
+          )}
+          <div className="flex items-start gap-3">
+            <Avatar person={person} className="h-14 w-14 text-[1.125rem]" />
+            <div className="min-w-0 flex-1 self-center">
+              <h2
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-[1.375rem] leading-tight font-semibold break-words outline-none"
+              >
+                {fullName}
+              </h2>
+              {person.birthName && <p className="text-ink-2">geb. {person.birthName}</p>}
+            </div>
+            <button type="button" onClick={onClose} aria-label="Schließen" className="btn btn-icon -mt-1 -mr-2">
+              <X {...ICON} />
+            </button>
+          </div>
+          <div className="mt-4 flex gap-2 pb-4">
+            <button type="button" onClick={() => onCenter(person.id)} className="btn btn-quiet flex-1 px-3">
+              <Crosshair {...ICON} />
               Zentrieren
             </button>
-            <button
-              type="button"
-              onClick={() => onEdit(person.id)}
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
+            <button type="button" onClick={() => onEdit(person.id)} className="btn btn-quiet flex-1 px-3">
+              <Pencil {...ICON} />
               Bearbeiten
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm(`${person.firstName} ${person.lastName} wirklich löschen?`)) {
-                  onDelete(person.id);
-                }
-              }}
-              className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-            >
-              Löschen
-            </button>
+          </div>
+        </div>
+
+        <div
+          className={`min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain border-t border-fill pt-4 ${
+            isPhone ? "px-4" : "px-5 pb-5"
+          } ${isPhone ? (isFull ? "pb-6" : "pb-[calc(42dvh+24px)]") : ""}`}
+        >
+          <div className="space-y-1">
+            {describeLife(person).map((sentence) => (
+              <p key={sentence}>{sentence}</p>
+            ))}
           </div>
 
-          <section className="mt-6 space-y-1 text-sm text-slate-700">
-            <h3 className="font-medium text-slate-900">Übersicht</h3>
-            {person.birthName && <p>Geburtsname: {person.birthName}</p>}
-            <p>Geboren: {formatDate(person.birthDate) ?? "unbekannt"}</p>
-            {person.birthPlace && <p>Geburtsort: {person.birthPlace}</p>}
-            {person.deathDate && <p>Gestorben: {formatDate(person.deathDate)}</p>}
-            {person.deathPlace && <p>Sterbeort: {person.deathPlace}</p>}
-          </section>
+          {person.biography && (
+            <Section title="Biografie">
+              <p className="whitespace-pre-line">{person.biography}</p>
+            </Section>
+          )}
 
-          <section className="mt-6 text-sm text-slate-700">
-            <h3 className="font-medium text-slate-900">Biografie</h3>
-            {person.biography ? (
-              <p className="mt-1 whitespace-pre-line">{person.biography}</p>
-            ) : (
-              <p className="mt-1 text-slate-400">Keine Biografie hinterlegt.</p>
-            )}
-          </section>
-
-          <section className="mt-6 text-sm text-slate-700">
-            <h3 className="font-medium text-slate-900">Bilder</h3>
-            {photos.length ? (
-              <div className="mt-2 grid grid-cols-3 gap-2">
+          {photos.length > 0 && (
+            <Section title="Bilder">
+              <div className="grid grid-cols-3 gap-2">
                 {photos.map((photo, index) => (
                   <button
                     key={photo.id}
                     type="button"
                     onClick={() => setOpenPhotoIndex(index)}
                     aria-label={`Bild vergrößern${photo.caption ? `: ${photo.caption}` : ""}`}
-                    className="aspect-square overflow-hidden rounded"
+                    className="aspect-square overflow-hidden rounded-xl bg-fill"
                   >
-                    <img src={photo.url} alt={photo.caption ?? ""} className="h-full w-full object-cover" />
+                    <img src={photo.url} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>
-            ) : (
-              <p className="mt-1 text-slate-400">Keine Bilder hinterlegt.</p>
-            )}
-          </section>
+            </Section>
+          )}
 
-          <section className="mt-6 text-sm text-slate-700">
-            <h3 className="font-medium text-slate-900">Quellen</h3>
-            {person.sources?.length ? (
-              <ul className="mt-1 list-disc pl-4">
-                {person.sources.map((source) => (
+          {Boolean(person.sources?.length) && (
+            <Section title="Quellen">
+              <ul className="space-y-2">
+                {person.sources!.map((source) => (
                   <li key={source.id}>
-                    {source.url ? (
-                      <a href={source.url} className="text-blue-600 hover:underline" target="_blank" rel="noreferrer">
-                        {source.title}
-                      </a>
-                    ) : (
-                      source.title
-                    )}
-                    {source.note ? ` – ${source.note}` : ""}
+                    {source.url ? <ExternalLink href={source.url}>{source.title}</ExternalLink> : source.title}
+                    {source.note && <span className="block text-ink-2">{source.note}</span>}
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-1 text-slate-400">Keine Quellen hinterlegt.</p>
-            )}
-          </section>
+            </Section>
+          )}
 
-          <section className="mt-6 text-sm text-slate-700">
-            <h3 className="font-medium text-slate-900">Dokumente</h3>
-            {person.documents?.length ? (
-              <ul className="mt-1 list-disc pl-4">
-                {person.documents.map((doc) => (
+          {Boolean(person.documents?.length) && (
+            <Section title="Dokumente">
+              <ul className="space-y-2">
+                {person.documents!.map((doc) => (
                   <li key={doc.id}>
-                    <a href={doc.url} className="text-blue-600 hover:underline" target="_blank" rel="noreferrer">
-                      {doc.title}
-                    </a>
-                    {doc.type ? ` (${doc.type})` : ""}
+                    <ExternalLink href={doc.url}>{doc.title}</ExternalLink>
+                    {doc.type && <span className="block text-ink-2">{doc.type}</span>}
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-1 text-slate-400">Keine Dokumente hinterlegt.</p>
-            )}
-          </section>
+            </Section>
+          )}
+
+          {missing.length > 0 && <p className="text-ink-2">Noch nicht eingetragen: {missing.join(", ")}</p>}
+
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(`${fullName} wirklich löschen?`)) onDelete(person.id);
+            }}
+            className="btn btn-danger w-full"
+          >
+            Löschen
+          </button>
         </div>
+      </Glass>
+
+      {!isPhone && (
+        <Glass className={`fixed top-1/2 z-10 -translate-y-1/2 ${isHidden ? "left-2" : "left-[364px]"}`}>
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={isHidden ? "Info-Panel einblenden" : "Info-Panel ausblenden"}
+            className="grid h-14 w-7 place-items-center"
+          >
+            {isHidden ? <ChevronRight {...ICON} /> : <ChevronLeft {...ICON} />}
+          </button>
+        </Glass>
       )}
-    </aside>
 
-    {openPhoto && (
-      <div
-        role="dialog"
-        aria-label="Bild"
-        className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-slate-900/80 p-6"
-      >
-        <button
-          type="button"
-          onClick={() => setOpenPhotoIndex(null)}
-          aria-label="Bild schließen"
-          className="absolute right-4 top-4 text-2xl text-white/80 hover:text-white"
-        >
-          ✕
-        </button>
-
-        <div className="flex max-h-[75vh] max-w-3xl items-center gap-4">
-          {photos.length > 1 && (
-            <button
-              type="button"
-              onClick={() => showPhoto(openPhotoIndex! - 1)}
-              aria-label="Vorheriges Bild"
-              className="text-3xl text-white/70 hover:text-white"
-            >
-              ‹
-            </button>
-          )}
-          <img src={openPhoto.url} alt={openPhoto.caption ?? ""} className="max-h-[75vh] max-w-full rounded object-contain" />
-          {photos.length > 1 && (
-            <button
-              type="button"
-              onClick={() => showPhoto(openPhotoIndex! + 1)}
-              aria-label="Nächstes Bild"
-              className="text-3xl text-white/70 hover:text-white"
-            >
-              ›
-            </button>
-          )}
-        </div>
-
-        <p className="min-h-[1.5rem] text-center text-sm text-white/90">{openPhoto.caption}</p>
-      </div>
-    )}
+      {openPhotoIndex !== null && photos[openPhotoIndex] && (
+        <Lightbox
+          photos={photos}
+          index={openPhotoIndex}
+          onShow={setOpenPhotoIndex}
+          onClose={() => setOpenPhotoIndex(null)}
+        />
+      )}
     </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-1 text-[0.875rem] font-medium text-ink-2">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+      {children}
+    </a>
   );
 }

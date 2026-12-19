@@ -1,4 +1,4 @@
-import type { Family, Person } from "../data/types";
+import type { Family, Person } from "../data/types.js";
 
 // Deterministic multi-generation dynasty: every couple has 2-4 children,
 // most of whom marry an outsider. Shared by the layout tests to exercise
@@ -32,8 +32,8 @@ export function buildDynasty(maxGen = 5): { people: Person[]; families: Family[]
   return { people, families };
 }
 
-const CARD_W = 180;
-const CARD_H = 72;
+const CARD_W = 196;
+const CARD_H = 76;
 export function countOverlaps(nodes: { x: number; y: number }[]): number {
   let overlaps = 0;
   for (let i = 0; i < nodes.length; i++)

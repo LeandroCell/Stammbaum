@@ -85,7 +85,7 @@ describe("PersonForm", () => {
     );
     expect(screen.getByText("Keine Bilder hinterlegt.")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText("+ Bild hinzufügen"));
+    await userEvent.click(screen.getByText("Bild hinzufügen"));
     expect(screen.queryByText("Keine Bilder hinterlegt.")).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Bild-URL/), "https://example.com/photo.jpg");
     await userEvent.type(screen.getByLabelText(/Bildunterschrift/), "Urlaub 2020");
@@ -116,10 +116,10 @@ describe("PersonForm", () => {
       />
     );
 
-    await userEvent.click(screen.getByText("+ Quelle hinzufügen"));
+    await userEvent.click(screen.getByText("Quelle hinzufügen"));
     await userEvent.type(screen.getByLabelText("Titel*"), "Geburtsurkunde");
 
-    await userEvent.click(screen.getByText("+ Dokument hinzufügen"));
+    await userEvent.click(screen.getByText("Dokument hinzufügen"));
     const docTitleInputs = screen.getAllByLabelText("Titel*");
     await userEvent.type(docTitleInputs[docTitleInputs.length - 1], "Pass");
     await userEvent.type(screen.getByLabelText(/Link\*/), "https://example.com/pass.pdf");
@@ -147,7 +147,7 @@ describe("PersonForm", () => {
         onCancel={() => {}}
       />
     );
-    await userEvent.click(screen.getByText("+ Bild hinzufügen"));
+    await userEvent.click(screen.getByText("Bild hinzufügen"));
     const file = new File(["pixel"], "urlaub.png", { type: "image/png" });
     await userEvent.upload(screen.getByLabelText("Datei hochladen"), file);
     await userEvent.type(screen.getByLabelText(/Bildunterschrift/), "Urlaub 2020");
@@ -181,7 +181,7 @@ describe("PersonForm", () => {
         onCancel={() => {}}
       />
     );
-    await userEvent.click(screen.getByText("+ Dokument hinzufügen"));
+    await userEvent.click(screen.getByText("Dokument hinzufügen"));
     await userEvent.type(screen.getByLabelText("Titel*"), "Pass");
     const file = new File(["%PDF-1.4"], "pass.pdf", { type: "application/pdf" });
     await userEvent.upload(screen.getByLabelText("Datei hochladen"), file);

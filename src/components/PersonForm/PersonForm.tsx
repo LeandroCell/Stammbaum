@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Person } from "../../data/types";
+import { Plus, X } from "lucide-react";
+import { Modal } from "../Modal/Modal";
 import { PersonPicker } from "../PersonPicker/PersonPicker";
 import type { PersonFormValues } from "./personFormValues";
 
@@ -54,22 +56,23 @@ function ListEditor<T extends { id: string }>({
   emptyLabel,
 }: ListEditorProps<T>) {
   return (
-    <div className="col-span-2">
+    <div className="sm:col-span-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-slate-700">{legend}</h3>
+        <h3 className="font-medium">{legend}</h3>
         <button
           type="button"
           onClick={() => onChange([...items, createItem()])}
-          className="text-sm font-medium text-blue-600 hover:underline"
+          className="btn px-3"
         >
+          <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
           {addLabel}
         </button>
       </div>
-      {items.length === 0 && <p className="mt-1 text-sm text-slate-400">{emptyLabel}</p>}
-      <div className="mt-2 space-y-2">
+      {items.length === 0 && <p className="text-[0.875rem] text-ink-2">{emptyLabel}</p>}
+      <div className="space-y-2">
         {items.map((item, index) => (
-          <div key={item.id} className="flex items-start gap-2 rounded border border-slate-200 p-2">
-            <div className="grid flex-1 grid-cols-2 gap-2">
+          <div key={item.id} className="flex items-start gap-1 rounded-2xl bg-fill p-3 pr-1">
+            <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
               {renderFields(item, (patch) => {
                 const next = [...items];
                 next[index] = { ...item, ...patch };
@@ -80,9 +83,9 @@ function ListEditor<T extends { id: string }>({
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== index))}
               aria-label={`${legend}-Eintrag entfernen`}
-              className="mt-1 text-slate-400 hover:text-red-600"
+              className="btn btn-icon"
             >
-              ✕
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         ))}
@@ -118,55 +121,64 @@ export function PersonForm({
     }
   }
 
+  // Escape and the back gesture happen by accident, unlike "Abbrechen".
+  function handleDismiss() {
+    const isUnchanged = JSON.stringify(values) === JSON.stringify(initialValues);
+    if (isUnchanged || window.confirm("Deine Eingaben verwerfen?")) onCancel();
+  }
+
   function setPartner(index: number, partnerId: string) {
     const others = values.partnerIds.filter((id, i) => i !== index && id !== partnerId);
     update("partnerIds", partnerId ? [...others.slice(0, index), partnerId, ...others.slice(index)] : others);
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">
-      <form
-        onSubmit={handleSubmit}
-        aria-label={mode === "create" ? "Neue Person" : "Person bearbeiten"}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
-      >
-        <h2 className="text-lg font-semibold text-slate-900">
+    <Modal
+      aria-labelledby="person-form-title"
+      onDismiss={handleDismiss}
+      className="rise h-dvh max-h-none w-screen max-w-none bg-card sm:h-auto sm:max-h-[90dvh] sm:w-full sm:max-w-xl sm:rounded-[22px]"
+    >
+      <form onSubmit={handleSubmit} className="flex h-full max-h-[inherit] flex-col">
+        <h2
+          id="person-form-title"
+          className="px-5 pt-[max(20px,env(safe-area-inset-top))] pb-3 text-[1.375rem] font-semibold sm:px-6"
+        >
           {mode === "create" ? "Neue Person" : "Person bearbeiten"}
         </h2>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <label className="text-sm text-slate-700">
+        <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-5 pb-6 sm:grid-cols-2 sm:px-6">
+          <label className="label">
             Vorname*
             <input
               required
               value={values.firstName}
               onChange={(e) => update("firstName", e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
-          <label className="text-sm text-slate-700">
+          <label className="label">
             Nachname*
             <input
               required
               value={values.lastName}
               onChange={(e) => update("lastName", e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
-          <label className="col-span-2 text-sm text-slate-700">
+          <label className="label sm:col-span-2">
             Geburtsname
             <input
               value={values.birthName}
               onChange={(e) => update("birthName", e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
-          <label className="col-span-2 text-sm text-slate-700">
+          <label className="label sm:col-span-2">
             Geschlecht
             <select
               value={values.gender}
               onChange={(e) => update("gender", e.target.value as PersonFormValues["gender"])}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             >
               <option value="">Unbekannt</option>
               <option value="male">Männlich</option>
@@ -174,47 +186,47 @@ export function PersonForm({
               <option value="other">Divers</option>
             </select>
           </label>
-          <label className="text-sm text-slate-700">
+          <label className="label">
             Geburtsdatum
             <input
               type="date"
               value={values.birthDate}
               onChange={(e) => update("birthDate", e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
-          <label className="text-sm text-slate-700">
+          <label className="label">
             Geburtsort
             <input
               value={values.birthPlace}
               onChange={(e) => update("birthPlace", e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
-          <label className="text-sm text-slate-700">
+          <label className="label">
             Sterbedatum
             <input
               type="date"
               value={values.deathDate}
               onChange={(e) => update("deathDate", e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
-          <label className="text-sm text-slate-700">
+          <label className="label">
             Sterbeort
             <input
               value={values.deathPlace}
               onChange={(e) => update("deathPlace", e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
-          <label className="col-span-2 text-sm text-slate-700">
+          <label className="label sm:col-span-2">
             Biografie
             <textarea
               value={values.biography}
               onChange={(e) => update("biography", e.target.value)}
               rows={3}
-              className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+              className="field"
             />
           </label>
 
@@ -223,11 +235,11 @@ export function PersonForm({
             items={values.photos}
             onChange={(photos) => update("photos", photos)}
             createItem={() => ({ id: generateLocalId("photo"), url: "", caption: "" })}
-            addLabel="+ Bild hinzufügen"
+            addLabel="Bild hinzufügen"
             emptyLabel="Keine Bilder hinterlegt."
             renderFields={(photo, updatePhoto) => (
               <>
-                <label className="col-span-2 text-xs text-slate-600 sm:col-span-1">
+                <label className="label">
                   Datei hochladen
                   <input
                     type="file"
@@ -238,28 +250,28 @@ export function PersonForm({
                       if (!file) return;
                       updatePhoto({ url: await readFileAsDataUrl(file) });
                     }}
-                    className="mt-1 w-full text-xs text-slate-600"
+                    className="field text-[0.875rem]"
                   />
                 </label>
-                <label className="col-span-2 text-xs text-slate-600 sm:col-span-1">
+                <label className="label">
                   oder Bild-URL*
                   <input
                     required
                     value={photo.url}
                     onChange={(e) => updatePhoto({ url: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
-                <label className="col-span-2 text-xs text-slate-600">
+                <label className="label sm:col-span-2">
                   Bildunterschrift
                   <input
                     value={photo.caption ?? ""}
                     onChange={(e) => updatePhoto({ caption: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
                 {photo.url && (
-                  <img src={photo.url} alt="" className="col-span-2 h-16 w-16 rounded object-cover" />
+                  <img src={photo.url} alt="" className="h-16 w-16 rounded-xl object-cover sm:col-span-2" />
                 )}
               </>
             )}
@@ -270,33 +282,33 @@ export function PersonForm({
             items={values.sources}
             onChange={(sources) => update("sources", sources)}
             createItem={() => ({ id: generateLocalId("src"), title: "", url: "", note: "" })}
-            addLabel="+ Quelle hinzufügen"
+            addLabel="Quelle hinzufügen"
             emptyLabel="Keine Quellen hinterlegt."
             renderFields={(source, updateSource) => (
               <>
-                <label className="col-span-2 text-xs text-slate-600 sm:col-span-1">
+                <label className="label">
                   Titel*
                   <input
                     required
                     value={source.title}
                     onChange={(e) => updateSource({ title: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
-                <label className="col-span-2 text-xs text-slate-600 sm:col-span-1">
+                <label className="label">
                   Link
                   <input
                     value={source.url ?? ""}
                     onChange={(e) => updateSource({ url: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
-                <label className="col-span-2 text-xs text-slate-600">
+                <label className="label sm:col-span-2">
                   Notiz
                   <input
                     value={source.note ?? ""}
                     onChange={(e) => updateSource({ note: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
               </>
@@ -308,28 +320,28 @@ export function PersonForm({
             items={values.documents}
             onChange={(documents) => update("documents", documents)}
             createItem={() => ({ id: generateLocalId("doc"), title: "", url: "", type: "" })}
-            addLabel="+ Dokument hinzufügen"
+            addLabel="Dokument hinzufügen"
             emptyLabel="Keine Dokumente hinterlegt."
             renderFields={(doc, updateDoc) => (
               <>
-                <label className="col-span-2 text-xs text-slate-600 sm:col-span-1">
+                <label className="label">
                   Titel*
                   <input
                     required
                     value={doc.title}
                     onChange={(e) => updateDoc({ title: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
-                <label className="col-span-2 text-xs text-slate-600 sm:col-span-1">
+                <label className="label">
                   Typ
                   <input
                     value={doc.type ?? ""}
                     onChange={(e) => updateDoc({ type: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
-                <label className="col-span-2 text-xs text-slate-600 sm:col-span-1">
+                <label className="label">
                   Datei hochladen
                   <input
                     type="file"
@@ -339,16 +351,16 @@ export function PersonForm({
                       if (!file) return;
                       updateDoc({ url: await readFileAsDataUrl(file), type: doc.type || file.type || undefined });
                     }}
-                    className="mt-1 w-full text-xs text-slate-600"
+                    className="field text-[0.875rem]"
                   />
                 </label>
-                <label className="col-span-2 text-xs text-slate-600">
+                <label className="label sm:col-span-2">
                   oder Link*
                   <input
                     required
                     value={doc.url}
                     onChange={(e) => updateDoc({ url: e.target.value })}
-                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="field"
                   />
                 </label>
               </>
@@ -371,7 +383,7 @@ export function PersonForm({
           />
           {/* One more picker than partners, for adding the next. */}
           {[...values.partnerIds, ""].map((partnerId, index) => (
-            <div key={`${index}-${partnerId}`} className="col-span-2">
+            <div key={`${index}-${partnerId}`} className="sm:col-span-2">
               <PersonPicker
                 label={index === 0 ? "Partner" : `Partner ${index + 1}`}
                 people={selectablePeople}
@@ -384,27 +396,29 @@ export function PersonForm({
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 text-sm text-red-700">
+          <p role="alert" className="border-t border-fill px-5 pt-3 text-danger sm:px-6">
             {error}
           </p>
         )}
 
-        <div className="mt-6 flex justify-end gap-2">
+        <div className={`flex gap-2 px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:justify-end sm:px-6 sm:pb-5 ${
+            error ? "" : "border-t border-fill"
+          }`}>
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+            className="btn btn-quiet flex-1 sm:flex-none"
           >
             Abbrechen
           </button>
           <button
             type="submit"
-            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+            className="btn btn-primary flex-1 sm:flex-none"
           >
             Speichern
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

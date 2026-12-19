@@ -1,89 +1,84 @@
 import type { Family } from "../../data/types";
 import type { PositionedNode } from "../../layout/layout.types";
 
-export interface ConnectorSegment {
+type Point = [x: number, y: number];
+
+export interface Connector {
   id: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+  points: Point[];
 }
 
+// "elbow" (classic view): the parents are joined, and from the middle of that
+// line a right-angled line leads to each child.
+// "direct" (round view): each parent has an own straight line to the child.
 export type ConnectorStyle = "elbow" | "direct";
 
-// Renders each Family as either:
-// - "elbow" (classic view, generations stacked in fixed rows): a line
-//   connecting the parents to each other first, then — starting from that
-//   connection point — a right-angled stem + bus out to each child. The
-//   usual pedigree-chart look.
-// - "direct" (radial fan): parents are NOT connected to each other; each
-//   known parent gets its own straight line directly to the child, matching
-//   the fan's spokes.
-//
-// Driven entirely by `families` + node positions rather than `layout.edges`,
-// so it automatically respects whichever people the active layout actually
-// placed (e.g. with siblings hidden, their families simply have no known
-// child node and are skipped here too).
+// Only draws people the current layout has placed. With `onlyPersonIds`, only
+// lines of descent between those people are drawn.
 export function buildFamilyConnectors(
   families: Family[],
   nodeById: Map<string, PositionedNode>,
-  style: ConnectorStyle
-): ConnectorSegment[] {
-  const segments: ConnectorSegment[] = [];
+  style: ConnectorStyle,
+  onlyPersonIds?: Set<string>
+): Connector[] {
+  const connectors: Connector[] = [];
 
   for (const family of families) {
-    const parents = family.partnerIds
-      .map((id) => nodeById.get(id))
-      .filter((n): n is PositionedNode => Boolean(n));
-    const children = family.childrenIds
-      .map((id) => nodeById.get(id))
-      .filter((n): n is PositionedNode => Boolean(n));
+    const place = (ids: string[]) =>
+      ids.map((id) => nodeById.get(id)).filter((node): node is PositionedNode => Boolean(node));
+    const isWanted = (node: PositionedNode) => !onlyPersonIds || onlyPersonIds.has(node.personId);
+    const parents = place(family.partnerIds);
+    const shownParents = parents.filter(isWanted);
+    const children = place(family.childrenIds).filter(isWanted);
+    if (shownParents.length === 0) continue;
 
-    if (parents.length === 0 || children.length === 0) {
-      if (style === "elbow" && parents.length >= 2 && children.length === 0) {
-        const [a, b] = parents;
-        segments.push({ id: `${family.id}-parents`, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+    if (style === "direct") {
+      for (const parent of shownParents) {
+        for (const child of children) {
+          connectors.push({
+            id: `${family.id}-${parent.personId}-${child.personId}`,
+            points: [[parent.x, parent.y], [child.x, child.y]],
+          });
+        }
       }
       continue;
     }
 
-    if (style === "direct") {
-      parents.forEach((parent) => {
-        children.forEach((child) => {
-          segments.push({
-            id: `${family.id}-direct-${parent.personId}-${child.personId}`,
-            x1: parent.x,
-            y1: parent.y,
-            x2: child.x,
-            y2: child.y,
-          });
-        });
+    if (onlyPersonIds && children.length === 0) continue;
+    const [a, b = a] = parents;
+    const hub: Point = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+    if (shownParents.length >= 2) {
+      connectors.push({ id: `${family.id}-parents`, points: [[a.x, a.y], [b.x, b.y]] });
+    } else if (parents.length >= 2) {
+      connectors.push({ id: `${family.id}-parent`, points: [[shownParents[0].x, shownParents[0].y], hub] });
+    }
+    for (const child of children) {
+      const middleY = (hub[1] + child.y) / 2;
+      connectors.push({
+        id: `${family.id}-child-${child.personId}`,
+        points: [hub, [hub[0], middleY], [child.x, middleY], [child.x, child.y]],
       });
-      continue;
     }
-
-    // elbow
-    let hub: { x: number; y: number };
-    if (parents.length >= 2) {
-      const [a, b] = parents;
-      segments.push({ id: `${family.id}-parents`, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
-      hub = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    } else {
-      hub = { x: parents[0].x, y: parents[0].y };
-    }
-
-    const stemY = hub.y + (children[0].y - hub.y) / 2;
-    segments.push({ id: `${family.id}-stem`, x1: hub.x, y1: hub.y, x2: hub.x, y2: stemY });
-    const xs = [hub.x, ...children.map((c) => c.x)];
-    const busLeft = Math.min(...xs);
-    const busRight = Math.max(...xs);
-    if (busRight > busLeft) {
-      segments.push({ id: `${family.id}-bus`, x1: busLeft, y1: stemY, x2: busRight, y2: stemY });
-    }
-    children.forEach((child) => {
-      segments.push({ id: `${family.id}-drop-${child.personId}`, x1: child.x, y1: stemY, x2: child.x, y2: child.y });
-    });
   }
 
-  return segments;
+  return connectors;
+}
+
+const CORNER = 10;
+
+// Turns the points into an SVG path with rounded corners.
+export function toPath(points: Point[]): string {
+  let path = `M${points[0]}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const corner = points[i];
+    const [before, after] = [points[i - 1], points[i + 1]].map((neighbour) => {
+      const dx = neighbour[0] - corner[0];
+      const dy = neighbour[1] - corner[1];
+      const length = Math.hypot(dx, dy);
+      const part = length ? Math.min(CORNER, length / 2) / length : 0;
+      return [corner[0] + dx * part, corner[1] + dy * part];
+    });
+    path += `L${before}Q${corner} ${after}`;
+  }
+  return `${path}L${points[points.length - 1]}`;
 }

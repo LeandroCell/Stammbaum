@@ -1,4 +1,4 @@
-import { expect, signIn, test } from "./fixtures.js";
+import { chooseAction, expect, signIn, test } from "./fixtures.js";
 import { testUser } from "../server/testUser.js";
 
 test("shows nothing of the family before signing in and after signing out", async ({ page }) => {
@@ -11,7 +11,7 @@ test("shows nothing of the family before signing in and after signing out", asyn
   await page.reload();
   await expect(page.getByRole("button", { name: /Ben Berger/ })).toBeVisible();
 
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  await chooseAction(page, "Abmelden");
   await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
@@ -24,7 +24,7 @@ test("hides the family in every tab after signing out in one", async ({ page, co
   const otherTab = await context.newPage();
   await otherTab.goto("/");
   await expect(otherTab.getByRole("button", { name: /Ben Berger/ })).toBeVisible();
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  await chooseAction(page, "Abmelden");
   await expect(otherTab.getByRole("button", { name: "Anmelden" })).toBeVisible();
   await expect(otherTab.getByText("Berger")).toHaveCount(0);
 });
@@ -32,7 +32,7 @@ test("hides the family in every tab after signing out in one", async ({ page, co
 test("changes the password", async ({ page }) => {
   const next = "ein-neues-Testpasswort";
   await signIn(page);
-  await page.getByRole("button", { name: "Passwort ändern" }).click();
+  await chooseAction(page, "Passwort ändern");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Aktuelles Passwort").fill(testUser.password);
   await dialog.getByLabel("Neues Passwort", { exact: true }).fill(next);
@@ -41,7 +41,7 @@ test("changes the password", async ({ page }) => {
   await expect(dialog.getByRole("status")).toContainText("geändert");
   await dialog.getByRole("button", { name: "Schließen" }).click();
 
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  await chooseAction(page, "Abmelden");
   await signIn(page);
   await expect(page.getByRole("alert")).toBeVisible();
   await signIn(page, next);

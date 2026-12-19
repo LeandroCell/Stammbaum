@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Modal } from "../Modal/Modal";
 
 const MIN_LENGTH = 6;
 
@@ -37,26 +38,25 @@ export function PasswordDialog({ onSubmit, onClose }: PasswordDialogProps) {
   ];
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="password-title"
-        className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl"
-      >
-        <h2 id="password-title" className="text-lg font-semibold text-slate-900">
+    <Modal
+      aria-labelledby="password-title"
+      onDismiss={onClose}
+      className="rise w-[calc(100vw-32px)] max-w-sm rounded-[22px] bg-card"
+    >
+      <div className="p-6">
+        <h2 id="password-title" className="text-[1.375rem] font-semibold">
           Passwort ändern
         </h2>
         {status === "done" ? (
           <>
-            <p role="status" className="mt-4 text-sm text-slate-700">
+            <p role="status" className="mt-3">
               Das Passwort ist geändert. Andere Geräte sind jetzt abgemeldet.
             </p>
             <button
               type="button"
               autoFocus
               onClick={onClose}
-              className="mt-4 rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+              className="btn btn-primary mt-6 w-full"
             >
               Schließen
             </button>
@@ -64,36 +64,36 @@ export function PasswordDialog({ onSubmit, onClose }: PasswordDialogProps) {
         ) : (
           <form onSubmit={handleSubmit}>
             {fields.map(({ label, autoComplete, value, onChange }, index) => (
-              <label key={label} className="mt-4 block text-sm text-slate-700">
+              <label key={label} className="label mt-4">
                 {label}
                 <input
                   type="password"
                   autoComplete={autoComplete}
                   required
-                  autoFocus={index === 0}
+                  data-autofocus={index === 0 || undefined}
                   value={value}
                   onChange={(e) => onChange(e.target.value)}
-                  className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+                  className="field"
                 />
               </label>
             ))}
             {error && (
-              <p role="alert" className="mt-2 text-sm text-red-700">
+              <p role="alert" className="mt-3 text-danger">
                 {error}
               </p>
             )}
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-6 flex gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="btn btn-quiet flex-1"
               >
                 Abbrechen
               </button>
               <button
                 type="submit"
                 disabled={status === "saving"}
-                className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+                className="btn btn-primary flex-1 px-3"
               >
                 {status === "saving" ? "Wird geändert …" : "Passwort ändern"}
               </button>
@@ -101,6 +101,6 @@ export function PasswordDialog({ onSubmit, onClose }: PasswordDialogProps) {
           </form>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

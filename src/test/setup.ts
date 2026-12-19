@@ -9,3 +9,14 @@ beforeEach(() => {
     vi.fn(() => Promise.reject(new Error("fetch not mocked in this test")))
   );
 });
+
+// jsdom has no modal dialogs yet. Focus and Escape are tested in the browser.
+// Server tests run without a page.
+if (typeof HTMLDialogElement !== "undefined") {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false;
+  };
+}

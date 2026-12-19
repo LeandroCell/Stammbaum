@@ -25,7 +25,7 @@ test("keeps an edit after reloading the page", async ({ page }) => {
 
   await page.reload();
   await page.getByRole("button", { name: /Ben Berger/ }).click();
-  await expect(page.getByText("Geburtsort: Kiel")).toBeVisible();
+  await expect(page.getByText(/ in Kiel$/)).toBeVisible();
 });
 
 async function changeBirthPlace(page: Page, person: RegExp, place: string) {
@@ -33,7 +33,7 @@ async function changeBirthPlace(page: Page, person: RegExp, place: string) {
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByLabel("Geburtsort").fill(place);
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText(`Geburtsort: ${place}`)).toBeVisible();
+  await expect(page.getByText(new RegExp(` in ${place}$`))).toBeVisible();
 }
 
 test("keeps an edit through an outage and saves it on retry", async ({ page }) => {
@@ -48,7 +48,7 @@ test("keeps an edit through an outage and saves it on retry", async ({ page }) =
   await expect(page.getByRole("status")).toHaveText("Gespeichert");
   await page.reload();
   await page.getByRole("button", { name: /Ben Berger/ }).click();
-  await expect(page.getByText("Geburtsort: Kiel")).toBeVisible();
+  await expect(page.getByText(/ in Kiel$/)).toBeVisible();
 });
 
 test("loses nobody's edit when two people change the tree", async ({ page, browser, baseURL }) => {
@@ -69,10 +69,10 @@ test("loses nobody's edit when two people change the tree", async ({ page, brows
 
   await page.reload();
   await page.getByRole("button", { name: /Ben Berger/ }).click();
-  await expect(page.getByText("Geburtsort: Kiel")).toBeVisible();
+  await expect(page.getByText(/ in Kiel$/)).toBeVisible();
   // On a phone the open panel covers the tree.
   await page.getByRole("button", { name: "Schließen" }).click();
   await page.getByRole("button", { name: /Max Berger/ }).click();
-  await expect(page.getByText("Geburtsort: Hamburg")).toBeVisible();
+  await expect(page.getByText(/ in Hamburg$/)).toBeVisible();
   await other.context().close();
 });

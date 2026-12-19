@@ -1,39 +1,27 @@
-import { useEffect, useRef } from "react";
 import type { Conflict } from "../../data/useFamilyData";
+import { Modal } from "../Modal/Modal";
 
 interface ConflictDialogProps {
   conflict: Conflict;
   onResolve: (choice: "keepMine" | "discardMine") => void;
 }
 
-// Has no way to close it without deciding: until then nothing is saved.
+// Has no way to close it without deciding: until then nothing is saved. It can
+// appear while someone is typing, so no button gets the focus.
 export function ConflictDialog({ conflict, onResolve }: ConflictDialogProps) {
   const { fitting, dropped, replacesTree } = conflict;
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  // The dialog can appear while someone is typing. Focusing a button would
-  // let the next space decide, so focus the dialog itself, then go back.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
-    return () => previous?.focus();
-  }, []);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="conflict-title"
-        aria-describedby="conflict-text"
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl outline-none"
-      >
-        <h2 id="conflict-title" className="text-lg font-semibold text-slate-900">
+    <Modal
+      role="alertdialog"
+      aria-labelledby="conflict-title"
+      aria-describedby="conflict-text"
+      className="rise max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-md overflow-y-auto rounded-[22px] bg-card"
+    >
+      <div className="p-6">
+        <h2 id="conflict-title" className="text-[1.375rem] leading-tight font-semibold">
           Der Stammbaum wurde inzwischen geändert
         </h2>
-        <div id="conflict-text" className="mt-3 space-y-3 text-sm text-slate-700">
+        <div id="conflict-text" className="mt-3 space-y-3">
           {fitting.length > 0 && (
             <>
               <p>Diese Änderungen von dir sind noch nicht gespeichert:</p>
@@ -62,25 +50,25 @@ export function ConflictDialog({ conflict, onResolve }: ConflictDialogProps) {
             </>
           )}
         </div>
-        <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={() => onResolve("discardMine")}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="btn btn-quiet"
           >
             {fitting.length > 0 ? "Meine verwerfen" : "Neuen Stand anzeigen"}
           </button>
           {fitting.length > 0 && (
             <button
               type="button"
-            onClick={() => onResolve("keepMine")}
-            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
-          >
-            Meine übernehmen
+              onClick={() => onResolve("keepMine")}
+              className="btn btn-primary"
+            >
+              Meine übernehmen
             </button>
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

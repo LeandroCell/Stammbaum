@@ -1,1 +1,224 @@
 @import "tailwindcss";
+
+/* Contrasts of these pairs are checked in src/theme/contrast.test.ts. */
+:root {
+  color-scheme: light dark;
+  --bg: #edf0ee;
+  --card: #ffffff;
+  --ink: #17201b;
+  --ink-2: #53605a;
+  --line: #7b8881;
+  --fill: #17201b14;
+  --accent: #2b6b4c;
+  --on-accent: #ffffff;
+  --danger: #a12c20;
+  --glass: #ffffff;
+  --glass-ink-2: #232d28;
+  --glass-rim: #ffffffd9;
+  --glass-shadow: 0 8px 28px #141e191f;
+  /* How see-through glass may get at most. Text keeps 4.5:1 even above pure
+     black or white, whatever is underneath. */
+  --glass-floor: 62%;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101312;
+    --card: #1e2321;
+    --ink: #eef2ef;
+    --ink-2: #a9b4ae;
+    --line: #6b7770;
+    --fill: #eef2ef1a;
+    --accent: #86cba5;
+    --on-accent: #0e1a14;
+    --danger: #f2a69c;
+    --glass: #262c29;
+    --glass-ink-2: #e4eae6;
+    --glass-rim: #ffffff29;
+    --glass-shadow: 0 8px 28px #00000066;
+    --glass-floor: 80%;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-fill: var(--fill);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    font-weight: 500;
+    transition: background-color 0.15s;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn svg {
+    flex: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .btn-quiet {
+    background: var(--fill);
+  }
+  .btn-danger {
+    background: var(--card);
+    color: var(--danger);
+  }
+  .btn-icon {
+    padding: 0;
+  }
+  @media (hover: hover) {
+    .btn:not(.btn-primary):hover {
+      background: var(--fill);
+    }
+    .btn.btn-danger:hover {
+      background: var(--card);
+      text-decoration: underline;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+  }
+
+  .label {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--ink-2);
+  }
+  /* 16px or more, or iPhones zoom into the page on focus. */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: var(--ink-2);
+    opacity: 1;
+  }
+
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--fill),
+      var(--glass-shadow);
+    pointer-events: auto;
+  }
+
+  .glass {
+    --ink-2: var(--glass-ink-2);
+    --lens: ;
+    background: color-mix(
+      in srgb,
+      var(--glass) calc(100% - var(--glass-strength, 0.55) * (100% - var(--glass-floor))),
+      transparent
+    );
+    -webkit-backdrop-filter: blur(calc(var(--glass-strength, 0.55) * 16px)) saturate(1.35);
+    backdrop-filter: var(--lens) blur(calc(var(--glass-strength, 0.55) * 16px)) saturate(1.35);
+    box-shadow:
+      inset 0 1px 0 var(--glass-rim),
+      inset 0 0 0 1px var(--fill),
+      var(--glass-shadow);
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    .glass {
+      background: var(--glass);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  .modal {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    color: var(--ink);
+    outline: none;
+  }
+  .modal::backdrop {
+    background: #0b100e66;
+  }
+
+  .rise {
+    animation: rise 0.25s var(--ease);
+  }
+  .fade-later {
+    animation: fade-out 0.3s 3s forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise {
+      animation: none;
+    }
+    .fade-later {
+      animation-duration: 1ms;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}

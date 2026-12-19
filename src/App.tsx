@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { X } from "lucide-react";
 import { useFamilyData } from "./data/useFamilyData";
 import { onSignedOutInOtherTab } from "./data/account";
 import { isDemo } from "./data/repository";
@@ -6,7 +7,8 @@ import { useTreeStore, type ViewMode } from "./state/useTreeStore";
 import { TreeCanvas } from "./components/TreeCanvas/TreeCanvas";
 import type { ConnectorStyle } from "./components/TreeCanvas/familyConnectors";
 import { PersonInfoPanel } from "./components/PersonInfoPanel/PersonInfoPanel";
-import { ViewMenu } from "./components/ViewMenu/ViewMenu";
+import { SHEET_HALF } from "./components/PersonInfoPanel/useSheet";
+import { Toolbar } from "./components/Toolbar/Toolbar";
 import { LoginScreen } from "./components/LoginScreen/LoginScreen";
 import { PasswordDialog } from "./components/PasswordDialog/PasswordDialog";
 import { ConflictDialog } from "./components/ConflictDialog/ConflictDialog";
@@ -24,6 +26,10 @@ import type { LayoutFn } from "./layout/layout.types";
 import { exportGedcom } from "./data/gedcomExport";
 import { newId } from "./domain/editTree";
 import { pickDefaultCenter, pickYoungestPerson } from "./data/familyGraph";
+import { useIsPhone } from "./theme/useIsPhone";
+
+// Including its distance to the edge and the handle for hiding it.
+const PANEL_WIDTH = 396;
 
 const LAYOUTS: Record<ViewMode, LayoutFn> = {
   classic: classicLayout,
@@ -69,6 +75,7 @@ function App() {
   const isImporting = useFamilyData((s) => s.isLoading);
   const error = useFamilyData((s) => s.error);
 
+  const isPhone = useIsPhone();
   const chosenCenterId = useTreeStore((s) => s.centerPersonId);
   const selectedPersonId = useTreeStore((s) => s.selectedPersonId);
   const activeView = useTreeStore((s) => s.activeView);
@@ -121,13 +128,13 @@ function App() {
 
   if (loadError) {
     return (
-      <div role="alert" className="flex h-screen flex-col items-center justify-center gap-4 bg-slate-100 p-6 text-center">
-        <p className="text-slate-900">Der Stammbaum konnte nicht geladen werden.</p>
-        <p className="text-sm text-slate-600">{loadError.message}</p>
+      <div role="alert" className="flex h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-[1.0625rem] font-semibold">Der Stammbaum konnte nicht geladen werden.</p>
+        <p className="text-ink-2">{loadError.message}</p>
         <button
           type="button"
           onClick={() => loadTree()}
-          className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+          className="btn btn-primary"
         >
           Erneut versuchen
         </button>
@@ -137,7 +144,7 @@ function App() {
 
   if (!hasLoaded) {
     return (
-      <p role="status" className="flex h-screen items-center justify-center bg-slate-100 text-slate-600">
+      <p role="status" className="flex h-dvh items-center justify-center text-ink-2">
         Stammbaum wird geladen …
       </p>
     );
@@ -216,89 +223,57 @@ function App() {
     }
   }
 
+  function closePanel() {
+    const personId = selectedPersonId;
+    selectPerson(null);
+    // Back to where the panel was opened from.
+    requestAnimationFrame(() => {
+      const card = [...document.querySelectorAll<HTMLElement>("[data-person-id]")].find(
+        (element) => element.dataset.personId === personId
+      );
+      (card ?? document.querySelector<HTMLElement>("[data-tree]"))?.focus({ preventScroll: true });
+    });
+  }
+
+  const isPanelOpen = selectedPerson !== null && (isPhone || !isPanelCollapsed);
+  const coveredByPanel = !isPanelOpen ? 0 : isPhone ? SHEET_HALF * window.innerHeight : PANEL_WIDTH;
+
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-slate-100">
-      <header className="absolute left-0 right-0 top-0 z-10 flex items-center justify-between bg-white/80 px-4 py-3 backdrop-blur">
-        <h1 className="text-lg font-semibold text-slate-900">Stammbaum</h1>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openForm()}
-            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
-          >
-            + Neue Person
-          </button>
-          <button
-            type="button"
-            onClick={handleShowWholeTree}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Alle Personen
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isImporting}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {isImporting ? "Importiere…" : "GEDCOM importieren"}
-          </button>
-          <button
-            type="button"
-            onClick={handleGedcomExport}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            GEDCOM exportieren
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".ged,.gedcom"
-            onChange={handleGedcomFileChange}
-            className="hidden"
-          />
-          {activeView === "classic" && (
-            <label className="flex items-center gap-1.5 text-sm text-slate-600">
-              <input type="checkbox" checked={showSiblings} onChange={toggleShowSiblings} className="h-4 w-4" />
-              Geschwister anzeigen
-            </label>
-          )}
-          <ViewMenu activeView={activeView} onChangeView={setActiveView} />
-          {!isDemo && (
-            <>
-              <button
-                type="button"
-                onClick={() => setIsChangingPassword(true)}
-                className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-              >
-                Passwort ändern
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-              >
-                Abmelden
-              </button>
-            </>
-          )}
-        </div>
-      </header>
+    <div
+      className="relative h-dvh w-screen overflow-clip"
+      // Dialogs and the menu keep their own Escape key to themselves.
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && selectedPerson) closePanel();
+      }}
+    >
+      <Toolbar
+        isPhone={isPhone}
+        activeView={activeView}
+        onChangeView={setActiveView}
+        showSiblings={showSiblings}
+        onToggleSiblings={toggleShowSiblings}
+        onAddPerson={() => openForm()}
+        onShowWholeTree={handleShowWholeTree}
+        isImporting={isImporting}
+        onImport={() => fileInputRef.current?.click()}
+        onExport={handleGedcomExport}
+        account={isDemo ? undefined : { onChangePassword: () => setIsChangingPassword(true), onLogout: handleLogout }}
+      />
+      <input ref={fileInputRef} type="file" accept=".ged,.gedcom" onChange={handleGedcomFileChange} className="hidden" />
 
-      {isDemo && (
-        <div className="absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-700 shadow">
-          Demo: Änderungen verschwinden beim Neuladen.
-        </div>
-      )}
-
-      {error && (
-        <div className="absolute left-1/2 top-16 z-10 flex -translate-x-1/2 items-center gap-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700 shadow">
-          <span>{error.message}</span>
-          <button type="button" onClick={clearError} className="font-medium hover:underline" aria-label="Fehlermeldung schließen">
-            ✕
-          </button>
-        </div>
-      )}
+      <PersonInfoPanel
+        person={selectedPerson}
+        isPhone={isPhone}
+        onClose={closePanel}
+        onCenter={(personId) => {
+          setCenterPerson(personId);
+          closePanel();
+        }}
+        onEdit={openForm}
+        onDelete={handleDelete}
+        isCollapsed={isPanelCollapsed}
+        onToggleCollapsed={togglePanelCollapsed}
+      />
 
       <TreeCanvas
         people={people}
@@ -309,24 +284,23 @@ function App() {
         onSelectPerson={selectPerson}
         showSiblings={showSiblings}
         edgeStyle={EDGE_STYLES[activeView]}
+        isPhone={isPhone}
+        coveredByPanel={coveredByPanel}
       />
 
-      <PersonInfoPanel
-        person={selectedPerson}
-        onClose={() => selectPerson(null)}
-        onCenter={(personId) => {
-          setCenterPerson(personId);
-          selectPerson(null);
-        }}
-        onEdit={openForm}
-        onDelete={handleDelete}
-        isCollapsed={isPanelCollapsed}
-        onToggleCollapsed={togglePanelCollapsed}
-      />
-
-      {!isDemo && <SaveStatus state={saveState} error={saveError} onRetry={retrySaving} onDiscard={handleDiscard} />}
-
-      {conflict && <ConflictDialog conflict={conflict} onResolve={resolveConflict} />}
+      {/* Below the bar on a phone, because the sheet covers the bottom. */}
+      <div className="pointer-events-none fixed inset-x-3 top-[calc(max(12px,env(safe-area-inset-top))+60px)] z-20 flex flex-col items-center gap-2 md:inset-x-[380px] md:top-auto md:bottom-4">
+        {isDemo && <p className="notice">Demo: Änderungen verschwinden beim Neuladen</p>}
+        {error && (
+          <div role="alert" className="notice">
+            <span className="text-danger">{error.message}</span>
+            <button type="button" onClick={clearError} className="btn btn-icon -my-2 -mr-3" aria-label="Fehlermeldung schließen">
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {!isDemo && <SaveStatus state={saveState} error={saveError} onRetry={retrySaving} onDiscard={handleDiscard} />}
+      </div>
 
       {isChangingPassword && (
         <PasswordDialog onSubmit={changePassword} onClose={() => setIsChangingPassword(false)} />
@@ -343,6 +317,8 @@ function App() {
           onCancel={() => setFormState(null)}
         />
       )}
+
+      {conflict && <ConflictDialog conflict={conflict} onResolve={resolveConflict} />}
     </div>
   );
 }

@@ -97,7 +97,9 @@ Entwurf zum Ausprobieren: [docs/design/entwurf.html](../docs/design/entwurf.html
 | Akzent | `#2B6B4C` | `#86CBA5` |
 
 - Berechnete Kontraste im Entwurf: auf Karten und Hintergrund mindestens 5,7:1, auf Glas in stärkster Stufe über dem Hintergrund mindestens 5,0:1. Gefordert sind 4,5:1.
-- Rechnerischer Extremfall: Läge Glas in stärkster Stufe über einer vollen Fläche in Textfarbe, wären es nur 2,6:1 (dunkel) und 4,4:1 (hell). Deshalb bekommt die Deckkraft eine Untergrenze, die über allen tatsächlich vorkommenden Inhalten 4,5:1 hält; ein Test misst das.
+- **Glas ist nie ganz durchsichtig:** In stärkster Stufe bleibt es zu 62 % (hell) oder 80 % (dunkel) gedeckt. So hält Text 4,5:1, selbst wenn darunter reines Schwarz oder Weiß läge, etwa ein Foto. Ein Test rechnet das für Aus, Mitte und Stark nach. Zweittext ist auf Glas deshalb fast so kräftig wie Text.
+- **Fenster mit Eingaben sind deckend**, anders als im Entwurf: Dort stehen rote Fehlermeldungen, die auf Glas nicht sicher lesbar wären.
+- Die Verbindungslinien sind dunkler als im Entwurf (3:1 statt 2:1), damit man sie erkennt.
 - Systemschrift, Symbole aus Lucide, Glas nur für Leiste, Panel, Menüs und Dialoge.
 - Desktop: Panel links, Werkzeuge rechts oben. Handy: Suche oben, Details als Blatt von unten.
 - Bewegung kurz und sparsam, bei „weniger Bewegung“ aus.

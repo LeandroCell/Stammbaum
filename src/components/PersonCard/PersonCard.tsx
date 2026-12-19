@@ -1,44 +1,82 @@
+import { memo } from "react";
 import type { Person } from "../../data/types";
+import { formatYears, lifespanOf, type Lifespan } from "../../domain/lifespan";
+import { Avatar } from "./Avatar";
 
-const CARD_WIDTH = 180;
-const CARD_HEIGHT = 72;
+export const CARD_WIDTH = 196;
+export const CARD_HEIGHT = 76;
 
 interface PersonCardProps {
   person: Person;
   x: number;
   y: number;
   isSelected: boolean;
+  // Whether the person is on the highlighted line of descent.
+  isOnLine: boolean;
+  // The years the life line covers, the same for every card.
+  firstYear: number;
+  currentYear: number;
   onSelect: (personId: string) => void;
 }
 
-function formatYear(dateString?: string): string | undefined {
-  return dateString?.slice(0, 4);
+export const PersonCard = memo(function PersonCard({
+  person,
+  x,
+  y,
+  isSelected,
+  isOnLine,
+  firstYear,
+  currentYear,
+  onSelect,
+}: PersonCardProps) {
+  const lifespan = lifespanOf(person, currentYear);
+  return (
+    <button
+      type="button"
+      data-person-id={person.id}
+      aria-pressed={isSelected}
+      onClick={() => onSelect(person.id)}
+      className={`absolute grid grid-cols-[40px_1fr] content-center gap-x-2.5 gap-y-1.5 rounded-2xl bg-card px-3 text-left ${
+        isSelected ? "ring-[2.5px] ring-accent" : "ring-1 ring-fill"
+      }`}
+      style={{ width: CARD_WIDTH, height: CARD_HEIGHT, left: x - CARD_WIDTH / 2, top: y - CARD_HEIGHT / 2 }}
+    >
+      <Avatar person={person} className="h-10 w-10 text-[0.8125rem]" />
+      <span className="min-w-0 self-center leading-tight">
+        <span className="block truncate text-[0.9375rem] font-medium">
+          {person.firstName} {person.lastName}
+        </span>
+        <span className="block truncate text-[0.8125rem] text-ink-2 tabular-nums">
+          {formatYears(person, currentYear)}
+        </span>
+      </span>
+      {lifespan && (
+        <LifeLine lifespan={lifespan} firstYear={firstYear} lastYear={currentYear} isOnLine={isOnLine || isSelected} />
+      )}
+    </button>
+  );
+});
+
+interface LifeLineProps {
+  lifespan: Lifespan;
+  firstYear: number;
+  lastYear: number;
+  isOnLine: boolean;
 }
 
-export function PersonCard({ person, x, y, isSelected, onSelect }: PersonCardProps) {
-  const birthYear = formatYear(person.birthDate);
-  const deathYear = formatYear(person.deathDate);
-  const dateLine = [birthYear ?? "?", deathYear ?? ""].filter(Boolean).join(" – ");
-
+// Birth to death on a time axis all cards share, so that one can see who
+// lived at the same time. A dot alone marks a birth with unknown death.
+function LifeLine({ lifespan, firstYear, lastYear, isOnLine }: LifeLineProps) {
+  const range = Math.max(lastYear - firstYear, 1);
+  const percent = (year: number) => Math.min(Math.max(((year - firstYear) / range) * 100, 0), 100);
+  const start = percent(lifespan.from);
+  const width = lifespan.to === undefined ? 0 : percent(lifespan.to) - start;
   return (
-    <foreignObject x={x - CARD_WIDTH / 2} y={y - CARD_HEIGHT / 2} width={CARD_WIDTH} height={CARD_HEIGHT}>
-      <button
-        type="button"
-        onClick={() => onSelect(person.id)}
-        onDoubleClick={() => onSelect(person.id)}
-        className={`h-full w-full rounded-lg border px-3 py-2 text-left shadow-sm transition-colors ${
-          isSelected
-            ? "border-amber-400 bg-amber-50 ring-2 ring-amber-300"
-            : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
-        }`}
-      >
-        <div className="truncate text-sm font-semibold text-slate-900">
-          {person.firstName} {person.lastName}
-        </div>
-        <div className="text-xs text-slate-500">{dateLine}</div>
-      </button>
-    </foreignObject>
+    <span aria-hidden="true" data-testid="life-line" className="relative col-span-2 h-[3px] rounded-full bg-fill">
+      <span
+        className={`absolute inset-y-0 min-w-[3px] rounded-full ${isOnLine ? "bg-accent" : "bg-line"}`}
+        style={{ left: `min(${start}%, calc(100% - 3px))`, width: `${width}%` }}
+      />
+    </span>
   );
 }
-
-export { CARD_WIDTH, CARD_HEIGHT };

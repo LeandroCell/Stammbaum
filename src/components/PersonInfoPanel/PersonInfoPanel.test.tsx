@@ -34,13 +34,10 @@ describe("PersonInfoPanel", () => {
     expect(screen.queryByText("Zentrieren")).not.toBeInTheDocument();
   });
 
-  it("shows fallback text for a person with no biography, photos, sources, or documents", () => {
+  it("names what is missing for a person with no biography, photos, sources, or documents", () => {
     const mother = people.find((p) => p.id === "mother")!;
     render(<PersonInfoPanel person={mother} onClose={noop} onCenter={noop} onEdit={noop} onDelete={noop} {...collapse} />);
-    expect(screen.getByText("Keine Biografie hinterlegt.")).toBeInTheDocument();
-    expect(screen.getByText("Keine Bilder hinterlegt.")).toBeInTheDocument();
-    expect(screen.getByText("Keine Quellen hinterlegt.")).toBeInTheDocument();
-    expect(screen.getByText("Keine Dokumente hinterlegt.")).toBeInTheDocument();
+    expect(screen.getByText("Noch nicht eingetragen: Biografie, Bilder, Quellen, Dokumente")).toBeInTheDocument();
   });
 
   it("calls onEdit with the person's id when 'Bearbeiten' is clicked", async () => {

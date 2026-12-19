@@ -52,7 +52,7 @@ export function PersonPicker({ label, people, value, onChange, clearLabel }: Per
 
   return (
     <div className="relative" onBlur={handleBlur}>
-      <label className="block text-sm text-slate-700">
+      <label className="label">
         {label}
         <input
           type="text"
@@ -63,17 +63,17 @@ export function PersonPicker({ label, people, value, onChange, clearLabel }: Per
           }}
           onFocus={() => setIsOpen(true)}
           placeholder={clearLabel}
-          className="mt-1 w-full rounded border border-slate-300 px-2 py-1"
+          className="field"
         />
       </label>
 
       {isOpen && (
-        <ul className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <ul className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-2xl border border-line bg-card p-1 shadow-lg">
           <li>
             <button
               type="button"
               onClick={() => selectPerson("")}
-              className="w-full px-3 py-1.5 text-left text-sm text-slate-400 hover:bg-slate-50"
+              className="btn w-full justify-start px-3 font-normal text-ink-2"
             >
               {clearLabel}
             </button>
@@ -83,13 +83,13 @@ export function PersonPicker({ label, people, value, onChange, clearLabel }: Per
               <button
                 type="button"
                 onClick={() => selectPerson(person.id)}
-                className="w-full px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                className="btn w-full justify-start px-3 text-left font-normal"
               >
                 {personLabel(person)}
               </button>
             </li>
           ))}
-          {matches.length === 0 && <li className="px-3 py-1.5 text-sm text-slate-400">Keine Treffer</li>}
+          {matches.length === 0 && <li className="px-3 py-3 text-ink-2">Keine Treffer</li>}
         </ul>
       )}
     </div>
