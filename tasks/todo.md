@@ -3,10 +3,10 @@
 Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm run check` grün, Änderungen gelesen, lokal committet. Buchstaben verweisen auf SPEC.md.
 
 ## Phase 1: Gerüst
-- [ ] **1.1 Arbeitszweig und ein Prüfbefehl.** `npm run check` prüft Typen (auch Server-Code, der heute nicht geprüft wird), Tests und Build. Prüfung: Befehl grün, absichtlicher Typfehler im Server wird erkannt.
-- [ ] **1.2 Server-Grundgerüst.** `server/app.ts` mit Verteiler und Fehlerformat, Datenbankzugriff für Neon und PGlite, `npm run dev:full`. Prüfung: Test ruft `GET /api/health` mit Datenbankabfrage auf. Nach 1.1.
-- [ ] **1.3 `TreeRepository`.** Oberfläche lädt über die Schnittstelle; Server- und Demo-Ausführung. Prüfung: beide bestehen dieselben Tests. Nach 1.2.
-- [ ] **1.4 Playwright.** Ein Durchstich im Browser: Seite öffnen, Baum aus der Testdatenbank sehen. Prüfung: `npm run test:e2e` grün auf Desktop und Handy. Nach 1.3.
+- [x] **1.1 Arbeitszweig und ein Prüfbefehl.** `npm run check` prüft Typen (auch Server-Code, der heute nicht geprüft wird), Tests und Build. Prüfung: Befehl grün, absichtlicher Typfehler im Server wird erkannt.
+- [x] **1.2 Server-Grundgerüst.** `server/app.ts` mit Verteiler und Fehlerformat, Datenbankzugriff für Neon und PGlite, `npm run dev:full`. Prüfung: Test ruft `GET /api/health` mit Datenbankabfrage auf. Nach 1.1.
+- [x] **1.3 `TreeRepository`.** Oberfläche lädt über die Schnittstelle; Server- und Demo-Ausführung. Prüfung: beide bestehen dieselben Tests. Nach 1.2.
+- [x] **1.4 Playwright.** Ein Durchstich im Browser: Seite öffnen, Baum aus der Testdatenbank sehen. Prüfung: `npm run test:e2e` grün auf Desktop und Handy. Nach 1.3.
 - [ ] **1.5 Automatische Prüfung auf GitHub.** Workflow führt alle Prüfungen aus, veröffentlicht nichts. Prüfung: erster Lauf grün (nach deinem Okay zum Hochladen). Nach 1.4.
 - [ ] **1.6 Probeveröffentlichung.** Anleitung für Vercel und Neon, Region Frankfurt, erfundene Daten. Prüfung: `/api/health` antwortet online. Braucht deine Konten. Nach 1.2.
 - [ ] **Stopp 1:** Review, `pruefer`, kurzer Bericht.

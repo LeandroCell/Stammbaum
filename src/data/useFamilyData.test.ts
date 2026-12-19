@@ -1,20 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useFamilyData } from "./useFamilyData";
+import { stubTreeServer } from "../test/fakeServer";
 
 const initialState = useFamilyData.getState();
 
-describe("useFamilyData mutations (offline, no backend involved)", () => {
-  beforeEach(() => {
-    // isOffline: true makes every mutation's background persist() a no-op,
-    // so these tests exercise pure client-side logic only — the network
-    // integration itself is covered separately below.
-    useFamilyData.setState({ ...initialState, isOffline: true }, true);
-  });
-
-  it("starts with the sample people and families", () => {
-    const state = useFamilyData.getState();
-    expect(state.people.some((p) => p.id === "me")).toBe(true);
-    expect(state.families.length).toBeGreaterThan(0);
+describe("useFamilyData mutations", () => {
+  beforeEach(async () => {
+    useFamilyData.setState(initialState, true);
+    stubTreeServer();
+    await useFamilyData.getState().loadTree();
   });
 
   it("adds a new person and returns their id", async () => {
@@ -140,13 +134,13 @@ describe("useFamilyData network integration", () => {
   });
 
   describe("loadTree", () => {
-    it("falls back to bundled sample data when no backend is reachable", async () => {
+    it("reports an unreachable backend and never falls back to sample data", async () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network error")));
       await useFamilyData.getState().loadTree();
       const state = useFamilyData.getState();
-      expect(state.isOffline).toBe(true);
+      expect(state.loadError?.message).toBe("Der Server ist nicht erreichbar.");
       expect(state.needsLogin).toBe(false);
-      expect(state.people.some((p) => p.id === "me")).toBe(true);
+      expect(state.people).toEqual([]);
     });
 
     it("shows the login screen when the backend responds 401", async () => {
@@ -154,21 +148,19 @@ describe("useFamilyData network integration", () => {
       await useFamilyData.getState().loadTree();
       const state = useFamilyData.getState();
       expect(state.needsLogin).toBe(true);
-      expect(state.isOffline).toBe(false);
+      expect(state.loadError).toBeNull();
     });
 
     it("loads people/families from a reachable, authenticated backend", async () => {
       const serverPeople = [{ id: "server-1", firstName: "Erika", lastName: "Muster" }];
       vi.stubGlobal(
         "fetch",
-        vi.fn().mockResolvedValue(
-          new Response(JSON.stringify({ people: serverPeople, families: [] }), { status: 200 })
-        )
+        vi.fn().mockResolvedValue(Response.json({ revision: 7, tree: { people: serverPeople, families: [] } }))
       );
       await useFamilyData.getState().loadTree();
       const state = useFamilyData.getState();
       expect(state.people).toEqual(serverPeople);
-      expect(state.isOffline).toBe(false);
+      expect(state.revision).toBe(7);
       expect(state.needsLogin).toBe(false);
     });
   });
@@ -179,9 +171,7 @@ describe("useFamilyData network integration", () => {
       const fetchMock = vi
         .fn()
         .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
-        .mockResolvedValueOnce(
-          new Response(JSON.stringify({ people: serverPeople, families: [] }), { status: 200 })
-        );
+        .mockResolvedValueOnce(Response.json({ revision: 1, tree: { people: serverPeople, families: [] } }));
       vi.stubGlobal("fetch", fetchMock);
 
       useFamilyData.setState({ needsLogin: true });
@@ -214,23 +204,35 @@ describe("useFamilyData network integration", () => {
   });
 
   describe("persist via a mutation", () => {
-    it("saves the updated tree to the backend when online", async () => {
-      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-      vi.stubGlobal("fetch", fetchMock);
-      useFamilyData.setState({ isOffline: false });
+    it("saves overlapping mutations one after another", async () => {
+      const { stored } = stubTreeServer();
+      const { loadTree, updatePerson } = useFamilyData.getState();
+      await loadTree();
+
+      await Promise.all([updatePerson("me", { birthPlace: "Hamburg" }), updatePerson("father", { birthPlace: "Kiel" })]);
+
+      expect(useFamilyData.getState().error).toBeNull();
+      const { tree, revision } = await stored.load();
+      expect(tree.people.find((p) => p.id === "me")?.birthPlace).toBe("Hamburg");
+      expect(tree.people.find((p) => p.id === "father")?.birthPlace).toBe("Kiel");
+      expect(useFamilyData.getState().revision).toBe(revision);
+    });
+
+    it("doesn't overwrite what someone else saved in the meantime", async () => {
+      const { stored } = stubTreeServer();
+      await useFamilyData.getState().loadTree();
+      await stored.save({ people: [], families: [] }, 0);
 
       await useFamilyData.getState().updatePerson("me", { birthPlace: "Hamburg" });
 
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/tree",
-        expect.objectContaining({ method: "PUT" })
-      );
-      expect(useFamilyData.getState().error).toBeNull();
+      expect(useFamilyData.getState().error?.message).toContain("inzwischen geändert");
+      expect((await stored.load()).tree.people).toEqual([]);
     });
 
     it("surfaces a save error without discarding the local change", async () => {
+      stubTreeServer();
+      await useFamilyData.getState().loadTree();
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
-      useFamilyData.setState({ isOffline: false });
 
       await useFamilyData.getState().updatePerson("me", { birthPlace: "Hamburg" });
 

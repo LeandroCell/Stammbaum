@@ -8,9 +8,9 @@ describe("useTreeStore", () => {
     useTreeStore.setState(initialState, true);
   });
 
-  it("starts centered on 'me' with the classic view and no selection", () => {
+  it("starts without a chosen center, with the classic view and no selection", () => {
     const state = useTreeStore.getState();
-    expect(state.centerPersonId).toBe("me");
+    expect(state.centerPersonId).toBe("");
     expect(state.selectedPersonId).toBeNull();
     expect(state.activeView).toBe("classic");
   });

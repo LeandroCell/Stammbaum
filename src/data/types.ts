@@ -42,3 +42,13 @@ export interface Family {
   partnerIds: string[];
   childrenIds: string[];
 }
+
+export interface Tree {
+  people: Person[];
+  families: Family[];
+}
+
+export interface StoredTree {
+  revision: number;
+  tree: Tree;
+}

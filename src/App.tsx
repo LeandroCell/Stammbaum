@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useFamilyData } from "./data/useFamilyData";
+import { isDemo } from "./data/repository";
 import { useTreeStore, type ViewMode } from "./state/useTreeStore";
 import { TreeCanvas } from "./components/TreeCanvas/TreeCanvas";
 import type { ConnectorStyle } from "./components/TreeCanvas/familyConnectors";
@@ -74,7 +75,7 @@ function App() {
   const people = useFamilyData((s) => s.people);
   const families = useFamilyData((s) => s.families);
   const needsLogin = useFamilyData((s) => s.needsLogin);
-  const isOffline = useFamilyData((s) => s.isOffline);
+  const loadError = useFamilyData((s) => s.loadError);
   const loadTree = useFamilyData((s) => s.loadTree);
   const login = useFamilyData((s) => s.login);
   const logout = useFamilyData((s) => s.logout);
@@ -89,7 +90,7 @@ function App() {
   const isImporting = useFamilyData((s) => s.isLoading);
   const importError = useFamilyData((s) => s.error);
 
-  const centerPersonId = useTreeStore((s) => s.centerPersonId);
+  const chosenCenterId = useTreeStore((s) => s.centerPersonId);
   const selectedPersonId = useTreeStore((s) => s.selectedPersonId);
   const activeView = useTreeStore((s) => s.activeView);
   const selectPerson = useTreeStore((s) => s.selectPerson);
@@ -99,6 +100,12 @@ function App() {
   const togglePanelCollapsed = useTreeStore((s) => s.togglePanelCollapsed);
   const showSiblings = useTreeStore((s) => s.showSiblings);
   const toggleShowSiblings = useTreeStore((s) => s.toggleShowSiblings);
+
+  // Nobody is chosen before the first click, and a deleted person can't be.
+  const centerPersonId = useMemo(
+    () => (people.some((p) => p.id === chosenCenterId) ? chosenCenterId : (pickDefaultCenter(people, families) ?? "")),
+    [people, families, chosenCenterId]
+  );
 
   const [formState, setFormState] = useState<FormState | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -111,6 +118,22 @@ function App() {
 
   if (needsLogin) {
     return <LoginScreen onLogin={login} />;
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="flex h-screen flex-col items-center justify-center gap-4 bg-slate-100 p-6 text-center">
+        <p className="text-slate-900">Der Stammbaum konnte nicht geladen werden.</p>
+        <p className="text-sm text-slate-600">{loadError.message}</p>
+        <button
+          type="button"
+          onClick={() => loadTree()}
+          className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+        >
+          Erneut versuchen
+        </button>
+      </div>
+    );
   }
 
   function handleGedcomExport() {
@@ -242,7 +265,7 @@ function App() {
             </label>
           )}
           <ViewMenu activeView={activeView} onChangeView={setActiveView} />
-          {!isOffline && (
+          {!isDemo && (
             <button
               type="button"
               onClick={() => logout()}
@@ -254,9 +277,9 @@ function App() {
         </div>
       </header>
 
-      {isOffline && (
+      {isDemo && (
         <div className="absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-700 shadow">
-          Kein Server verbunden — Änderungen werden nur lokal in diesem Tab gespeichert.
+          Demo: Änderungen verschwinden beim Neuladen.
         </div>
       )}
 

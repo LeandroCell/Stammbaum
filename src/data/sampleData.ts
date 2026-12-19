@@ -1,4 +1,4 @@
-import type { Person, Family } from "./types";
+import type { Person, Family } from "./types.js";
 
 export const people: Person[] = [
   {

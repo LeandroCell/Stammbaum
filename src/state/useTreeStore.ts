@@ -16,7 +16,7 @@ interface TreeState {
 }
 
 export const useTreeStore = create<TreeState>((set) => ({
-  centerPersonId: "me",
+  centerPersonId: "",
   selectedPersonId: null,
   activeView: "classic",
   isPanelCollapsed: false,

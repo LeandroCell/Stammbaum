@@ -1,15 +1,18 @@
 import { create } from "zustand";
-import { people as initialPeople, families as initialFamilies } from "./sampleData";
+import { repository } from "./repository";
+import { NotSignedInError } from "./treeRepository";
 import { parseGedcom } from "./gedcomImport";
 import type { Person, Family } from "./types";
 
 interface FamilyDataState {
   people: Person[];
   families: Family[];
+  revision: number;
   isLoading: boolean;
   error: Error | null;
+  // Set when the tree could not be loaded at all; `error` is for everything later.
+  loadError: Error | null;
   needsLogin: boolean;
-  isOffline: boolean;
   loadTree: () => Promise<void>;
   login: (password: string) => Promise<boolean>;
   logout: () => Promise<void>;
@@ -49,74 +52,45 @@ function readFileAsText(file: File): Promise<string> {
 }
 
 export const useFamilyData = create<FamilyDataState>((set, get) => {
-  // ponytail: saves the whole current tree after every mutation instead of
-  // diffing — same reasoning as api/_lib/db.ts's saveTree. Skipped entirely
-  // while offline, so local-only editing (no backend configured, e.g. plain
-  // `vite dev`) never attempts a network call.
-  async function persist() {
-    if (get().isOffline) return;
+  // Saves run one after another: each needs the revision the previous one
+  // returned, and a form submit triggers several in a row.
+  let lastSave: Promise<void> = Promise.resolve();
+  function persist(): Promise<void> {
+    lastSave = lastSave.then(save);
+    return lastSave;
+  }
+
+  async function save() {
+    const { people, families, revision } = get();
     try {
-      const res = await fetch("/api/tree", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ people: get().people, families: get().families }),
-      });
-      if (res.status === 401) {
-        set({ needsLogin: true });
-        return;
+      const result = await repository.save({ people, families }, revision);
+      if (result.status === "conflict") {
+        throw new Error("Nicht gespeichert: Der Stammbaum wurde inzwischen geändert. Bitte die Seite neu laden.");
       }
-      if (!res.ok) {
-        throw new Error(`Speichern fehlgeschlagen (${res.status}).`);
-      }
-      set({ error: null });
+      set({ revision: result.revision, error: null });
     } catch (err) {
-      set({ error: err instanceof Error ? err : new Error("Speichern fehlgeschlagen.") });
+      if (err instanceof NotSignedInError) set({ needsLogin: true });
+      else set({ error: err instanceof Error ? err : new Error("Speichern fehlgeschlagen.") });
     }
   }
 
   return {
-    people: initialPeople,
-    families: initialFamilies,
+    people: [],
+    families: [],
+    revision: 0,
     isLoading: false,
     error: null,
+    loadError: null,
     needsLogin: false,
-    isOffline: false,
 
     loadTree: async () => {
-      set({ isLoading: true, error: null });
+      set({ isLoading: true, error: null, loadError: null });
       try {
-        const res = await fetch("/api/tree", { credentials: "include" });
-        if (res.status === 401) {
-          set({ isLoading: false, needsLogin: true, isOffline: false });
-          return;
-        }
-        if (!res.ok) {
-          throw new Error(`Serverfehler (${res.status}).`);
-        }
-        const data = (await res.json()) as { people: Person[]; families: Family[] };
-        set({
-          people: data.people,
-          families: data.families,
-          isLoading: false,
-          error: null,
-          needsLogin: false,
-          isOffline: false,
-        });
-      } catch {
-        // ponytail: no backend reachable at all (e.g. plain `vite dev`
-        // without the /api functions, or before a database is configured)
-        // — fall back to the bundled sample data so the UI stays usable
-        // for frontend-only work. A reachable backend that merely responds
-        // with an error (not this catch block) surfaces as `error` instead.
-        set({
-          people: initialPeople,
-          families: initialFamilies,
-          isLoading: false,
-          error: null,
-          needsLogin: false,
-          isOffline: true,
-        });
+        const { tree, revision } = await repository.load();
+        set({ ...tree, revision, isLoading: false, needsLogin: false });
+      } catch (err) {
+        if (err instanceof NotSignedInError) set({ isLoading: false, needsLogin: true });
+        else set({ isLoading: false, loadError: err instanceof Error ? err : new Error("Laden fehlgeschlagen.") });
       }
     },
 

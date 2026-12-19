@@ -1,28 +1,13 @@
--- Einmal in der SQL-Konsole der neuen Postgres-Datenbank ausführen
--- (Vercel-Dashboard -> Storage -> Postgres-Datenbank -> "Query" Tab).
--- Beispieldaten werden NICHT hier eingefügt, sondern per `npm run seed`
--- (siehe scripts/seed.ts) — das vermeidet, die Beispieldaten doppelt in
--- TypeScript und in Raw-SQL pflegen zu müssen.
+-- Safe to run repeatedly (npm run db:setup).
 
-CREATE TABLE IF NOT EXISTS people (
-  id TEXT PRIMARY KEY,
-  first_name TEXT NOT NULL,
-  last_name TEXT NOT NULL,
-  birth_name TEXT,
-  gender TEXT,
-  birth_date TEXT,
-  birth_place TEXT,
-  death_date TEXT,
-  death_place TEXT,
-  biography TEXT,
-  photos JSONB,
-  sources JSONB,
-  documents JSONB,
-  notes TEXT
+-- The whole tree is one document with a revision, see docs/decisions/0001.
+CREATE TABLE IF NOT EXISTS tree_state (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  revision INTEGER NOT NULL,
+  tree JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS families (
-  id TEXT PRIMARY KEY,
-  partner_ids JSONB NOT NULL,
-  children_ids JSONB NOT NULL
-);
+INSERT INTO tree_state (id, revision, tree)
+VALUES (1, 0, '{"people": [], "families": []}')
+ON CONFLICT (id) DO NOTHING;

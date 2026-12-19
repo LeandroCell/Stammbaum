@@ -1,25 +1,33 @@
 # Stammbaum
 
-Interaktiver Familien-Stammbaum: klassische, runde und Netzwerk-Ansicht,
-Personen anlegen/bearbeiten/löschen, GEDCOM-Import.
+Private Web-App, in der zwei Personen gemeinsam einen Familien-Stammbaum pflegen: klassische und runde Ansicht, Personen mit Fotos und Quellen, GEDCOM-Import und -Export.
 
-## Lokale Entwicklung
+Die App wird gerade fertiggestellt. Ziel: [SPEC.md](SPEC.md), Stand: [tasks/todo.md](tasks/todo.md).
+
+## Loslegen
+
+Voraussetzung ist Node.js ab Version 22.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Läuft ohne Backend/Datenbank mit Beispieldaten (`src/data/sampleData.ts`).
-Änderungen werden dabei nur im Browser-Tab gehalten, nicht dauerhaft
-gespeichert (Offline-Hinweis in der App).
+| Befehl | Zweck |
+|---|---|
+| `npm run dev` | Oberfläche mit erfundener Familie, ohne Server |
+| `npm run dev:full` | Oberfläche mit Server und lokaler Testdatenbank, Adresse: http://127.0.0.1:5174 |
+| `npm test` | Unit-, Komponenten- und Servertests |
+| `npm run test:e2e` | Abläufe im echten Browser, vorher einmal `npx playwright install chromium webkit` |
+| `npm run check` | Alle Prüfungen gleichzeitig |
+| `npm run build` | Typprüfung und Produktions-Build |
+| `npm run db:setup` | Tabellen in der echten Datenbank anlegen |
 
-```bash
-npm test        # Vitest, einmalig
-npx tsc --noEmit  # Typecheck
-```
+## Aufbau
 
-## Mit echter Datenbank (Vercel + Postgres)
+- `src/`: Oberfläche in React. Sie lädt und speichert nur über `src/data/treeRepository.ts`.
+- `server/`: Server-Code. Ohne Anmeldung ist jede Adresse gesperrt, die nicht ausdrücklich öffentlich ist.
+- `api/index.ts`: einzige Vercel-Funktion, leitet an `server/` weiter.
+- `e2e/`: Browser-Tests, jeder mit eigener Datenbank.
 
-Siehe [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) für die vollständige
-Einrichtung (Vercel-Projekt, Postgres-Datenbank, Login-Passwort, Seed-Daten).
+Warum es so gebaut ist, steht in [docs/decisions](docs/decisions). Die Einrichtung bei Vercel beschreibt [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

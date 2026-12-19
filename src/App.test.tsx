@@ -1,26 +1,47 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import App from "./App";
 import { useTreeStore } from "./state/useTreeStore";
 import { useFamilyData } from "./data/useFamilyData";
+import { families, people } from "./data/sampleData";
+import { stubTreeServer } from "./test/fakeServer";
 
 const initialTreeState = useTreeStore.getState();
 const initialFamilyState = useFamilyData.getState();
 
 describe("App", () => {
   beforeEach(() => {
+    useTreeStore.setState({ ...initialTreeState, centerPersonId: "me" }, true);
+    // Already loaded, so each test can act on the first render.
+    useFamilyData.setState({ ...initialFamilyState, people, families }, true);
+    stubTreeServer();
+  });
+
+  it("starts with the person who has the most known ancestors", async () => {
     useTreeStore.setState(initialTreeState, true);
+    render(<App />);
+    expect(screen.getByText("Ben Berger")).toBeInTheDocument();
+    await waitFor(() => expect(useFamilyData.getState().isLoading).toBe(false));
+  });
+
+  it("asks to retry instead of showing sample data when the server is down", async () => {
     useFamilyData.setState(initialFamilyState, true);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Der Server ist nicht erreichbar.");
+    expect(screen.queryByText("Max Berger")).not.toBeInTheDocument();
+
+    stubTreeServer();
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByText("Anna Berger")).toBeInTheDocument();
   });
 
   it("renders the app title", async () => {
     render(<App />);
     expect(screen.getByText("Stammbaum")).toBeInTheDocument();
-    // Let the mount-time loadTree() (which falls back to sample data
-    // against the mocked, rejecting fetch) settle before the test ends, so
-    // its state update isn't left dangling outside of act().
-    await screen.findByText(/Kein Server verbunden/);
+    // Let the mount-time loadTree() settle inside act().
+    await waitFor(() => expect(useFamilyData.getState().isLoading).toBe(false));
   });
 
   it("opens the info panel with the clicked person's details", async () => {
