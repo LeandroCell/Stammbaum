@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useFamilyData } from "./data/useFamilyData";
 import { onSignedOutInOtherTab } from "./data/account";
 import { isDemo } from "./data/repository";
@@ -60,6 +60,7 @@ function App() {
   const deletePerson = useFamilyData((s) => s.deletePerson);
   const saveState = useFamilyData((s) => s.saveState);
   const saveError = useFamilyData((s) => s.saveError);
+  const conflict = useFamilyData((s) => s.conflict);
   const unsavedEdits = useFamilyData((s) => s.unsavedEdits);
   const retrySaving = useFamilyData((s) => s.retrySaving);
   const resolveConflict = useFamilyData((s) => s.resolveConflict);
@@ -86,6 +87,11 @@ function App() {
   );
 
   const [formState, setFormState] = useState<FormState | null>(null);
+  // What the form holds right now, so it survives signing in again.
+  const formDraft = useRef<PersonFormValues | null>(null);
+  const keepFormDraft = useCallback((values: PersonFormValues) => {
+    formDraft.current = values;
+  }, []);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -165,6 +171,7 @@ function App() {
 
   function openForm(personId?: string) {
     const person = people.find((p) => p.id === personId);
+    formDraft.current = null;
     setFormState({
       mode: person ? "edit" : "create",
       personId: person?.id ?? newId("person"),
@@ -180,7 +187,13 @@ function App() {
 
   function handleLogout() {
     const question = "Deine letzten Änderungen sind noch nicht gespeichert und gehen verloren. Trotzdem abmelden?";
-    if (!hasUnsavedEdits || window.confirm(question)) void logout();
+    if (hasUnsavedEdits && !window.confirm(question)) return;
+    setFormState(null);
+    void logout();
+  }
+
+  function handleDiscard() {
+    if (window.confirm("Deine letzten Änderungen verwerfen und den gespeicherten Stand laden?")) void loadTree();
   }
 
   // Shows the whole tree, anchored on the youngest known person — their
@@ -311,11 +324,9 @@ function App() {
         onToggleCollapsed={togglePanelCollapsed}
       />
 
-      {!isDemo && <SaveStatus state={saveState} error={saveError} onRetry={retrySaving} />}
+      {!isDemo && <SaveStatus state={saveState} error={saveError} onRetry={retrySaving} onDiscard={handleDiscard} />}
 
-      {saveState === "conflict" && (
-        <ConflictDialog edits={unsavedEdits} error={saveError} onResolve={resolveConflict} />
-      )}
+      {conflict && <ConflictDialog conflict={conflict} onResolve={resolveConflict} />}
 
       {isChangingPassword && (
         <PasswordDialog onSubmit={changePassword} onClose={() => setIsChangingPassword(false)} />
@@ -326,7 +337,8 @@ function App() {
           mode={formState.mode}
           people={people}
           excludePersonId={formState.personId}
-          initialValues={formState.initialValues}
+          initialValues={formDraft.current ?? formState.initialValues}
+          onChange={keepFormDraft}
           onSubmit={handleFormSubmit}
           onCancel={() => setFormState(null)}
         />

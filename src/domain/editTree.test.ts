@@ -24,7 +24,7 @@ describe("partnerships", () => {
 
   it("allows several partners, with each child belonging to its own pair", () => {
     let edited = add(tree, "second", { addedPartnerIds: ["me"] });
-    edited = add(edited, "half", { parentIds: ["me", "second"] });
+    edited = add(edited, "half", { parents: { fatherId: "me", motherId: "second" } });
     expect(partnersOf(edited, "me")).toEqual(["partner", "second"]);
     expect(parentsOf(edited, "half")).toEqual({ fatherId: "me", motherId: "second" });
     expect(parentsOf(edited, "child1")).toEqual({ fatherId: "me", motherId: "partner" });
@@ -42,28 +42,40 @@ describe("partnerships", () => {
 
 describe("parents", () => {
   it("joins the family the pair already has", () => {
-    const edited = add(tree, "nina", { parentIds: ["mother", "father"] });
+    const edited = add(tree, "nina", { parents: { fatherId: "mother", motherId: "father" } });
     expect(edited.families.find((f) => f.id === "fam-parents")!.childrenIds).toEqual(["me", "sibling1", "nina"]);
     expect(edited.families).toHaveLength(families.length);
   });
 
   it("creates a family for a new pair and for a single parent", () => {
-    const edited = add(add(tree, "a", { parentIds: ["pgf", "mgm"] }), "b", { parentIds: ["mother"] });
+    const edited = add(add(tree, "a", { parents: { fatherId: "pgf", motherId: "mgm" } }), "b", { parents: { motherId: "mother" } });
     expect(namesOf(Object.values(parentsOf(edited, "a")))).toEqual(["pgf", "mgm"]);
     expect(parentsOf(edited, "b")).toEqual({ fatherId: undefined, motherId: "mother" });
   });
 
   it("can be removed without touching the siblings", () => {
-    const edited = savePerson(tree, { id: "sibling1", parentIds: [] });
+    const edited = savePerson(tree, { id: "sibling1", parents: { fatherId: "", motherId: "" } });
     expect(parentsOf(edited, "sibling1")).toEqual({ fatherId: undefined, motherId: undefined });
     expect(parentsOf(edited, "me")).toEqual({ fatherId: "father", motherId: "mother" });
   });
 
+  it("keeps a second pair of parents the form never showed", () => {
+    const adoptive = { id: "adoptive", partnerIds: ["pgf", "mgm"], childrenIds: ["me"] };
+    const edited = savePerson({ people, families: [...families, adoptive] }, { id: "me", parents: { motherId: "" } });
+    expect(parentsOf(edited, "me")).toEqual({ fatherId: "father", motherId: undefined });
+    expect(edited.families).toContainEqual(adoptive);
+  });
+
+  it("shows two mothers as both parents", () => {
+    const edited = add(tree, "a", { parents: { fatherId: "pgm", motherId: "mgm" } });
+    expect(parentsOf(edited, "a")).toEqual({ fatherId: "pgm", motherId: "mgm" });
+  });
+
   it.each([
-    ["the person", { id: "me", parentIds: ["me"] }, "eigener Elternteil"],
-    ["a child", { id: "me", parentIds: ["child1"] }, "Nachkomme"],
-    ["a grandchild's line", { id: "pgf", parentIds: ["child1", "mgm"] }, "Nachkomme"],
-    ["the same person twice", { id: "pgf", parentIds: ["mgm", "mgm"] }, "zweimal"],
+    ["the person", { id: "me", parents: { fatherId: "me", motherId: "" } }, "eigener Elternteil"],
+    ["a child", { id: "me", parents: { fatherId: "child1", motherId: "" } }, "Nachkomme"],
+    ["a grandchild's line", { id: "pgf", parents: { fatherId: "child1", motherId: "mgm" } }, "Nachkomme"],
+    ["the same person twice", { id: "pgf", parents: { fatherId: "mgm", motherId: "mgm" } }, "zweimal"],
   ])("can't be %s", (_name, edit, message) => {
     expect(() => savePerson(tree, edit)).toThrow(TreeError);
     expect(() => savePerson(tree, edit)).toThrow(message);
@@ -85,8 +97,8 @@ describe("details", () => {
   it.each(["javascript:alert(1)", "data:text/html,<script>", "www.example.com", " javascript:alert(1)"])(
     "rejects the link %s",
     (url) => {
-      const fields = { sources: [{ id: "s", title: "Quelle", url }] };
-      expect(() => savePerson(tree, { id: "me", fields })).toThrow("https://");
+      const lists = { sources: { saved: [{ id: "s", title: "Quelle", url }], removedIds: [] } };
+      expect(() => savePerson(tree, { id: "me", lists })).toThrow("https://");
     }
   );
 

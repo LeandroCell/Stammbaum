@@ -1,5 +1,5 @@
 import type { DocumentRef, Gender, Person, Photo, Source, Tree } from "../../data/types";
-import { parentsOf, partnersOf, type PersonEdit } from "../../domain/editTree";
+import { parentsOf, partnersOf, type ListChange, type PersonEdit } from "../../domain/editTree";
 
 export interface PersonFormValues {
   firstName: string;
@@ -66,17 +66,26 @@ export function toPersonEdit(id: string, before: PersonFormValues, after: Person
   const changed = Object.entries(toFields(after)).filter(
     ([key, value]) => JSON.stringify(value) !== JSON.stringify(fieldsBefore[key as keyof typeof fieldsBefore])
   );
-  const haveParentsChanged = before.fatherId !== after.fatherId || before.motherId !== after.motherId;
+  const parents: PersonEdit["parents"] = {};
+  if (before.fatherId !== after.fatherId) parents.fatherId = after.fatherId;
+  if (before.motherId !== after.motherId) parents.motherId = after.motherId;
+  const listsBefore = toLists(before);
+  const listsAfter = toLists(after);
   return {
     id,
     fields: Object.fromEntries(changed),
-    parentIds: haveParentsChanged ? [after.fatherId, after.motherId].filter(Boolean) : undefined,
+    lists: {
+      photos: listChange(listsBefore.photos, listsAfter.photos),
+      sources: listChange(listsBefore.sources, listsAfter.sources),
+      documents: listChange(listsBefore.documents, listsAfter.documents),
+    },
+    parents: Object.keys(parents).length > 0 ? parents : undefined,
     addedPartnerIds: after.partnerIds.filter((partnerId) => !before.partnerIds.includes(partnerId)),
     removedPartnerIds: before.partnerIds.filter((partnerId) => !after.partnerIds.includes(partnerId)),
   };
 }
 
-function toFields(values: PersonFormValues): Omit<Person, "id"> {
+function toFields(values: PersonFormValues): NonNullable<PersonEdit["fields"]> {
   return {
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
@@ -87,21 +96,21 @@ function toFields(values: PersonFormValues): Omit<Person, "id"> {
     deathDate: optional(values.deathDate),
     deathPlace: optional(values.deathPlace),
     biography: optional(values.biography),
-    photos: optionalList(
-      values.photos
-        .filter((photo) => photo.url.trim())
-        .map(({ id, url, caption }) => ({ id, url: url.trim(), caption: optional(caption) }))
-    ),
-    sources: optionalList(
-      values.sources
-        .filter((source) => source.title.trim())
-        .map(({ id, title, url, note }) => ({ id, title: title.trim(), url: optional(url), note: optional(note) }))
-    ),
-    documents: optionalList(
-      values.documents
-        .filter((document) => document.title.trim() && document.url.trim())
-        .map(({ id, title, url, type }) => ({ id, title: title.trim(), url: url.trim(), type: optional(type) }))
-    ),
+  };
+}
+
+// Drops rows left empty.
+function toLists(values: PersonFormValues) {
+  return {
+    photos: values.photos
+      .filter((photo) => photo.url.trim())
+      .map(({ id, url, caption }) => ({ id, url: url.trim(), caption: optional(caption) })),
+    sources: values.sources
+      .filter((source) => source.title.trim())
+      .map(({ id, title, url, note }) => ({ id, title: title.trim(), url: optional(url), note: optional(note) })),
+    documents: values.documents
+      .filter((document) => document.title.trim() && document.url.trim())
+      .map(({ id, title, url, type }) => ({ id, title: title.trim(), url: url.trim(), type: optional(type) })),
   };
 }
 
@@ -109,6 +118,9 @@ function optional(value = ""): string | undefined {
   return value.trim() || undefined;
 }
 
-function optionalList<T>(list: T[]): T[] | undefined {
-  return list.length > 0 ? list : undefined;
+function listChange<T extends { id: string }>(before: T[], after: T[]): ListChange<T> | undefined {
+  const isUnchanged = (entry: T) => before.some((old) => JSON.stringify(old) === JSON.stringify(entry));
+  const saved = after.filter((entry) => !isUnchanged(entry));
+  const removedIds = before.filter(({ id }) => !after.some((entry) => entry.id === id)).map(({ id }) => id);
+  return saved.length + removedIds.length > 0 ? { saved, removedIds } : undefined;
 }

@@ -29,7 +29,7 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [ ] **3.3 Karten mit Lebenslinie und hervorgehobene Abstammung.** Prüfung: fehlende und ungenaue Daten, Auswahl ändert die Linie. Nach 3.1.
 - [ ] **3.4 Werkzeugleiste und Menü.** Prüfung: bedienbar ab 360 px, per Tastatur. Nach 3.2.
 - [ ] **3.5 Info-Panel und Blatt von unten (E6).** Prüfung: Wischen, Escape, Fokus kehrt zurück. Nach 3.2.
-- [ ] **3.6 Formular, Anmeldung, Dialoge.** Prüfung: alle bisherigen Formulartests grün. Nach 3.2.
+- [ ] **3.6 Formular, Anmeldung, Dialoge.** Fokus bleibt im offenen Dialog. Prüfung: alle bisherigen Formulartests grün. Nach 3.2.
 - [ ] **3.7 Baumsteuerung.** Sanftes Zentrieren, Zoomknöpfe, nur sichtbare Karten. Prüfung: 1.000 Personen, Ansichtswechsel unter 200 ms. Nach 3.3.
 - [ ] **Stopp 3:** Ansicht im Browser, `unslop`, dann `apple-design`, Prüfung auf Barrierefreiheit, `pruefer`, Bericht mit Screenshots.
 

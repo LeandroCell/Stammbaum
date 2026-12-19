@@ -1,7 +1,10 @@
 export class NotSignedInError extends Error {}
 
+// Generous, because a slow phone may need long for a large tree.
+const TIMEOUT_MS = 60_000;
+
 export async function callApi(method: string, path: string, body?: unknown): Promise<Response> {
-  const init: RequestInit = { method };
+  const init: RequestInit = { method, signal: AbortSignal.timeout(TIMEOUT_MS) };
   if (body !== undefined) {
     init.headers = { "Content-Type": "application/json" };
     init.body = JSON.stringify(body);

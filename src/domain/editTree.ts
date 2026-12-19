@@ -4,33 +4,51 @@ import { isWebLink, linksOf } from "./links.js";
 // An edit the tree can't take. The message is meant for the user.
 export class TreeError extends Error {}
 
+type ListName = "photos" | "sources" | "documents";
+type Entry<K extends ListName> = NonNullable<Person[K]>[number];
+
+export interface ListChange<T> {
+  // Added or changed, recognized by their id.
+  saved: T[];
+  removedIds: string[];
+}
+
 // Only what the user really changed, so that repeating the edit on a newer
 // tree leaves everything else the other person did alone.
 export interface PersonEdit {
   id: string;
   isNew?: boolean;
-  fields?: Partial<Omit<Person, "id">>;
-  parentIds?: string[];
+  fields?: Partial<Omit<Person, "id" | ListName>>;
+  lists?: { [K in ListName]?: ListChange<Entry<K>> };
+  // An empty id removes that parent, a missing one leaves it as it is.
+  parents?: { fatherId?: string; motherId?: string };
   addedPartnerIds?: string[];
   removedPartnerIds?: string[];
 }
 
 export function savePerson(tree: Tree, edit: PersonEdit): Tree {
-  const { id, isNew, fields, parentIds, addedPartnerIds = [], removedPartnerIds = [] } = edit;
-  const before = isNew ? { id, firstName: "", lastName: "" } : tree.people.find((p) => p.id === id);
+  const { id, isNew, fields, lists = {}, parents, addedPartnerIds = [], removedPartnerIds = [] } = edit;
+  // A new person can be there already: when their saving went unanswered.
+  const existing = tree.people.find((p) => p.id === id);
+  const before: Person | undefined = existing ?? (isNew ? { id, firstName: "", lastName: "" } : undefined);
   if (!before) throw new TreeError("Die bearbeitete Person gibt es nicht mehr.");
   const person: Person = { ...before, ...fields };
+  if (lists.photos) person.photos = changeList(before.photos, lists.photos);
+  if (lists.sources) person.sources = changeList(before.sources, lists.sources);
+  if (lists.documents) person.documents = changeList(before.documents, lists.documents);
   if (!linksOf(person).every(isWebLink)) {
     throw new TreeError("Links müssen mit https:// oder http:// beginnen.");
   }
 
-  const people = isNew ? [...tree.people, person] : tree.people.map((p) => (p.id === id ? person : p));
-  for (const otherId of [...(parentIds ?? []), ...addedPartnerIds]) {
+  const people = existing ? tree.people.map((p) => (p.id === id ? person : p)) : [...tree.people, person];
+  const { fatherId, motherId } = { ...parentsOf(tree, id), ...parents };
+  const parentIds = [fatherId, motherId].filter((parentId) => !!parentId) as string[];
+  for (const otherId of [...(parents ? parentIds : []), ...addedPartnerIds]) {
     if (!people.some((p) => p.id === otherId)) throw new TreeError("Eine der gewählten Personen gibt es nicht mehr.");
   }
 
   let families = tree.families;
-  if (parentIds) families = setParents(families, id, parentIds);
+  if (parents) families = setParents(families, id, parentIds);
   for (const partnerId of removedPartnerIds) families = setPartnership(families, id, partnerId, false);
   for (const partnerId of addedPartnerIds) families = setPartnership(families, id, partnerId, true);
   return { people, families: families.filter(connectsSomeone) };
@@ -89,22 +107,37 @@ export function hasAncestryLoop(families: Family[]): boolean {
   return waiting.size > 0;
 }
 
+function changeList<T extends { id: string }>(list: T[] = [], { saved, removedIds }: ListChange<T>): T[] | undefined {
+  const kept = list
+    .filter((entry) => !removedIds.includes(entry.id))
+    .map((entry) => saved.find(({ id }) => id === entry.id) ?? entry);
+  const added = saved.filter(({ id }) => !list.some((entry) => entry.id === id));
+  return kept.length + added.length > 0 ? [...kept, ...added] : undefined;
+}
+
 function setParents(families: Family[], childId: string, parentIds: string[]): Family[] {
   if (parentIds.includes(childId)) throw new TreeError("Niemand kann sein eigener Elternteil sein.");
   if (new Set(parentIds).size < parentIds.length) throw new TreeError("Dieselbe Person ist zweimal als Elternteil gewählt.");
 
-  const others = families.map((family) => ({
-    ...family,
-    childrenIds: family.childrenIds.filter((id) => id !== childId),
-  }));
+  // Someone can be a child in a second family, such as an adoptive one. Only
+  // the first is shown and edited, see parentsOf.
+  const shown = families.find((family) => family.childrenIds.includes(childId));
+  const others = families.map((family) =>
+    family === shown ? { ...family, childrenIds: family.childrenIds.filter((id) => id !== childId) } : family
+  );
   if (parentIds.length === 0) return others;
 
   const existing = others.find((family) => isSameGroup(family.partnerIds, parentIds));
-  const edited = existing
-    ? others.map((family) =>
-        family === existing ? { ...family, childrenIds: [...family.childrenIds, childId] } : family
-      )
-    : [...others, { id: newId("fam"), partnerIds: parentIds, childrenIds: [childId] }];
+  const target = existing
+    ? { ...existing, childrenIds: [...new Set([...existing.childrenIds, childId])] }
+    : { id: newId("fam"), partnerIds: parentIds, childrenIds: [childId] };
+  const edited = existing ? others.map((family) => (family === existing ? target : family)) : [...others, target];
+  // Stay ahead of a second family, or that one would be shown from now on.
+  const second = edited.findIndex((family) => family !== target && family.childrenIds.includes(childId));
+  if (second !== -1 && second < edited.indexOf(target)) {
+    edited.splice(edited.indexOf(target), 1);
+    edited.splice(second, 0, target);
+  }
   if (hasAncestryLoop(edited)) throw new TreeError("Ein Nachkomme kann nicht zugleich Elternteil sein.");
   return edited;
 }

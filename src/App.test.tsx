@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import App from "./App";
@@ -171,6 +171,73 @@ describe("App", () => {
     await userEvent.dblClick(screen.getByText("Thomas Berger"));
     expect(screen.getByRole("complementary", { hidden: true })).toHaveAttribute("aria-hidden", "false");
     expect(screen.getByText("Zentrieren")).toBeInTheDocument();
+  });
+
+  describe("with an edit not saved yet", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    async function failToSave(response: () => Promise<Response>) {
+      const { fetchMock } = stubTreeServer();
+      await renderLoadedApp();
+      fetchMock.mockImplementationOnce(response);
+      await useFamilyData.getState().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } });
+    }
+    const unreachable = () => Promise.reject(new TypeError("Failed to fetch"));
+    const leavePage = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    it("warns before leaving the page, but not once it is saved", async () => {
+      await failToSave(unreachable);
+      expect(leavePage()).toBe(true);
+      await userEvent.click(await screen.findByText("Erneut versuchen"));
+      await screen.findByText("Gespeichert");
+      expect(leavePage()).toBe(false);
+    });
+
+    it("asks before signing out and before discarding", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      await failToSave(unreachable);
+      await userEvent.click(screen.getByText("Abmelden"));
+      await userEvent.click(screen.getByText("Verwerfen"));
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(useFamilyData.getState().unsavedEdits).toHaveLength(1);
+
+      confirm.mockReturnValue(true);
+      await userEvent.click(screen.getByText("Verwerfen"));
+      await screen.findByText("Gespeichert");
+      expect(useFamilyData.getState().unsavedEdits).toEqual([]);
+    });
+
+    it("keeps an open form while signing in again", async () => {
+      await renderLoadedApp();
+      await userEvent.click(screen.getByText("+ Neue Person"));
+      await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
+      act(() => useFamilyData.getState().requireLogin());
+      expect(screen.getByRole("button", { name: "Anmelden" })).toBeInTheDocument();
+      act(() => useFamilyData.setState({ needsLogin: false }));
+      expect(screen.getByLabelText(/Vorname/)).toHaveValue("Nina");
+    });
+
+    it("lets no key typed into a form decide a conflict", async () => {
+      const { stored } = stubTreeServer();
+      await renderLoadedApp();
+      await userEvent.click(screen.getByText("+ Neue Person"));
+      await userEvent.type(screen.getByLabelText(/Vorname/), "Nina");
+      await stored.save((await stored.load()).tree, 0);
+      await act(() => useFamilyData.getState().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } }));
+      expect(screen.getByRole("alertdialog")).toHaveTextContent("Max Berger geändert");
+      await userEvent.keyboard(" {Enter}");
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByText("Meine übernehmen"));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      expect(screen.getByLabelText(/Vorname/)).toHaveFocus();
+    });
   });
 
   describe("deleting a person", () => {

@@ -1,3 +1,4 @@
+import { newId } from "../domain/editTree";
 import type { Family, Gender, Person } from "./types";
 
 interface GedcomLine {
@@ -45,10 +46,6 @@ function parseLine(rawLine: string): GedcomLine {
   const tag = tagSpace === -1 ? rest : rest.slice(0, tagSpace);
   const value = tagSpace === -1 ? undefined : rest.slice(tagSpace + 1).trim();
   return { level, tag, value };
-}
-
-function gedcomId(xref: string): string {
-  return `gedcom-${xref}`;
 }
 
 function stripPointer(value: string): string {
@@ -124,6 +121,20 @@ export function parseGedcom(text: string): { people: Person[]; families: Family[
   const people: Person[] = [];
   const families: Family[] = [];
 
+  // Every import gets new ids. The file's own numbers (I1, I2, …) would mean
+  // someone else in the next file.
+  const ids = new Map<string, string>();
+  const started = new Set<string>();
+  const idOf = (xref: string) => {
+    if (!ids.has(xref)) ids.set(xref, newId("gedcom"));
+    return ids.get(xref)!;
+  };
+  const startRecord = (xref: string) => {
+    if (started.has(xref)) throw new Error(`Die Datei enthält den Eintrag ${xref.slice(0, 20)} mehrfach.`);
+    started.add(xref);
+    return idOf(xref);
+  };
+
   let currentIndi: IndiDraft | null = null;
   let currentFam: FamDraft | null = null;
   let pendingEvent: "BIRT" | "DEAT" | null = null;
@@ -159,9 +170,9 @@ export function parseGedcom(text: string): { people: Person[]; families: Family[
       pendingEvent = null;
 
       if (line.xref && line.tag === "INDI") {
-        currentIndi = { id: gedcomId(line.xref) };
+        currentIndi = { id: startRecord(line.xref) };
       } else if (line.xref && line.tag === "FAM") {
-        currentFam = { id: gedcomId(line.xref), partnerIds: [], childrenIds: [] };
+        currentFam = { id: startRecord(line.xref), partnerIds: [], childrenIds: [] };
       }
       continue;
     }
@@ -197,9 +208,9 @@ export function parseGedcom(text: string): { people: Person[]; families: Family[
     } else if (currentFam) {
       if (line.level === 1 && line.value) {
         if (line.tag === "HUSB" || line.tag === "WIFE") {
-          currentFam.partnerIds.push(gedcomId(stripPointer(line.value)));
+          currentFam.partnerIds.push(idOf(stripPointer(line.value)));
         } else if (line.tag === "CHIL") {
-          currentFam.childrenIds.push(gedcomId(stripPointer(line.value)));
+          currentFam.childrenIds.push(idOf(stripPointer(line.value)));
         }
       }
     }

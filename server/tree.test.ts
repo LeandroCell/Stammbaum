@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { families, people } from "../src/data/sampleData.js";
 import type { Person, Tree } from "../src/data/types.js";
-import { parseSave } from "./treeSchema.js";
+import { parseSave } from "./tree.js";
 
 const parse = (tree: unknown) => parseSave({ baseRevision: 0, tree });
 const erika: Person = { id: "e", firstName: "Erika", lastName: "Muster" };

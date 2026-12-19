@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Person } from "../../data/types";
 import { PersonPicker } from "../PersonPicker/PersonPicker";
 import type { PersonFormValues } from "./personFormValues";
@@ -28,6 +28,7 @@ interface PersonFormProps {
   excludePersonId?: string;
   // Throws with a message for the user when the values aren't possible.
   onSubmit: (values: PersonFormValues) => void;
+  onChange?: (values: PersonFormValues) => void;
   onCancel: () => void;
 }
 
@@ -90,9 +91,18 @@ function ListEditor<T extends { id: string }>({
   );
 }
 
-export function PersonForm({ mode, people, initialValues, excludePersonId, onSubmit, onCancel }: PersonFormProps) {
+export function PersonForm({
+  mode,
+  people,
+  initialValues,
+  excludePersonId,
+  onSubmit,
+  onChange,
+  onCancel,
+}: PersonFormProps) {
   const [values, setValues] = useState<PersonFormValues>(initialValues);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => onChange?.(values), [onChange, values]);
   const selectablePeople = people.filter((p) => p.id !== excludePersonId);
 
   function update<K extends keyof PersonFormValues>(key: K, value: PersonFormValues[K]) {

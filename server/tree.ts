@@ -1,6 +1,27 @@
-import type { StoredTree } from "../src/data/types.js";
+import { z } from "zod";
+import type { StoredTree, Tree } from "../src/data/types.js";
+import { TreeError } from "../src/domain/editTree.js";
+import { checkRelations, treeSchema } from "../src/domain/treeSchema.js";
 import type { Db } from "./db.js";
-import { parseSave } from "./treeSchema.js";
+import { HttpError } from "./http.js";
+
+const save = z.strictObject({ baseRevision: z.int().min(0), tree: treeSchema });
+
+export function parseSave(body: unknown): { baseRevision: number; tree: Tree } {
+  const result = save.safeParse(body);
+  if (!result.success) {
+    // The path says where, without repeating what was entered.
+    const place = result.error.issues[0].path.join(".") || "Anfrage";
+    throw new HttpError(400, "INVALID_REQUEST", `Nicht gespeichert: ungültige Angabe bei „${place}“.`);
+  }
+  try {
+    checkRelations(result.data.tree);
+  } catch (err) {
+    if (err instanceof TreeError) throw new HttpError(422, "CONTRADICTING_TREE", err.message);
+    throw err;
+  }
+  return result.data;
+}
 
 type SaveResult = { status: "saved"; revision: number } | { status: "conflict"; current: StoredTree };
 

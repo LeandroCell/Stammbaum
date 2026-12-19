@@ -281,7 +281,8 @@ describe("toPersonEdit", () => {
     expect(toPersonEdit("me", before, structuredClone(before))).toEqual({
       id: "me",
       fields: {},
-      parentIds: undefined,
+      lists: {},
+      parents: undefined,
       addedPartnerIds: [],
       removedPartnerIds: [],
     });
@@ -292,7 +293,8 @@ describe("toPersonEdit", () => {
     expect(toPersonEdit("me", before, after)).toEqual({
       id: "me",
       fields: { birthPlace: undefined, deathPlace: "Kiel" },
-      parentIds: ["father"],
+      lists: {},
+      parents: { motherId: "" },
       addedPartnerIds: ["sibling1"],
       removedPartnerIds: ["partner"],
     });

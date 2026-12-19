@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { deletePerson, hasAncestryLoop, type PersonEdit, savePerson } from "../domain/editTree";
+import { deletePerson, type PersonEdit, savePerson } from "../domain/editTree";
+import { checkTree } from "../domain/treeSchema";
 import { changePassword, signIn, signOut } from "./account";
 import { NotSignedInError } from "./api";
 import { parseGedcom } from "./gedcomImport";
@@ -9,6 +10,15 @@ import type { Family, Person, StoredTree, Tree } from "./types";
 // "conflict": someone else saved first; nothing is saved until the user
 // decides through resolveConflict.
 export type SaveState = "saved" | "saving" | "failed" | "conflict";
+
+// What taking over the own edits would do to the newer tree.
+export interface Conflict {
+  fitting: string[];
+  // Edits that no longer fit, such as of a person deleted meanwhile.
+  dropped: { label: string; reason: string }[];
+  // An import among the edits would replace everything the other person did.
+  replacesTree: boolean;
+}
 
 interface FamilyDataState {
   people: Person[];
@@ -21,8 +31,9 @@ interface FamilyDataState {
   // Set when the tree could not be loaded at all.
   loadError: Error | null;
   saveState: SaveState;
-  // Why saving failed, or why the edits don't fit onto the newer tree.
   saveError: Error | null;
+  // Set while saveState is "conflict".
+  conflict: Conflict | null;
   // What the edits not saved yet did, oldest first.
   unsavedEdits: string[];
   // Anything else that went wrong, such as an import.
@@ -41,6 +52,7 @@ interface FamilyDataState {
   deletePerson: (personId: string) => Promise<void>;
   importGedcomFile: (file: File) => Promise<void>;
   retrySaving: () => Promise<void>;
+  // "keepMine" leaves out the edits listed as dropped.
   resolveConflict: (choice: "keepMine" | "discardMine") => Promise<void>;
   clearError: () => void;
 }
@@ -48,6 +60,13 @@ interface FamilyDataState {
 interface Edit {
   label: string;
   apply: (tree: Tree) => Tree;
+  replacesTree?: boolean;
+}
+
+function applyEdit({ apply }: Edit, tree: Tree): Tree {
+  const edited = apply(tree);
+  checkTree(edited);
+  return edited;
 }
 
 const signedOut = {
@@ -59,6 +78,7 @@ const signedOut = {
   loadError: null,
   saveState: "saved" as const,
   saveError: null,
+  conflict: null,
   unsavedEdits: [],
   error: null,
   needsLogin: false,
@@ -101,6 +121,35 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
   function setUnsaved(edits: Edit[]) {
     unsaved = edits;
     set({ unsavedEdits: edits.map((edit) => edit.label) });
+    if (newerTree) showConflict(newerTree.tree);
+  }
+
+  function showConflict(tree: Tree) {
+    const { fitting, dropped } = rebase(tree);
+    set({
+      saveState: "conflict",
+      conflict: {
+        fitting: fitting.map((edit) => edit.label),
+        dropped,
+        replacesTree: fitting.some((edit) => edit.replacesTree),
+      },
+    });
+  }
+
+  // Repeats the unsaved edits on a newer tree, leaving out those that no
+  // longer fit.
+  function rebase(tree: Tree) {
+    const fitting: Edit[] = [];
+    const dropped: Conflict["dropped"] = [];
+    for (const edit of unsaved) {
+      try {
+        tree = applyEdit(edit, tree);
+        fitting.push(edit);
+      } catch (err) {
+        dropped.push({ label: edit.label, reason: toError(err).message });
+      }
+    }
+    return { tree, fitting, dropped };
   }
 
   function reset() {
@@ -114,17 +163,26 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     try {
       const { tree, revision } = await repository.load();
       reset();
-      set({ ...tree, revision, hasLoaded: true, isLoading: false, needsLogin: false, saveState: "saved" });
+      set({
+        ...tree,
+        revision,
+        hasLoaded: true,
+        isLoading: false,
+        needsLogin: false,
+        saveState: "saved",
+        saveError: null,
+        conflict: null,
+      });
     } catch (err) {
       if (err instanceof NotSignedInError) set({ isLoading: false, needsLogin: true });
       else set({ isLoading: false, needsLogin: false, loadError: toError(err) });
     }
   }
 
-  function edit(label: string, apply: Edit["apply"]): Promise<void> {
+  function edit(added: Edit): Promise<void> {
     const { people, families } = get();
-    set(apply({ people, families }));
-    setUnsaved([...unsaved, { label, apply }]);
+    set(applyEdit(added, { people, families }));
+    setUnsaved([...unsaved, added]);
     return save();
   }
 
@@ -154,7 +212,7 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
         const lost = earlier.find((attempt) => isSameTree(attempt.tree, current.tree));
         if (!lost) {
           newerTree = current;
-          set({ saveState: "conflict" });
+          showConflict(current.tree);
           return;
         }
         // Not someone else's change but our own save, whose answer was lost.
@@ -183,7 +241,7 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       await signIn(name, password);
       set({ needsLogin: false });
       // After an expired session, edits may still be waiting.
-      await (unsaved.length > 0 ? save() : get().loadTree());
+      await (get().hasLoaded && unsaved.length > 0 ? save() : get().loadTree());
     },
 
     logout: async () => {
@@ -216,12 +274,13 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       const before = get().people.find((p) => p.id === personEdit.id);
       const { firstName, lastName } = { ...before, ...personEdit.fields };
       const label = `${firstName} ${lastName} ${before ? "geändert" : "angelegt"}`;
-      return edit(label, (tree) => savePerson(tree, personEdit));
+      return edit({ label, apply: (tree) => savePerson(tree, personEdit) });
     },
 
     deletePerson: (personId) => {
       const person = get().people.find((p) => p.id === personId);
-      return edit(`${person?.firstName} ${person?.lastName} gelöscht`, (tree) => deletePerson(tree, personId));
+      const label = `${person?.firstName} ${person?.lastName} gelöscht`;
+      return edit({ label, apply: (tree) => deletePerson(tree, personId) });
     },
 
     // ponytail: a GEDCOM import replaces the whole tree rather than merging
@@ -231,11 +290,12 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       set({ isLoading: true, error: null });
       try {
         const imported = parseGedcom(await readFileAsText(file));
-        if (hasAncestryLoop(imported.families)) {
-          throw new Error("Die Datei enthält widersprüchliche Beziehungen: Jemand ist sein eigener Vorfahre.");
-        }
         set({ isLoading: false });
-        await edit("Ganzen Stammbaum durch einen Import ersetzt", () => imported);
+        await edit({
+          label: "Ganzen Stammbaum durch einen Import ersetzt",
+          apply: () => imported,
+          replacesTree: true,
+        });
       } catch (err) {
         set({ isLoading: false, error: toError(err) });
       }
@@ -245,20 +305,12 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
 
     resolveConflict: async (choice) => {
       if (!newerTree) return;
-      const { tree, revision } = newerTree;
-      if (choice === "discardMine") {
-        reset();
-        set({ ...tree, revision, saveState: "saved", saveError: null });
-        return;
-      }
-      try {
-        const merged = unsaved.reduce((current, { apply }) => apply(current), tree);
-        newerTree = undefined;
-        set({ ...merged, revision });
-        await save();
-      } catch (err) {
-        set({ saveError: toError(err) });
-      }
+      const { revision } = newerTree;
+      const { tree, fitting } = choice === "keepMine" ? rebase(newerTree.tree) : { tree: newerTree.tree, fitting: [] };
+      newerTree = undefined;
+      setUnsaved(fitting);
+      set({ ...tree, revision, conflict: null });
+      await save();
     },
 
     clearError: () => set({ error: null }),

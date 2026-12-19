@@ -28,7 +28,7 @@ describe("useFamilyData edits", () => {
 
   it("changes nothing when the edit isn't possible", () => {
     const { families } = store();
-    expect(() => store().savePerson({ id: "me", parentIds: ["child1"] })).toThrow("Nachkomme");
+    expect(() => store().savePerson({ id: "me", parents: { fatherId: "child1" } })).toThrow("Nachkomme");
     expect(store().families).toBe(families);
     expect(store().unsavedEdits).toEqual([]);
   });
@@ -176,6 +176,32 @@ describe("useFamilyData network integration", () => {
       expect(useFamilyData.getState().people).toEqual([]);
     });
 
+    it("first finishes a save under way and takes no unsaved edit into the next sign-in", async () => {
+      const { stored, fetchMock } = await loadFresh();
+      const answer = fetchMock.getMockImplementation()!;
+      const answered: string[] = [];
+      fetchMock.mockImplementation(async (path, init) => {
+        if (init?.method === "PUT") await new Promise((resolve) => setTimeout(resolve, 30));
+        const response = await answer(path, init);
+        answered.push(init!.method!);
+        return response;
+      });
+      void store().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } });
+      await store().logout();
+      expect(answered).toEqual(["PUT", "DELETE"]);
+      expect((await stored.load()).revision).toBe(1);
+
+      await loadFresh();
+      stubTreeServer().fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      await store().savePerson({ id: "me", fields: { birthPlace: "Kiel" } });
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ok: true })));
+      await store().logout();
+      const next = stubTreeServer();
+      await store().login("Andere Person", "geheim123");
+      expect(store().unsavedEdits).toEqual([]);
+      expect((await next.stored.load()).revision).toBe(0);
+    });
+
     it("says so when the server couldn't end the session", async () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
       await useFamilyData.getState().logout();
@@ -227,6 +253,36 @@ describe("useFamilyData network integration", () => {
       await store().retrySaving();
       expect(store()).toMatchObject({ saveState: "saved", revision: 2 });
       expect((await stored.load()).tree.people).toEqual(store().people);
+    });
+
+    it("can discard an edit the server keeps refusing", async () => {
+      const { fetchMock } = await loadFresh();
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 413 }));
+      await editPlace("me", "Hamburg");
+      expect(store().saveState).toBe("failed");
+      await store().loadTree();
+      expect(store()).toMatchObject({ saveState: "saved", saveError: null, unsavedEdits: [] });
+      expect(find("me")?.birthPlace).not.toBe("Hamburg");
+    });
+
+    it("loads the tree after signing in when discarding found the session expired", async () => {
+      const { fetchMock } = await loadFresh();
+      fetchMock.mockImplementationOnce(unreachable);
+      await editPlace("me", "Hamburg");
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+      await store().loadTree();
+      await store().login("Leandro", "geheim123");
+      expect(store()).toMatchObject({ hasLoaded: true, saveState: "saved", unsavedEdits: [] });
+    });
+
+    it("gives up on a server that never answers", async () => {
+      const { fetchMock } = await loadFresh();
+      vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(AbortSignal.abort());
+      fetchMock.mockImplementationOnce((_path, init) =>
+        init?.signal?.aborted ? unreachable() : new Promise(() => {})
+      );
+      await editPlace("me", "Hamburg");
+      expect(store().saveState).toBe("failed");
     });
 
     it("still has the edit after the session expired and the user signed in again", async () => {
@@ -285,13 +341,22 @@ describe("useFamilyData network integration", () => {
         expect(store().unsavedEdits).toHaveLength(2);
       });
 
-      it("explains when the own edit no longer fits", async () => {
+      it("explains beforehand which own edit no longer fits", async () => {
         await createConflict((people) => people.filter((p) => p.id !== "me" && p.id !== "partner"));
+        expect(store().conflict).toEqual({
+          fitting: [],
+          dropped: [{ label: "Max Berger geändert", reason: "Die bearbeitete Person gibt es nicht mehr." }],
+          replacesTree: false,
+        });
         await store().resolveConflict("keepMine");
-        expect(store().saveState).toBe("conflict");
-        expect(store().saveError?.message).toContain("gibt es nicht mehr");
-        await store().resolveConflict("discardMine");
-        expect(store()).toMatchObject({ saveState: "saved", saveError: null });
+        expect(store()).toMatchObject({ saveState: "saved", conflict: null, unsavedEdits: [], revision: 1 });
+      });
+
+      it("warns when an own import would replace everything", async () => {
+        const server = await loadFresh();
+        await server.stored.save((await server.stored.load()).tree, 0);
+        await store().importGedcomFile(new File(["0 @I1@ INDI\n1 NAME Erika /Muster/"], "test.ged"));
+        expect(store().conflict?.replacesTree).toBe(true);
       });
     });
   });

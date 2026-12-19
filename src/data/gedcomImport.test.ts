@@ -35,25 +35,43 @@ const SAMPLE_GEDCOM = `
 
 describe("parseGedcom", () => {
   const result = parseGedcom(SAMPLE_GEDCOM);
-  const peopleById = new Map(result.people.map((p) => [p.id, p]));
+  const byName = new Map(result.people.map((p) => [p.firstName, p]));
+  const idsOf = (...names: string[]) => names.map((name) => byName.get(name)!.id);
 
-  it("parses every INDI record into a Person with a prefixed id", () => {
-    expect([...peopleById.keys()].sort()).toEqual(["gedcom-I1", "gedcom-I2", "gedcom-I3"]);
+  it("parses every INDI record into a Person", () => {
+    expect([...byName.keys()]).toEqual(["Johann", "Maria", "Klaus"]);
+  });
+
+  it("gives every import new ids", () => {
+    const again = parseGedcom(SAMPLE_GEDCOM);
+    const ids = [...result.people, ...again.people, ...result.families, ...again.families].map(({ id }) => id);
+    expect(new Set(ids).size).toBe(8);
+  });
+
+  it("rejects a file that uses one number for two people", () => {
+    expect(() => parseGedcom("0 @I1@ INDI\n0 @I1@ INDI")).toThrow("I1 mehrfach");
+  });
+
+  it("drops unknown and repeated family members", () => {
+    const { families, people } = parseGedcom(
+      "0 @I1@ INDI\n0 @I2@ INDI\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I9@\n1 CHIL @I2@\n1 CHIL @I2@\n1 CHIL @I1@"
+    );
+    expect(families).toMatchObject([{ partnerIds: [people[0].id], childrenIds: [people[1].id] }]);
   });
 
   it("splits the GEDCOM 'Given /Surname/' name format", () => {
-    const johann = peopleById.get("gedcom-I1")!;
+    const johann = byName.get("Johann")!;
     expect(johann.firstName).toBe("Johann");
     expect(johann.lastName).toBe("Schmidt");
   });
 
   it("maps SEX to gender", () => {
-    expect(peopleById.get("gedcom-I1")?.gender).toBe("male");
-    expect(peopleById.get("gedcom-I2")?.gender).toBe("female");
+    expect(byName.get("Johann")?.gender).toBe("male");
+    expect(byName.get("Maria")?.gender).toBe("female");
   });
 
   it("parses a full DD MON YYYY birth and death date plus place", () => {
-    const johann = peopleById.get("gedcom-I1")!;
+    const johann = byName.get("Johann")!;
     expect(johann.birthDate).toBe("1930-01-12");
     expect(johann.birthPlace).toBe("Berlin");
     expect(johann.deathDate).toBe("2001-03-03");
@@ -61,19 +79,18 @@ describe("parseGedcom", () => {
   });
 
   it("parses a year-only date", () => {
-    expect(peopleById.get("gedcom-I2")?.birthDate).toBe("1932");
+    expect(byName.get("Maria")?.birthDate).toBe("1932");
   });
 
   it("joins NOTE and its CONT continuation lines into the biography", () => {
-    expect(peopleById.get("gedcom-I1")?.biography).toBe("Ein Testeintrag.\nZweite Zeile.");
+    expect(byName.get("Johann")?.biography).toBe("Ein Testeintrag.\nZweite Zeile.");
   });
 
   it("parses the FAM record's HUSB/WIFE into partnerIds and CHIL into childrenIds", () => {
     expect(result.families).toHaveLength(1);
     const family = result.families[0];
-    expect(family.id).toBe("gedcom-F1");
-    expect(family.partnerIds.sort()).toEqual(["gedcom-I1", "gedcom-I2"]);
-    expect(family.childrenIds).toEqual(["gedcom-I3"]);
+    expect(family.partnerIds).toEqual(idsOf("Johann", "Maria"));
+    expect(family.childrenIds).toEqual(idsOf("Klaus"));
   });
 
   it("throws a clear error when the file has no INDI records", () => {
