@@ -1,25 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { DocumentRef, Family, Gender, Person, Photo, Source } from "../../data/types";
-import { orderParentsFatherFirst } from "../../data/familyGraph";
+import type { Person } from "../../data/types";
 import { PersonPicker } from "../PersonPicker/PersonPicker";
-
-export interface PersonFormValues {
-  firstName: string;
-  lastName: string;
-  birthName: string;
-  gender: Gender | "";
-  birthDate: string;
-  birthPlace: string;
-  deathDate: string;
-  deathPlace: string;
-  biography: string;
-  fatherId: string;
-  motherId: string;
-  partnerId: string;
-  photos: Photo[];
-  sources: Source[];
-  documents: DocumentRef[];
-}
+import type { PersonFormValues } from "./personFormValues";
 
 // ponytail: local-only ids for still-unsaved list rows — mirrors the
 // scheme useFamilyData's generateId uses for real records.
@@ -44,57 +26,9 @@ interface PersonFormProps {
   people: Person[];
   initialValues: PersonFormValues;
   excludePersonId?: string;
-  onSubmit: (values: PersonFormValues) => void | Promise<void>;
+  // Throws with a message for the user when the values aren't possible.
+  onSubmit: (values: PersonFormValues) => void;
   onCancel: () => void;
-}
-
-export function emptyPersonFormValues(): PersonFormValues {
-  return {
-    firstName: "",
-    lastName: "",
-    birthName: "",
-    gender: "",
-    birthDate: "",
-    birthPlace: "",
-    deathDate: "",
-    deathPlace: "",
-    biography: "",
-    fatherId: "",
-    motherId: "",
-    partnerId: "",
-    photos: [],
-    sources: [],
-    documents: [],
-  };
-}
-
-export function personToFormValues(person: Person, people: Person[], families: Family[]): PersonFormValues {
-  const peopleById = new Map(people.map((p) => [p.id, p]));
-  const parentFamily = families.find((f) => f.childrenIds.includes(person.id));
-  const [fatherId, motherId] = parentFamily
-    ? orderParentsFatherFirst(parentFamily.partnerIds, peopleById)
-    : [undefined, undefined];
-
-  const partnerFamily = families.find((f) => f.partnerIds.includes(person.id));
-  const partnerId = partnerFamily?.partnerIds.find((id) => id !== person.id);
-
-  return {
-    firstName: person.firstName,
-    lastName: person.lastName,
-    birthName: person.birthName ?? "",
-    gender: person.gender ?? "",
-    birthDate: person.birthDate ?? "",
-    birthPlace: person.birthPlace ?? "",
-    deathDate: person.deathDate ?? "",
-    deathPlace: person.deathPlace ?? "",
-    biography: person.biography ?? "",
-    fatherId: fatherId ?? "",
-    motherId: motherId ?? "",
-    partnerId: partnerId ?? "",
-    photos: person.photos ?? [],
-    sources: person.sources ?? [],
-    documents: person.documents ?? [],
-  };
 }
 
 interface ListEditorProps<T extends { id: string }> {
@@ -158,22 +92,25 @@ function ListEditor<T extends { id: string }>({
 
 export function PersonForm({ mode, people, initialValues, excludePersonId, onSubmit, onCancel }: PersonFormProps) {
   const [values, setValues] = useState<PersonFormValues>(initialValues);
-  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const selectablePeople = people.filter((p) => p.id !== excludePersonId);
 
   function update<K extends keyof PersonFormValues>(key: K, value: PersonFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (isSaving) return;
-    setIsSaving(true);
     try {
-      await onSubmit(values);
-    } finally {
-      setIsSaving(false);
+      onSubmit(values);
+    } catch (err) {
+      setError((err as Error).message);
     }
+  }
+
+  function setPartner(index: number, partnerId: string) {
+    const others = values.partnerIds.filter((id, i) => i !== index && id !== partnerId);
+    update("partnerIds", partnerId ? [...others.slice(0, index), partnerId, ...others.slice(index)] : others);
   }
 
   return (
@@ -422,16 +359,25 @@ export function PersonForm({ mode, people, initialValues, excludePersonId, onSub
             onChange={(id) => update("motherId", id)}
             clearLabel="— keine —"
           />
-          <div className="col-span-2">
-            <PersonPicker
-              label="Partner"
-              people={selectablePeople}
-              value={values.partnerId}
-              onChange={(id) => update("partnerId", id)}
-              clearLabel="— keiner —"
-            />
-          </div>
+          {/* One more picker than partners, for adding the next. */}
+          {[...values.partnerIds, ""].map((partnerId, index) => (
+            <div key={`${index}-${partnerId}`} className="col-span-2">
+              <PersonPicker
+                label={index === 0 ? "Partner" : `Partner ${index + 1}`}
+                people={selectablePeople}
+                value={partnerId}
+                onChange={(id) => setPartner(index, id)}
+                clearLabel="— keiner —"
+              />
+            </div>
+          ))}
         </div>
+
+        {error && (
+          <p role="alert" className="mt-4 text-sm text-red-700">
+            {error}
+          </p>
+        )}
 
         <div className="mt-6 flex justify-end gap-2">
           <button
@@ -443,10 +389,9 @@ export function PersonForm({ mode, people, initialValues, excludePersonId, onSub
           </button>
           <button
             type="submit"
-            disabled={isSaving}
-            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+            className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
           >
-            {isSaving ? "Speichert …" : "Speichern"}
+            Speichern
           </button>
         </div>
       </form>

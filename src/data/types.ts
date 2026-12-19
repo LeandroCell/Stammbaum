@@ -41,6 +41,8 @@ export interface Family {
   id: string;
   partnerIds: string[];
   childrenIds: string[];
+  // Set only when two parents are no longer, or never were, a couple.
+  isPartnership?: false;
 }
 
 export interface Tree {

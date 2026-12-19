@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
-import { PersonForm, emptyPersonFormValues, personToFormValues } from "./PersonForm";
+import { PersonForm } from "./PersonForm";
+import { emptyPersonFormValues, personToFormValues, toPersonEdit } from "./personFormValues";
 import { people, families } from "../../data/sampleData";
 
 describe("PersonForm", () => {
@@ -25,7 +26,7 @@ describe("PersonForm", () => {
       <PersonForm
         mode="edit"
         people={people}
-        initialValues={personToFormValues(me, people, families)}
+        initialValues={personToFormValues(me, { people, families })}
         excludePersonId="me"
         onSubmit={() => {}}
         onCancel={() => {}}
@@ -41,7 +42,7 @@ describe("PersonForm", () => {
       <PersonForm
         mode="edit"
         people={people}
-        initialValues={personToFormValues(me, people, families)}
+        initialValues={personToFormValues(me, { people, families })}
         excludePersonId="me"
         onSubmit={() => {}}
         onCancel={() => {}}
@@ -211,7 +212,7 @@ describe("PersonForm", () => {
       <PersonForm
         mode="edit"
         people={people}
-        initialValues={personToFormValues(me, people, families)}
+        initialValues={personToFormValues(me, { people, families })}
         excludePersonId="me"
         onSubmit={() => {}}
         onCancel={() => {}}
@@ -238,25 +239,85 @@ describe("PersonForm", () => {
   });
 });
 
+describe("partners", () => {
+  it("can be several, and each can be removed", async () => {
+    const onSubmit = vi.fn();
+    const me = people.find((p) => p.id === "me")!;
+    const initialValues = personToFormValues(me, { people, families });
+    render(
+      <PersonForm mode="edit" people={people} initialValues={initialValues} onSubmit={onSubmit} onCancel={() => {}} />
+    );
+    await userEvent.type(screen.getByLabelText("Partner 2"), "Julia");
+    await userEvent.click(screen.getByText(/Julia Berger/));
+    expect(screen.getByLabelText("Partner 3")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Speichern"));
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ partnerIds: ["partner", "sibling1"] }));
+
+    await userEvent.click(screen.getByLabelText("Partner"));
+    await userEvent.click(screen.getByText("— keiner —", { selector: "button" }));
+    await userEvent.click(screen.getByText("Speichern"));
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ partnerIds: ["sibling1"] }));
+  });
+});
+
+it("stays open and explains why the values aren't possible", async () => {
+  const onSubmit = vi.fn(() => {
+    throw new Error("Ein Nachkomme kann nicht zugleich Elternteil sein.");
+  });
+  const initialValues = { ...emptyPersonFormValues(), firstName: "Nina", lastName: "Berger" };
+  render(
+    <PersonForm mode="create" people={people} initialValues={initialValues} onSubmit={onSubmit} onCancel={() => {}} />
+  );
+  await userEvent.click(screen.getByText("Speichern"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Ein Nachkomme");
+  expect(screen.getByLabelText(/Vorname/)).toHaveValue("Nina");
+});
+
+describe("toPersonEdit", () => {
+  const me = people.find((p) => p.id === "me")!;
+  const before = personToFormValues(me, { people, families });
+
+  it("contains nothing when nothing was changed", () => {
+    expect(toPersonEdit("me", before, structuredClone(before))).toEqual({
+      id: "me",
+      fields: {},
+      parentIds: undefined,
+      addedPartnerIds: [],
+      removedPartnerIds: [],
+    });
+  });
+
+  it("contains only what was changed", () => {
+    const after = { ...before, birthPlace: " ", deathPlace: " Kiel ", motherId: "", partnerIds: ["sibling1"] };
+    expect(toPersonEdit("me", before, after)).toEqual({
+      id: "me",
+      fields: { birthPlace: undefined, deathPlace: "Kiel" },
+      parentIds: ["father"],
+      addedPartnerIds: ["sibling1"],
+      removedPartnerIds: ["partner"],
+    });
+  });
+});
+
 describe("personToFormValues", () => {
   it("resolves father/mother from the family the person is a child in", () => {
     const me = people.find((p) => p.id === "me")!;
-    const values = personToFormValues(me, people, families);
+    const values = personToFormValues(me, { people, families });
     expect(values.fatherId).toBe("father");
     expect(values.motherId).toBe("mother");
   });
 
   it("resolves the partner from the family the person is a partner in", () => {
     const me = people.find((p) => p.id === "me")!;
-    const values = personToFormValues(me, people, families);
-    expect(values.partnerId).toBe("partner");
+    const values = personToFormValues(me, { people, families });
+    expect(values.partnerIds).toEqual(["partner"]);
   });
 
   it("leaves father/mother/partner empty for a person with none on record", () => {
     const pgf = people.find((p) => p.id === "pgf")!;
-    const values = personToFormValues(pgf, people, families);
+    const values = personToFormValues(pgf, { people, families });
     expect(values.fatherId).toBe("");
     expect(values.motherId).toBe("");
-    expect(values.partnerId).toBe("pgm");
+    expect(values.partnerIds).toEqual(["pgm"]);
   });
 });

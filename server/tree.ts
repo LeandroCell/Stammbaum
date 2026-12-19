@@ -1,6 +1,6 @@
-import type { StoredTree, Tree } from "../src/data/types.js";
+import type { StoredTree } from "../src/data/types.js";
 import type { Db } from "./db.js";
-import { HttpError } from "./http.js";
+import { parseSave } from "./treeSchema.js";
 
 type SaveResult = { status: "saved"; revision: number } | { status: "conflict"; current: StoredTree };
 
@@ -20,12 +20,4 @@ export async function saveTree(db: Db, body: unknown): Promise<SaveResult> {
   );
   if (saved.length > 0) return { status: "saved", revision: saved[0].revision };
   return { status: "conflict", current: await loadTree(db) };
-}
-
-function parseSave(body: unknown): { baseRevision: number; tree: Tree } {
-  const { baseRevision, tree } = (body ?? {}) as { baseRevision?: unknown; tree?: Partial<Tree> };
-  if (!Number.isInteger(baseRevision) || !Array.isArray(tree?.people) || !Array.isArray(tree.families)) {
-    throw new HttpError(400, "INVALID_REQUEST", "Die Anfrage enthält keinen gültigen Stammbaum.");
-  }
-  return { baseRevision: baseRevision as number, tree: { people: tree.people, families: tree.families } };
 }

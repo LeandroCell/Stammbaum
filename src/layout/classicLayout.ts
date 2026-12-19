@@ -1,4 +1,5 @@
 import type { LayoutEdge, LayoutFn, LayoutOptions, PositionedNode } from "./layout.types";
+import { partnersOf } from "../domain/editTree";
 import { buildFamilyMaps, orderParentsFatherFirst, type FamilyMaps } from "../data/familyGraph";
 
 const GENERATION_HEIGHT = 160;
@@ -112,10 +113,9 @@ export const classicLayout: LayoutFn = (people, families, centerPersonId, option
   // an ancestor nor a descendant, so this doesn't conflict with the
   // ancestors-only rule above.
   const centerRawX = nodes.get(centerPersonId)?.x ?? 0;
-  const centerFamilies = maps.familiesByPartnerId.get(centerPersonId) ?? [];
-  const partnerIds = centerFamilies
-    .flatMap((f) => f.partnerIds)
-    .filter((id) => id !== centerPersonId && maps.peopleById.has(id) && !nodes.has(id));
+  const partnerIds = partnersOf({ people, families }, centerPersonId).filter(
+    (id) => maps.peopleById.has(id) && !nodes.has(id)
+  );
   partnerIds.forEach((partnerId, index) => {
     nodes.set(partnerId, { personId: partnerId, x: centerRawX + (index + 1) * NODE_SPACING, y: 0, generation: 0 });
     edges.push({ id: `${centerPersonId}-${partnerId}`, fromPersonId: centerPersonId, toPersonId: partnerId, kind: "partner" });

@@ -1,9 +1,14 @@
 import { create } from "zustand";
-import { repository } from "./repository";
+import { deletePerson, hasAncestryLoop, type PersonEdit, savePerson } from "../domain/editTree";
 import { signIn, signOut } from "./account";
 import { NotSignedInError } from "./api";
 import { parseGedcom } from "./gedcomImport";
-import type { Person, Family } from "./types";
+import { repository } from "./repository";
+import type { Family, Person, StoredTree, Tree } from "./types";
+
+// "conflict": someone else saved first; nothing is saved until the user
+// decides through resolveConflict.
+export type SaveState = "saved" | "saving" | "failed" | "conflict";
 
 interface FamilyDataState {
   people: Person[];
@@ -13,34 +18,47 @@ interface FamilyDataState {
   // an empty tree, and the late answer would then discard the edit.
   hasLoaded: boolean;
   isLoading: boolean;
-  error: Error | null;
-  // Set when the tree could not be loaded at all; `error` is for everything later.
+  // Set when the tree could not be loaded at all.
   loadError: Error | null;
+  saveState: SaveState;
+  // Why saving failed, or why the edits don't fit onto the newer tree.
+  saveError: Error | null;
+  // What the edits not saved yet did, oldest first.
+  unsavedEdits: string[];
+  // Anything else that went wrong, such as an import.
+  error: Error | null;
   needsLogin: boolean;
   loadTree: () => Promise<void>;
   login: (name: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  addPerson: (data: Omit<Person, "id">) => Promise<string>;
-  updatePerson: (personId: string, updates: Partial<Omit<Person, "id">>) => Promise<void>;
+  // Both show at once and then save. They throw a TreeError, changing
+  // nothing, when the edit isn't possible.
+  savePerson: (edit: PersonEdit) => Promise<void>;
   deletePerson: (personId: string) => Promise<void>;
-  setParents: (childId: string, fatherId: string | null, motherId: string | null) => Promise<void>;
-  addPartner: (personId: string, partnerId: string) => Promise<void>;
-  removePartner: (personId: string, partnerId: string) => Promise<void>;
   importGedcomFile: (file: File) => Promise<void>;
-  clearImportError: () => void;
+  retrySaving: () => Promise<void>;
+  resolveConflict: (choice: "keepMine" | "discardMine") => Promise<void>;
+  clearError: () => void;
 }
 
-// ponytail: session-only ids via Math.random — fine given the server just
-// stores whatever id the client assigns (TEXT primary key, no server-side
-// sequence), swap for a real id generator (uuid) if collision risk ever
-// matters at a larger scale.
-function generateId(prefix: string): string {
-  return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
+interface Edit {
+  label: string;
+  apply: (tree: Tree) => Tree;
 }
 
-function withoutEmptyFamilies(families: Family[]): Family[] {
-  return families.filter((f) => f.partnerIds.length > 0 || f.childrenIds.length > 0);
-}
+const signedOut = {
+  people: [],
+  families: [],
+  revision: 0,
+  hasLoaded: false,
+  isLoading: false,
+  loadError: null,
+  saveState: "saved" as const,
+  saveError: null,
+  unsavedEdits: [],
+  error: null,
+  needsLogin: false,
+};
 
 // ponytail: FileReader instead of the newer Blob.text() — both work in
 // every real browser, but this project's test environment (jsdom) doesn't
@@ -55,50 +73,102 @@ function readFileAsText(file: File): Promise<string> {
   });
 }
 
+const toError = (err: unknown) => (err instanceof Error ? err : new Error("Unbekannter Fehler."));
+
+// The database returns object keys in its own order.
+function isSameTree(a: Tree, b: Tree): boolean {
+  const sortKeys = (_key: string, value: unknown) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([x], [y]) => (x < y ? -1 : 1)))
+      : value;
+  return JSON.stringify(a, sortKeys) === JSON.stringify(b, sortKeys);
+}
+
 export const useFamilyData = create<FamilyDataState>((set, get) => {
-  // Saves run one after another: each needs the revision the previous one
-  // returned, and a form submit triggers several in a row.
-  let lastSave: Promise<void> = Promise.resolve();
-  function persist(): Promise<void> {
-    lastSave = lastSave.then(save);
-    return lastSave;
+  // Edits the server hasn't confirmed. Kept as functions, so they can be
+  // repeated on a newer tree (docs/decisions/0001).
+  let unsaved: Edit[] = [];
+  // Saves whose answer never arrived: one of them may have succeeded.
+  let unanswered: { tree: Tree; edits: Edit[] }[] = [];
+  let newerTree: StoredTree | undefined;
+  let currentLoad: Promise<void> | undefined;
+  let currentSave: Promise<void> | undefined;
+
+  function setUnsaved(edits: Edit[]) {
+    unsaved = edits;
+    set({ unsavedEdits: edits.map((edit) => edit.label) });
   }
 
-  let currentLoad: Promise<void> | undefined;
+  function reset() {
+    unanswered = [];
+    newerTree = undefined;
+    setUnsaved([]);
+  }
+
   async function load() {
     set({ hasLoaded: false, isLoading: true, error: null, loadError: null });
     try {
       const { tree, revision } = await repository.load();
-      set({ ...tree, revision, hasLoaded: true, isLoading: false, needsLogin: false });
+      reset();
+      set({ ...tree, revision, hasLoaded: true, isLoading: false, needsLogin: false, saveState: "saved" });
     } catch (err) {
       if (err instanceof NotSignedInError) set({ isLoading: false, needsLogin: true });
-      else set({ isLoading: false, loadError: err instanceof Error ? err : new Error("Laden fehlgeschlagen.") });
+      else set({ isLoading: false, loadError: toError(err) });
     }
   }
 
-  async function save() {
-    const { people, families, revision } = get();
+  function edit(label: string, apply: Edit["apply"]): Promise<void> {
+    const { people, families } = get();
+    set(apply({ people, families }));
+    setUnsaved([...unsaved, { label, apply }]);
+    return save();
+  }
+
+  // One save at a time: each needs the revision the previous one returned.
+  function save(): Promise<void> {
+    currentSave ??= saveAll().finally(() => (currentSave = undefined));
+    return currentSave;
+  }
+
+  async function saveAll() {
+    if (newerTree) return;
+    set({ saveState: "saving", saveError: null });
     try {
-      const result = await repository.save({ people, families }, revision);
-      if (result.status === "conflict") {
-        throw new Error("Nicht gespeichert: Der Stammbaum wurde inzwischen geändert. Bitte die Seite neu laden.");
+      while (unsaved.length > 0) {
+        const { people, families, revision } = get();
+        const sent = { tree: { people, families }, edits: unsaved };
+        const earlier = unanswered;
+        unanswered = [...earlier, sent];
+        const result = await repository.save(sent.tree, revision);
+        unanswered = [];
+
+        if (result.status === "saved") {
+          confirm(sent.edits, result.revision);
+          continue;
+        }
+        const { current } = result;
+        const lost = earlier.find((attempt) => isSameTree(attempt.tree, current.tree));
+        if (!lost) {
+          newerTree = current;
+          set({ saveState: "conflict" });
+          return;
+        }
+        // Not someone else's change but our own save, whose answer was lost.
+        confirm(lost.edits, current.revision);
       }
-      set({ revision: result.revision, error: null });
+      set({ saveState: "saved" });
     } catch (err) {
-      if (err instanceof NotSignedInError) set({ needsLogin: true });
-      else set({ error: err instanceof Error ? err : new Error("Speichern fehlgeschlagen.") });
+      set({ saveState: "failed", saveError: toError(err), needsLogin: err instanceof NotSignedInError });
     }
+  }
+
+  function confirm(edits: Edit[], revision: number) {
+    set({ revision });
+    setUnsaved(unsaved.filter((edit) => !edits.includes(edit)));
   }
 
   return {
-    people: [],
-    families: [],
-    revision: 0,
-    hasLoaded: false,
-    isLoading: false,
-    error: null,
-    loadError: null,
-    needsLogin: false,
+    ...signedOut,
 
     loadTree: () => {
       currentLoad ??= load().finally(() => (currentLoad = undefined));
@@ -107,111 +177,36 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
 
     login: async (name, password) => {
       await signIn(name, password);
-      await get().loadTree();
+      set({ needsLogin: false });
+      // After an expired session, edits may still be waiting.
+      await (unsaved.length > 0 ? save() : get().loadTree());
     },
 
     logout: async () => {
+      await currentSave;
       try {
         await signOut();
       } catch (err) {
         // Without the server the session stays open, so don't pretend otherwise.
         if (!(err instanceof NotSignedInError)) {
-          set({ error: new Error(`Abmelden fehlgeschlagen. ${(err as Error).message}`) });
+          set({ error: new Error(`Abmelden fehlgeschlagen. ${toError(err).message}`) });
           return;
         }
       }
-      set({ people: [], families: [], revision: 0, hasLoaded: false, error: null, needsLogin: true });
+      reset();
+      set({ ...signedOut, needsLogin: true });
     },
 
-    addPerson: async (data) => {
-      const id = generateId("person");
-      set((state) => ({ people: [...state.people, { id, ...data }] }));
-      await persist();
-      return id;
+    savePerson: (personEdit) => {
+      const before = get().people.find((p) => p.id === personEdit.id);
+      const { firstName, lastName } = { ...before, ...personEdit.fields };
+      const label = `${firstName} ${lastName} ${before ? "geändert" : "angelegt"}`;
+      return edit(label, (tree) => savePerson(tree, personEdit));
     },
 
-    updatePerson: async (personId, updates) => {
-      set((state) => ({
-        people: state.people.map((p) => (p.id === personId ? { ...p, ...updates } : p)),
-      }));
-      await persist();
-    },
-
-    // ponytail: no cycle check (e.g. setting a descendant as someone's
-    // parent) — the layout algorithms' MAX_GENERATIONS caps keep a bad edit
-    // from hanging the app, but the data itself would stay inconsistent
-    // until corrected. Add a reachability check here if real data entry
-    // makes that a real risk.
-    deletePerson: async (personId) => {
-      set((state) => ({
-        people: state.people.filter((p) => p.id !== personId),
-        families: withoutEmptyFamilies(
-          state.families.map((f) => ({
-            ...f,
-            partnerIds: f.partnerIds.filter((id) => id !== personId),
-            childrenIds: f.childrenIds.filter((id) => id !== personId),
-          }))
-        ),
-      }));
-      await persist();
-    },
-
-    setParents: async (childId, fatherId, motherId) => {
-      set((state) => {
-        const withoutChild = withoutEmptyFamilies(
-          state.families.map((f) => ({ ...f, childrenIds: f.childrenIds.filter((id) => id !== childId) }))
-        );
-
-        const parentIds = [fatherId, motherId].filter((id): id is string => Boolean(id));
-        if (parentIds.length === 0) {
-          return { families: withoutChild };
-        }
-
-        const existingIndex = withoutChild.findIndex(
-          (f) => f.partnerIds.length === parentIds.length && parentIds.every((id) => f.partnerIds.includes(id))
-        );
-
-        if (existingIndex >= 0) {
-          const updated = [...withoutChild];
-          updated[existingIndex] = {
-            ...updated[existingIndex],
-            childrenIds: [...updated[existingIndex].childrenIds, childId],
-          };
-          return { families: updated };
-        }
-
-        return {
-          families: [...withoutChild, { id: generateId("fam"), partnerIds: parentIds, childrenIds: [childId] }],
-        };
-      });
-      await persist();
-    },
-
-    addPartner: async (personId, partnerId) => {
-      const alreadyPartners = get().families.some(
-        (f) => f.partnerIds.includes(personId) && f.partnerIds.includes(partnerId)
-      );
-      if (alreadyPartners) return;
-      set((state) => ({
-        families: [
-          ...state.families,
-          { id: generateId("fam"), partnerIds: [personId, partnerId], childrenIds: [] },
-        ],
-      }));
-      await persist();
-    },
-
-    removePartner: async (personId, partnerId) => {
-      set((state) => ({
-        families: withoutEmptyFamilies(
-          state.families.map((f) =>
-            f.partnerIds.includes(personId) && f.partnerIds.includes(partnerId)
-              ? { ...f, partnerIds: f.partnerIds.filter((id) => id !== personId && id !== partnerId) }
-              : f
-          )
-        ),
-      }));
-      await persist();
+    deletePerson: (personId) => {
+      const person = get().people.find((p) => p.id === personId);
+      return edit(`${person?.firstName} ${person?.lastName} gelöscht`, (tree) => deletePerson(tree, personId));
     },
 
     // ponytail: a GEDCOM import replaces the whole tree rather than merging
@@ -220,18 +215,37 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     importGedcomFile: async (file) => {
       set({ isLoading: true, error: null });
       try {
-        const text = await readFileAsText(file);
-        const { people, families } = parseGedcom(text);
-        set({ people, families, isLoading: false, error: null });
-        await persist();
+        const imported = parseGedcom(await readFileAsText(file));
+        if (hasAncestryLoop(imported.families)) {
+          throw new Error("Die Datei enthält widersprüchliche Beziehungen: Jemand ist sein eigener Vorfahre.");
+        }
+        set({ isLoading: false });
+        await edit("Ganzen Stammbaum durch einen Import ersetzt", () => imported);
       } catch (err) {
-        set({
-          isLoading: false,
-          error: err instanceof Error ? err : new Error("GEDCOM-Import fehlgeschlagen."),
-        });
+        set({ isLoading: false, error: toError(err) });
       }
     },
 
-    clearImportError: () => set({ error: null }),
+    retrySaving: save,
+
+    resolveConflict: async (choice) => {
+      if (!newerTree) return;
+      const { tree, revision } = newerTree;
+      if (choice === "discardMine") {
+        reset();
+        set({ ...tree, revision, saveState: "saved", saveError: null });
+        return;
+      }
+      try {
+        const merged = unsaved.reduce((current, { apply }) => apply(current), tree);
+        newerTree = undefined;
+        set({ ...merged, revision });
+        await save();
+      } catch (err) {
+        set({ saveError: toError(err) });
+      }
+    },
+
+    clearError: () => set({ error: null }),
   };
 });

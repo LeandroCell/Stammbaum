@@ -9,17 +9,20 @@ import { PersonInfoPanel } from "./components/PersonInfoPanel/PersonInfoPanel";
 import { ViewMenu } from "./components/ViewMenu/ViewMenu";
 import { LoginScreen } from "./components/LoginScreen/LoginScreen";
 import { PasswordDialog } from "./components/PasswordDialog/PasswordDialog";
+import { ConflictDialog } from "./components/ConflictDialog/ConflictDialog";
+import { SaveStatus } from "./components/SaveStatus/SaveStatus";
+import { PersonForm } from "./components/PersonForm/PersonForm";
 import {
-  PersonForm,
   emptyPersonFormValues,
   personToFormValues,
+  toPersonEdit,
   type PersonFormValues,
-} from "./components/PersonForm/PersonForm";
+} from "./components/PersonForm/personFormValues";
 import { classicLayout } from "./layout/classicLayout";
 import { radialLayout } from "./layout/radialLayout";
 import type { LayoutFn } from "./layout/layout.types";
-import type { DocumentRef, Photo, Source } from "./data/types";
 import { exportGedcom } from "./data/gedcomExport";
+import { newId } from "./domain/editTree";
 import { pickDefaultCenter, pickYoungestPerson } from "./data/familyGraph";
 
 const LAYOUTS: Record<ViewMode, LayoutFn> = {
@@ -35,42 +38,11 @@ const EDGE_STYLES: Record<ViewMode, ConnectorStyle> = {
   radial: "direct",
 };
 
-type FormState = { mode: "create" } | { mode: "edit"; personId: string };
-
-function toOptionalField(value: string): string | undefined {
-  const trimmed = value.trim();
-  return trimmed === "" ? undefined : trimmed;
-}
-
-function cleanPhotos(photos: Photo[]): Photo[] | undefined {
-  const cleaned = photos
-    .filter((p) => p.url.trim() !== "")
-    .map((p) => ({ id: p.id, url: p.url.trim(), caption: toOptionalField(p.caption ?? "") }));
-  return cleaned.length > 0 ? cleaned : undefined;
-}
-
-function cleanSources(sources: Source[]): Source[] | undefined {
-  const cleaned = sources
-    .filter((s) => s.title.trim() !== "")
-    .map((s) => ({
-      id: s.id,
-      title: s.title.trim(),
-      url: toOptionalField(s.url ?? ""),
-      note: toOptionalField(s.note ?? ""),
-    }));
-  return cleaned.length > 0 ? cleaned : undefined;
-}
-
-function cleanDocuments(documents: DocumentRef[]): DocumentRef[] | undefined {
-  const cleaned = documents
-    .filter((d) => d.title.trim() !== "" && d.url.trim() !== "")
-    .map((d) => ({
-      id: d.id,
-      title: d.title.trim(),
-      url: d.url.trim(),
-      type: toOptionalField(d.type ?? ""),
-    }));
-  return cleaned.length > 0 ? cleaned : undefined;
+// The values from when the form opened show later what was really changed.
+interface FormState {
+  mode: "create" | "edit";
+  personId: string;
+  initialValues: PersonFormValues;
 }
 
 function App() {
@@ -82,16 +54,17 @@ function App() {
   const loadTree = useFamilyData((s) => s.loadTree);
   const login = useFamilyData((s) => s.login);
   const logout = useFamilyData((s) => s.logout);
-  const addPerson = useFamilyData((s) => s.addPerson);
-  const updatePerson = useFamilyData((s) => s.updatePerson);
+  const savePerson = useFamilyData((s) => s.savePerson);
   const deletePerson = useFamilyData((s) => s.deletePerson);
-  const setParents = useFamilyData((s) => s.setParents);
-  const addPartner = useFamilyData((s) => s.addPartner);
-  const removePartner = useFamilyData((s) => s.removePartner);
+  const saveState = useFamilyData((s) => s.saveState);
+  const saveError = useFamilyData((s) => s.saveError);
+  const unsavedEdits = useFamilyData((s) => s.unsavedEdits);
+  const retrySaving = useFamilyData((s) => s.retrySaving);
+  const resolveConflict = useFamilyData((s) => s.resolveConflict);
   const importGedcomFile = useFamilyData((s) => s.importGedcomFile);
-  const clearImportError = useFamilyData((s) => s.clearImportError);
+  const clearError = useFamilyData((s) => s.clearError);
   const isImporting = useFamilyData((s) => s.isLoading);
-  const importError = useFamilyData((s) => s.error);
+  const error = useFamilyData((s) => s.error);
 
   const chosenCenterId = useTreeStore((s) => s.centerPersonId);
   const selectedPersonId = useTreeStore((s) => s.selectedPersonId);
@@ -117,6 +90,14 @@ function App() {
   useEffect(() => {
     loadTree();
   }, [loadTree]);
+
+  const hasUnsavedEdits = unsavedEdits.length > 0;
+  useEffect(() => {
+    if (!hasUnsavedEdits) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsavedEdits]);
 
   const selectedPerson = people.find((p) => p.id === selectedPersonId) ?? null;
 
@@ -174,39 +155,24 @@ function App() {
     }
   }
 
-  async function handleFormSubmit(values: PersonFormValues) {
-    const personData = {
-      firstName: values.firstName.trim(),
-      lastName: values.lastName.trim(),
-      birthName: toOptionalField(values.birthName),
-      gender: values.gender === "" ? undefined : values.gender,
-      birthDate: toOptionalField(values.birthDate),
-      birthPlace: toOptionalField(values.birthPlace),
-      deathDate: toOptionalField(values.deathDate),
-      deathPlace: toOptionalField(values.deathPlace),
-      biography: toOptionalField(values.biography),
-      photos: cleanPhotos(values.photos),
-      sources: cleanSources(values.sources),
-      documents: cleanDocuments(values.documents),
-    };
+  function openForm(personId?: string) {
+    const person = people.find((p) => p.id === personId);
+    setFormState({
+      mode: person ? "edit" : "create",
+      personId: person?.id ?? newId("person"),
+      initialValues: person ? personToFormValues(person, { people, families }) : emptyPersonFormValues(),
+    });
+  }
 
-    const personId = formState?.mode === "edit" ? formState.personId : await addPerson(personData);
-    if (formState?.mode === "edit") {
-      await updatePerson(personId, personData);
-    }
-
-    await setParents(personId, values.fatherId || null, values.motherId || null);
-
-    const existingPartnerFamily = families.find((f) => f.partnerIds.includes(personId));
-    const existingPartnerId = existingPartnerFamily?.partnerIds.find((id) => id !== personId);
-    if (existingPartnerId && existingPartnerId !== values.partnerId) {
-      await removePartner(personId, existingPartnerId);
-    }
-    if (values.partnerId && values.partnerId !== existingPartnerId) {
-      await addPartner(personId, values.partnerId);
-    }
-
+  function handleFormSubmit(values: PersonFormValues) {
+    const { mode, personId, initialValues } = formState!;
+    void savePerson({ ...toPersonEdit(personId, initialValues, values), isNew: mode === "create" });
     setFormState(null);
+  }
+
+  function handleLogout() {
+    const question = "Deine letzten Änderungen sind noch nicht gespeichert und gehen verloren. Trotzdem abmelden?";
+    if (!hasUnsavedEdits || window.confirm(question)) void logout();
   }
 
   // Shows the whole tree, anchored on the youngest known person — their
@@ -220,9 +186,9 @@ function App() {
     selectPerson(null);
   }
 
-  async function handleDelete(personId: string) {
+  function handleDelete(personId: string) {
     const fallbackPerson = people.find((p) => p.id !== personId);
-    await deletePerson(personId);
+    void deletePerson(personId);
     selectPerson(null);
     if (centerPersonId === personId) {
       setCenterPerson(fallbackPerson ? fallbackPerson.id : "");
@@ -236,7 +202,7 @@ function App() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setFormState({ mode: "create" })}
+            onClick={() => openForm()}
             className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
           >
             + Neue Person
@@ -288,7 +254,7 @@ function App() {
               </button>
               <button
                 type="button"
-                onClick={() => logout()}
+                onClick={handleLogout}
                 className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
               >
                 Abmelden
@@ -304,10 +270,10 @@ function App() {
         </div>
       )}
 
-      {importError && (
+      {error && (
         <div className="absolute left-1/2 top-16 z-10 flex -translate-x-1/2 items-center gap-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700 shadow">
-          <span>{importError.message}</span>
-          <button type="button" onClick={clearImportError} className="font-medium hover:underline" aria-label="Fehlermeldung schließen">
+          <span>{error.message}</span>
+          <button type="button" onClick={clearError} className="font-medium hover:underline" aria-label="Fehlermeldung schließen">
             ✕
           </button>
         </div>
@@ -331,11 +297,17 @@ function App() {
           setCenterPerson(personId);
           selectPerson(null);
         }}
-        onEdit={(personId) => setFormState({ mode: "edit", personId })}
+        onEdit={openForm}
         onDelete={handleDelete}
         isCollapsed={isPanelCollapsed}
         onToggleCollapsed={togglePanelCollapsed}
       />
+
+      {!isDemo && <SaveStatus state={saveState} error={saveError} onRetry={retrySaving} />}
+
+      {saveState === "conflict" && (
+        <ConflictDialog edits={unsavedEdits} error={saveError} onResolve={resolveConflict} />
+      )}
 
       {isChangingPassword && (
         <PasswordDialog onSubmit={changePassword} onClose={() => setIsChangingPassword(false)} />
@@ -345,12 +317,8 @@ function App() {
         <PersonForm
           mode={formState.mode}
           people={people}
-          excludePersonId={formState.mode === "edit" ? formState.personId : undefined}
-          initialValues={
-            formState.mode === "edit"
-              ? personToFormValues(people.find((p) => p.id === formState.personId)!, people, families)
-              : emptyPersonFormValues()
-          }
+          excludePersonId={formState.personId}
+          initialValues={formState.initialValues}
           onSubmit={handleFormSubmit}
           onCancel={() => setFormState(null)}
         />

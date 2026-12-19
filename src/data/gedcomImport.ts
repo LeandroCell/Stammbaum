@@ -212,5 +212,17 @@ export function parseGedcom(text: string): { people: Person[]; families: Family[
     throw new Error("Keine Personen (INDI) in der GEDCOM-Datei gefunden.");
   }
 
-  return { people, families };
+  return { people, families: withKnownMembers(people, families) };
+}
+
+// Files can point to people they don't contain or name someone twice.
+function withKnownMembers(people: Person[], families: Family[]): Family[] {
+  const known = new Set(people.map((p) => p.id));
+  return families
+    .map((family) => {
+      const partnerIds = [...new Set(family.partnerIds)].filter((id) => known.has(id)).slice(0, 2);
+      const childrenIds = [...new Set(family.childrenIds)].filter((id) => known.has(id) && !partnerIds.includes(id));
+      return { ...family, partnerIds, childrenIds };
+    })
+    .filter((family) => family.partnerIds.length + family.childrenIds.length > 1);
 }

@@ -17,10 +17,10 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **2.3 Passwort ändern und Zugang sperren (A3, A5).** Prüfung: andere Sitzungen enden sofort. Nach 2.1.
 - [x] **2.4 Sicherheitskopfzeilen und Herkunftsprüfung.** Prüfung: Anfrage von fremder Herkunft wird abgelehnt. Nach 2.1.
 - [ ] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 2.1 bis 2.4.
-- [ ] **2.5 Beziehungsregeln als reine Funktionen (B7, D5, D6).** Behebt den Elternverlust; Kreise werden abgelehnt. Prüfung: zuerst ein Test, der den heutigen Fehler zeigt.
-- [ ] **2.6 Speichern mit Revision (B1, B6).** Eingabeprüfung, eine Datenbankanweisung. Prüfung: zwei gleichzeitige Speicherungen ergeben genau einen Erfolg und einen 409. Nach 2.1 und 2.5.
-- [ ] **2.7 Speicherstatus und Ausfälle (B1, B3).** Prüfung: Browser-Test mit unterbrochener Verbindung zeigt Fehler und „Erneut versuchen“, keine Beispieldaten. Nach 2.6.
-- [ ] **2.8 Konfliktdialog (B2).** Prüfung: Browser-Test mit zwei Fenstern, keine Eingabe geht verloren. Nach 2.6.
+- [x] **2.5 Beziehungsregeln als reine Funktionen (B7, D5, D6).** Behebt den Elternverlust; Kreise werden abgelehnt. Prüfung: zuerst ein Test, der den heutigen Fehler zeigt.
+- [x] **2.6 Speichern mit Revision (B1, B6).** Eingabeprüfung, eine Datenbankanweisung. Prüfung: zwei gleichzeitige Speicherungen ergeben genau einen Erfolg und einen 409. Nach 2.1 und 2.5.
+- [x] **2.7 Speicherstatus und Ausfälle (B1, B3).** Prüfung: Browser-Test mit unterbrochener Verbindung zeigt Fehler und „Erneut versuchen“, keine Beispieldaten. Nach 2.6.
+- [x] **2.8 Konfliktdialog (B2).** Prüfung: Browser-Test mit zwei Fenstern, keine Eingabe geht verloren. Nach 2.6.
 - [ ] **Stopp 2:** Review, `pruefer`, Bericht.
 
 ## Phase 3: Gestaltung
@@ -37,8 +37,8 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [ ] **4.1 Suche (D2).** Umlaute und Geburtsnamen. Prüfung: findet auch unverbundene Personen.
 - [ ] **4.2 Liste „Alle Personen“ (D3).** Prüfung: Anzahl stimmt mit den Daten überein. Nach 4.1.
 - [ ] **4.3 Verwandte im Panel (D4).** Prüfung: Kinder aus mehreren Partnerschaften richtig zugeordnet.
-- [ ] **4.4 Mehrere Partner im Formular (D5).** Prüfung: hinzufügen, entfernen, Kinder behalten ihre Eltern.
-- [ ] **4.5 Besserer GEDCOM-Austausch (D7).** Geburtsname, „um 1890“, lange Notizen, ältere Zeichensätze. Prüfung: Export und Import ergeben dieselben Daten.
+- [x] **4.4 Mehrere Partner im Formular (D5).** Prüfung: hinzufügen, entfernen, Kinder behalten ihre Eltern.
+- [ ] **4.5 Besserer GEDCOM-Austausch (D7).** Geburtsname, „um 1890“, lange Notizen, ältere Zeichensätze. Beendete Partnerschaften (`isPartnership: false`) bleiben erhalten. Prüfung: Export und Import ergeben dieselben Daten.
 - [ ] **4.6 Leerer Baum und Import mit Vorschau (B5, D8).** Prüfung: Abbrechen ändert nichts.
 - [ ] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
 

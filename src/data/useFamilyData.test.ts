@@ -3,93 +3,39 @@ import { useFamilyData } from "./useFamilyData";
 import { stubTreeServer } from "../test/fakeServer";
 
 const initialState = useFamilyData.getState();
+const store = () => useFamilyData.getState();
+const find = (id: string) => store().people.find((p) => p.id === id);
 
-describe("useFamilyData mutations", () => {
-  beforeEach(async () => {
-    useFamilyData.setState(initialState, true);
-    stubTreeServer();
-    await useFamilyData.getState().loadTree();
+// The store keeps unsaved edits outside its state, so start from a fresh load.
+async function loadFresh() {
+  useFamilyData.setState(initialState, true);
+  const server = stubTreeServer();
+  await store().loadTree();
+  return server;
+}
+
+describe("useFamilyData edits", () => {
+  beforeEach(loadFresh);
+
+  it("shows an edit at once, before the server answers", async () => {
+    const saving = store().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } });
+    expect(find("me")).toMatchObject({ firstName: "Max", birthPlace: "Hamburg" });
+    expect(store().saveState).toBe("saving");
+    await saving;
+    expect(store().saveState).toBe("saved");
+    expect(store().unsavedEdits).toEqual([]);
   });
 
-  it("adds a new person and returns their id", async () => {
-    const id = await useFamilyData.getState().addPerson({ firstName: "Nina", lastName: "Berger" });
-    const added = useFamilyData.getState().people.find((p) => p.id === id);
-    expect(added).toMatchObject({ firstName: "Nina", lastName: "Berger" });
+  it("changes nothing when the edit isn't possible", () => {
+    const { families } = store();
+    expect(() => store().savePerson({ id: "me", parentIds: ["child1"] })).toThrow("Nachkomme");
+    expect(store().families).toBe(families);
+    expect(store().unsavedEdits).toEqual([]);
   });
 
-  it("updates an existing person's fields", async () => {
-    await useFamilyData.getState().updatePerson("me", { birthPlace: "Hamburg" });
-    const updated = useFamilyData.getState().people.find((p) => p.id === "me");
-    expect(updated?.birthPlace).toBe("Hamburg");
-    expect(updated?.firstName).toBe("Max");
-  });
-
-  it("deletes a person and removes them from every family", async () => {
-    await useFamilyData.getState().deletePerson("child1");
-    const state = useFamilyData.getState();
-    expect(state.people.some((p) => p.id === "child1")).toBe(false);
-    for (const family of state.families) {
-      expect(family.partnerIds).not.toContain("child1");
-      expect(family.childrenIds).not.toContain("child1");
-    }
-  });
-
-  it("drops a family entirely once it has no partners and no children left", async () => {
-    const idA = await useFamilyData.getState().addPerson({ firstName: "A", lastName: "Test" });
-    const idB = await useFamilyData.getState().addPerson({ firstName: "B", lastName: "Test" });
-    await useFamilyData.getState().addPartner(idA, idB);
-    const familyId = useFamilyData
-      .getState()
-      .families.find((f) => f.partnerIds.includes(idA) && f.partnerIds.includes(idB))!.id;
-
-    await useFamilyData.getState().deletePerson(idA);
-    await useFamilyData.getState().deletePerson(idB);
-
-    expect(useFamilyData.getState().families.some((f) => f.id === familyId)).toBe(false);
-  });
-
-  it("creates a new family when setting parents that aren't paired yet", async () => {
-    const id = await useFamilyData.getState().addPerson({ firstName: "Nina", lastName: "Berger" });
-    await useFamilyData.getState().setParents(id, "father", "mother");
-    const state = useFamilyData.getState();
-    const family = state.families.find((f) => f.childrenIds.includes(id));
-    expect(family?.partnerIds.sort()).toEqual(["father", "mother"].sort());
-  });
-
-  it("reuses the existing family when the same parent pair already has children", async () => {
-    const id = await useFamilyData.getState().addPerson({ firstName: "Nina", lastName: "Berger" });
-    await useFamilyData.getState().setParents(id, "father", "mother");
-    const state = useFamilyData.getState();
-    const familiesWithBothParents = state.families.filter(
-      (f) => f.partnerIds.includes("father") && f.partnerIds.includes("mother")
-    );
-    expect(familiesWithBothParents).toHaveLength(1);
-    expect(familiesWithBothParents[0].childrenIds).toEqual(expect.arrayContaining(["me", "sibling1", id]));
-  });
-
-  it("clears parents when both are set to null", async () => {
-    await useFamilyData.getState().setParents("sibling1", null, null);
-    const state = useFamilyData.getState();
-    for (const family of state.families) {
-      expect(family.childrenIds).not.toContain("sibling1");
-    }
-  });
-
-  it("adds a partner relationship between two people", async () => {
-    const id = await useFamilyData.getState().addPerson({ firstName: "Nina", lastName: "Berger" });
-    await useFamilyData.getState().addPartner("sibling1", id);
-    const state = useFamilyData.getState();
-    const family = state.families.find((f) => f.partnerIds.includes("sibling1") && f.partnerIds.includes(id));
-    expect(family).toBeDefined();
-  });
-
-  it("removes a partner relationship", async () => {
-    await useFamilyData.getState().removePartner("me", "partner");
-    const state = useFamilyData.getState();
-    const stillPartners = state.families.some(
-      (f) => f.partnerIds.includes("me") && f.partnerIds.includes("partner")
-    );
-    expect(stillPartners).toBe(false);
+  it("deletes a person", async () => {
+    await store().deletePerson("child1");
+    expect(find("child1")).toBeUndefined();
   });
 
   describe("importGedcomFile", () => {
@@ -121,10 +67,10 @@ describe("useFamilyData mutations", () => {
     });
   });
 
-  it("clears a previous import error", () => {
+  it("clears an error", () => {
     useFamilyData.setState({ error: new Error("test") });
-    useFamilyData.getState().clearImportError();
-    expect(useFamilyData.getState().error).toBeNull();
+    store().clearError();
+    expect(store().error).toBeNull();
   });
 });
 
@@ -219,42 +165,115 @@ describe("useFamilyData network integration", () => {
     });
   });
 
-  describe("persist via a mutation", () => {
-    it("saves overlapping mutations one after another", async () => {
-      const { stored } = stubTreeServer();
-      const { loadTree, updatePerson } = useFamilyData.getState();
-      await loadTree();
+  describe("saving", () => {
+    const editPlace = (id: string, birthPlace: string) => store().savePerson({ id, fields: { birthPlace } });
+    const unreachable = () => Promise.reject(new TypeError("Failed to fetch"));
 
-      await Promise.all([updatePerson("me", { birthPlace: "Hamburg" }), updatePerson("father", { birthPlace: "Kiel" })]);
+    it("saves overlapping edits one after another", async () => {
+      const { stored } = await loadFresh();
+      await Promise.all([editPlace("me", "Hamburg"), editPlace("father", "Kiel")]);
 
-      expect(useFamilyData.getState().error).toBeNull();
       const { tree, revision } = await stored.load();
       expect(tree.people.find((p) => p.id === "me")?.birthPlace).toBe("Hamburg");
       expect(tree.people.find((p) => p.id === "father")?.birthPlace).toBe("Kiel");
-      expect(useFamilyData.getState().revision).toBe(revision);
+      expect(store()).toMatchObject({ revision, saveState: "saved" });
     });
 
-    it("doesn't overwrite what someone else saved in the meantime", async () => {
-      const { stored } = stubTreeServer();
-      await useFamilyData.getState().loadTree();
-      await stored.save({ people: [], families: [] }, 0);
+    it("keeps a failed edit and saves it on retry", async () => {
+      const { stored, fetchMock } = await loadFresh();
+      fetchMock.mockImplementationOnce(unreachable);
+      await editPlace("me", "Hamburg");
+      expect(store().saveState).toBe("failed");
+      expect(store().saveError?.message).toBe("Der Server ist nicht erreichbar.");
+      expect(store().unsavedEdits).toEqual(["Max Berger geändert"]);
+      expect(find("me")?.birthPlace).toBe("Hamburg");
 
-      await useFamilyData.getState().updatePerson("me", { birthPlace: "Hamburg" });
-
-      expect(useFamilyData.getState().error?.message).toContain("inzwischen geändert");
-      expect((await stored.load()).tree.people).toEqual([]);
+      await store().retrySaving();
+      expect(store()).toMatchObject({ saveState: "saved", saveError: null, unsavedEdits: [] });
+      expect((await stored.load()).tree).toEqual({ people: store().people, families: store().families });
     });
 
-    it("surfaces a save error without discarding the local change", async () => {
-      stubTreeServer();
-      await useFamilyData.getState().loadTree();
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
+    it("recognizes its own save when only the answers were lost", async () => {
+      const { stored, fetchMock } = await loadFresh();
+      const answer = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementationOnce(async (...args) => {
+        await answer(...args);
+        return unreachable();
+      });
+      await editPlace("me", "Hamburg");
+      fetchMock.mockImplementationOnce(unreachable);
+      await editPlace("father", "Kiel");
+      expect(store().saveState).toBe("failed");
 
-      await useFamilyData.getState().updatePerson("me", { birthPlace: "Hamburg" });
+      await store().retrySaving();
+      expect(store()).toMatchObject({ saveState: "saved", revision: 2 });
+      expect((await stored.load()).tree.people).toEqual(store().people);
+    });
 
-      const state = useFamilyData.getState();
-      expect(state.error).toBeInstanceOf(Error);
-      expect(state.people.find((p) => p.id === "me")?.birthPlace).toBe("Hamburg");
+    it("still has the edit after the session expired and the user signed in again", async () => {
+      const { stored, fetchMock } = await loadFresh();
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+      await editPlace("me", "Hamburg");
+      expect(store().needsLogin).toBe(true);
+
+      fetchMock.mockResolvedValueOnce(Response.json({ name: "Leandro" }));
+      await store().login("Leandro", "geheim123");
+      expect(store()).toMatchObject({ needsLogin: false, saveState: "saved" });
+      expect((await stored.load()).tree.people.find((p) => p.id === "me")?.birthPlace).toBe("Hamburg");
+    });
+
+    describe("after someone else saved first", () => {
+      // Meanwhile: Max died in Bonn, and Thomas was born in Bremen.
+      async function createConflict(theirs = (people: typeof initialState.people) =>
+        people.map((p) =>
+          p.id === "me" ? { ...p, deathPlace: "Bonn" } : p.id === "father" ? { ...p, birthPlace: "Bremen" } : p
+        )) {
+        const server = await loadFresh();
+        const { tree } = await server.stored.load();
+        await server.stored.save({ ...tree, people: theirs(tree.people) }, 0);
+        await editPlace("me", "Hamburg");
+        expect(store()).toMatchObject({ saveState: "conflict", unsavedEdits: ["Max Berger geändert"] });
+        expect(find("me")?.birthPlace).toBe("Hamburg");
+        expect((await server.stored.load()).revision).toBe(1);
+        return server;
+      }
+
+      it("keeps both people's changes on request", async () => {
+        const { stored } = await createConflict();
+        await store().resolveConflict("keepMine");
+        expect(store().saveState).toBe("saved");
+        const { tree } = await stored.load();
+        expect(tree.people.find((p) => p.id === "me")).toMatchObject({ birthPlace: "Hamburg", deathPlace: "Bonn" });
+        expect(tree.people.find((p) => p.id === "father")?.birthPlace).toBe("Bremen");
+        expect(store().people).toEqual(tree.people);
+      });
+
+      it("drops the own edit on request", async () => {
+        const { stored } = await createConflict();
+        await store().resolveConflict("discardMine");
+        expect(store()).toMatchObject({ saveState: "saved", unsavedEdits: [], revision: 1 });
+        expect(store().people).toEqual((await stored.load()).tree.people);
+        await editPlace("me", "Kiel");
+        expect(store().saveState).toBe("saved");
+      });
+
+      it("saves nothing further until the user has decided", async () => {
+        const { stored } = await createConflict();
+        await editPlace("mother", "Kiel");
+        await store().retrySaving();
+        expect((await stored.load()).revision).toBe(1);
+        expect(store()).toMatchObject({ saveState: "conflict" });
+        expect(store().unsavedEdits).toHaveLength(2);
+      });
+
+      it("explains when the own edit no longer fits", async () => {
+        await createConflict((people) => people.filter((p) => p.id !== "me" && p.id !== "partner"));
+        await store().resolveConflict("keepMine");
+        expect(store().saveState).toBe("conflict");
+        expect(store().saveError?.message).toContain("gibt es nicht mehr");
+        await store().resolveConflict("discardMine");
+        expect(store()).toMatchObject({ saveState: "saved", saveError: null });
+      });
     });
   });
 });
