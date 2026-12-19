@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { repository } from "./repository";
-import { NotSignedInError } from "./treeRepository";
+import { signIn, signOut } from "./account";
+import { NotSignedInError } from "./api";
 import { parseGedcom } from "./gedcomImport";
 import type { Person, Family } from "./types";
 
@@ -17,7 +18,7 @@ interface FamilyDataState {
   loadError: Error | null;
   needsLogin: boolean;
   loadTree: () => Promise<void>;
-  login: (password: string) => Promise<boolean>;
+  login: (name: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   addPerson: (data: Omit<Person, "id">) => Promise<string>;
   updatePerson: (personId: string, updates: Partial<Omit<Person, "id">>) => Promise<void>;
@@ -104,31 +105,22 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       return currentLoad;
     },
 
-    login: async (password) => {
-      try {
-        const res = await fetch("/api/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ password }),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}) as { error?: string });
-          set({ error: new Error(body.error ?? "Anmeldung fehlgeschlagen.") });
-          return false;
-        }
-        set({ needsLogin: false, error: null });
-        await get().loadTree();
-        return true;
-      } catch (err) {
-        set({ error: err instanceof Error ? err : new Error("Anmeldung fehlgeschlagen.") });
-        return false;
-      }
+    login: async (name, password) => {
+      await signIn(name, password);
+      await get().loadTree();
     },
 
     logout: async () => {
-      await fetch("/api/logout", { method: "POST", credentials: "include" }).catch(() => {});
-      set({ needsLogin: true });
+      try {
+        await signOut();
+      } catch (err) {
+        // Without the server the session stays open, so don't pretend otherwise.
+        if (!(err instanceof NotSignedInError)) {
+          set({ error: new Error(`Abmelden fehlgeschlagen. ${(err as Error).message}`) });
+          return;
+        }
+      }
+      set({ people: [], families: [], revision: 0, hasLoaded: false, error: null, needsLogin: true });
     },
 
     addPerson: async (data) => {

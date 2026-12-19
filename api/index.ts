@@ -18,7 +18,6 @@ const db: Db = {
   },
 };
 
-// Nobody can sign in until phase 2 adds sessions, so only public routes answer.
-const app = createApp({ db, authenticate: async () => null });
+const app = createApp({ db });
 
 export { app as GET, app as POST, app as PUT, app as DELETE };

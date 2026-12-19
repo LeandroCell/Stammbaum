@@ -4,14 +4,14 @@ import { createApp } from "./app.js";
 import type { Db } from "./db.js";
 
 // Runs the production app on plain Node for development and browser tests,
-// so neither needs a Vercel account. Everyone counts as signed in here.
+// so neither needs a Vercel account.
 export function startLocalServer(db: Db, serveFrontend: RequestListener, port = 0): Promise<Server> {
-  const app = createApp({ db, authenticate: async () => ({ id: "local", name: "lokal" }) });
+  const app = createApp({ db, secureCookies: false });
   const server = createServer((req, res) => {
     if (req.url?.startsWith("/api/")) void respond(app, req, res);
     else serveFrontend(req, res);
   });
-  // Loopback only: this server has no login.
+  // Loopback only: without https, cookies and passwords would be readable.
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
 }
 

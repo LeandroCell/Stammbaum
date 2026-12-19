@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useFamilyData } from "./data/useFamilyData";
+import { changePassword } from "./data/account";
 import { isDemo } from "./data/repository";
 import { useTreeStore, type ViewMode } from "./state/useTreeStore";
 import { TreeCanvas } from "./components/TreeCanvas/TreeCanvas";
@@ -7,6 +8,7 @@ import type { ConnectorStyle } from "./components/TreeCanvas/familyConnectors";
 import { PersonInfoPanel } from "./components/PersonInfoPanel/PersonInfoPanel";
 import { ViewMenu } from "./components/ViewMenu/ViewMenu";
 import { LoginScreen } from "./components/LoginScreen/LoginScreen";
+import { PasswordDialog } from "./components/PasswordDialog/PasswordDialog";
 import {
   PersonForm,
   emptyPersonFormValues,
@@ -109,6 +111,7 @@ function App() {
   );
 
   const [formState, setFormState] = useState<FormState | null>(null);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -275,13 +278,22 @@ function App() {
           )}
           <ViewMenu activeView={activeView} onChangeView={setActiveView} />
           {!isDemo && (
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100"
-            >
-              Abmelden
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setIsChangingPassword(true)}
+                className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+              >
+                Passwort ändern
+              </button>
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+              >
+                Abmelden
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -324,6 +336,10 @@ function App() {
         isCollapsed={isPanelCollapsed}
         onToggleCollapsed={togglePanelCollapsed}
       />
+
+      {isChangingPassword && (
+        <PasswordDialog onSubmit={changePassword} onClose={() => setIsChangingPassword(false)} />
+      )}
 
       {formState && (
         <PersonForm

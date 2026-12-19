@@ -3,19 +3,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createHttpTreeRepository,
   createMemoryTreeRepository,
-  NotSignedInError,
   type TreeRepository,
 } from "../src/data/treeRepository.js";
+import { NotSignedInError } from "../src/data/api.js";
 import type { Tree } from "../src/data/types.js";
-import { createApp, type User } from "./app.js";
+import { createSignedInClient, createTestClient } from "./testClient.js";
 import { createTestDb } from "./testDb.js";
 
 const empty: Tree = { people: [], families: [] };
 const withErika: Tree = { people: [{ id: "p1", firstName: "Erika", lastName: "Muster" }], families: [] };
 
-async function httpRepository(user: User | null = { id: "u1", name: "test" }): Promise<TreeRepository> {
-  const app = createApp({ db: await createTestDb(), authenticate: async () => user });
-  vi.stubGlobal("fetch", (path: string, init?: RequestInit) => app(new Request(`http://localhost${path}`, init)));
+async function httpRepository(createClient = createSignedInClient): Promise<TreeRepository> {
+  const call = await createClient(await createTestDb());
+  vi.stubGlobal("fetch", (path: string, init: RequestInit = {}) =>
+    call(init.method ?? "GET", path, { body: init.body ?? undefined })
+  );
   return createHttpTreeRepository();
 }
 
@@ -47,7 +49,7 @@ describe.each([
 
 describe("server TreeRepository failures", () => {
   it("tells a missing session apart from other errors", async () => {
-    const repository = await httpRepository(null);
+    const repository = await httpRepository(async (db) => createTestClient(db));
     await expect(repository.load()).rejects.toBeInstanceOf(NotSignedInError);
     await expect(repository.save(empty, 0)).rejects.toBeInstanceOf(NotSignedInError);
   });

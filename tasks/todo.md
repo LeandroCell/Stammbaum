@@ -7,15 +7,15 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **1.2 Server-Grundgerüst.** `server/app.ts` mit Verteiler und Fehlerformat, Datenbankzugriff für Neon und PGlite, `npm run dev:full`. Prüfung: Test ruft `GET /api/health` mit Datenbankabfrage auf. Nach 1.1.
 - [x] **1.3 `TreeRepository`.** Oberfläche lädt über die Schnittstelle; Server- und Demo-Ausführung. Prüfung: beide bestehen dieselben Tests. Nach 1.2.
 - [x] **1.4 Playwright.** Ein Durchstich im Browser: Seite öffnen, Baum aus der Testdatenbank sehen. Prüfung: `npm run test:e2e` grün auf Desktop und Handy. Nach 1.3.
-- [ ] **1.5 Automatische Prüfung auf GitHub.** Workflow führt alle Prüfungen aus, veröffentlicht nichts. Prüfung: erster Lauf grün (nach deinem Okay zum Hochladen). Nach 1.4.
+- [x] **1.5 Automatische Prüfung auf GitHub.** Workflow führt alle Prüfungen aus, veröffentlicht nichts. Prüfung: erster Lauf grün (nach deinem Okay zum Hochladen). Nach 1.4.
 - [ ] **1.6 Probeveröffentlichung.** Anleitung für Vercel und Neon, Region Frankfurt, erfundene Daten. Prüfung: `/api/health` antwortet online. Braucht deine Konten. Nach 1.2.
-- [x] **Stopp 1:** Review und `pruefer` am 2026-12-19, fünf Befunde behoben. Offen bleiben 1.5 (erster Lauf auf GitHub) und 1.6 (Probeveröffentlichung), beide warten auf Leandro.
+- [x] **Stopp 1:** Review und `pruefer` am 2026-12-19, fünf Befunde behoben. Offen bleibt 1.6 (Probeveröffentlichung), wartet auf Leandros Okay.
 
 ## Phase 2: Zugang und Speichern
-- [ ] **2.1 Anmelden und Abmelden (A1, A3, A6).** Tabellen, Passwort-Hash, Sitzung, `user:add`. Prüfung: jede Adresse außer Anmelden antwortet ohne Sitzung mit 401.
-- [ ] **2.2 Schutz gegen Ausprobieren (A4).** Zähler in der Datenbank. Prüfung: Sperre greift, läuft ab und trifft keine andere Netzwerkadresse. Nach 2.1.
-- [ ] **2.3 Passwort ändern und Zugang sperren (A3, A5).** Prüfung: andere Sitzungen enden sofort. Nach 2.1.
-- [ ] **2.4 Sicherheitskopfzeilen und Herkunftsprüfung.** Prüfung: Anfrage von fremder Herkunft wird abgelehnt. Nach 2.1.
+- [x] **2.1 Anmelden und Abmelden (A1, A3, A6).** Tabellen, Passwort-Hash, Sitzung, `user:add`. Prüfung: jede Adresse außer Anmelden antwortet ohne Sitzung mit 401.
+- [x] **2.2 Schutz gegen Ausprobieren (A4).** Zähler in der Datenbank. Prüfung: Sperre greift, läuft ab und trifft keine andere Netzwerkadresse. Nach 2.1.
+- [x] **2.3 Passwort ändern und Zugang sperren (A3, A5).** Prüfung: andere Sitzungen enden sofort. Nach 2.1.
+- [x] **2.4 Sicherheitskopfzeilen und Herkunftsprüfung.** Prüfung: Anfrage von fremder Herkunft wird abgelehnt. Nach 2.1.
 - [ ] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 2.1 bis 2.4.
 - [ ] **2.5 Beziehungsregeln als reine Funktionen (B7, D5, D6).** Behebt den Elternverlust; Kreise werden abgelehnt. Prüfung: zuerst ein Test, der den heutigen Fehler zeigt.
 - [ ] **2.6 Speichern mit Revision (B1, B6).** Eingabeprüfung, eine Datenbankanweisung. Prüfung: zwei gleichzeitige Speicherungen ergeben genau einen Erfolg und einen 409. Nach 2.1 und 2.5.

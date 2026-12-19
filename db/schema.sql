@@ -11,3 +11,26 @@ CREATE TABLE IF NOT EXISTS tree_state (
 INSERT INTO tree_state (id, revision, tree)
 VALUES (1, 0, '{"people": [], "families": []}')
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  is_locked BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Only a hash of the cookie's token, so a copied database opens no session.
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- Failed sign-ins of the last 15 minutes, older rows are deleted on the way.
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL,
+  network TEXT NOT NULL,
+  attempted_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

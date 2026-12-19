@@ -8,8 +8,8 @@ export class HttpError extends Error {
   }
 }
 
-export function json(status: number, body: unknown): Response {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
 export async function readJson(request: Request): Promise<unknown> {

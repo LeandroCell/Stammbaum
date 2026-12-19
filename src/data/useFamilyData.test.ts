@@ -173,40 +173,49 @@ describe("useFamilyData network integration", () => {
   });
 
   describe("login", () => {
-    it("returns true, clears needsLogin, and reloads the tree on success", async () => {
+    it("loads the tree after signing in", async () => {
       const serverPeople = [{ id: "server-1", firstName: "Erika", lastName: "Muster" }];
       const fetchMock = vi
         .fn()
-        .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+        .mockResolvedValueOnce(Response.json({ name: "Leandro" }))
         .mockResolvedValueOnce(Response.json({ revision: 1, tree: { people: serverPeople, families: [] } }));
       vi.stubGlobal("fetch", fetchMock);
 
       useFamilyData.setState({ needsLogin: true });
-      const success = await useFamilyData.getState().login("geheim123");
+      await useFamilyData.getState().login("Leandro", "geheim123");
 
-      expect(success).toBe(true);
       expect(useFamilyData.getState().needsLogin).toBe(false);
       expect(useFamilyData.getState().people).toEqual(serverPeople);
     });
 
-    it("returns false and keeps needsLogin on a wrong password", async () => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "Falsches Passwort." }), { status: 401 }))
-      );
+    it("rejects with the server's message and stays on the login screen", async () => {
+      const error = { code: "WRONG_CREDENTIALS", message: "Name oder Passwort ist falsch." };
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error }, { status: 401 })));
       useFamilyData.setState({ needsLogin: true });
-      const success = await useFamilyData.getState().login("falsch");
 
-      expect(success).toBe(false);
+      await expect(useFamilyData.getState().login("Leandro", "falsch")).rejects.toThrow(error.message);
       expect(useFamilyData.getState().needsLogin).toBe(true);
     });
   });
 
   describe("logout", () => {
-    it("sets needsLogin back to true", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 })));
+    beforeEach(async () => {
+      stubTreeServer();
+      await useFamilyData.getState().loadTree();
+    });
+
+    it("shows the login screen and forgets the family", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ok: true })));
       await useFamilyData.getState().logout();
       expect(useFamilyData.getState().needsLogin).toBe(true);
+      expect(useFamilyData.getState().people).toEqual([]);
+    });
+
+    it("says so when the server couldn't end the session", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+      await useFamilyData.getState().logout();
+      expect(useFamilyData.getState().needsLogin).toBe(false);
+      expect(useFamilyData.getState().error?.message).toContain("Abmelden fehlgeschlagen");
     });
   });
 

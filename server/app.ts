@@ -1,37 +1,77 @@
 import type { Db } from "./db.js";
 import { HttpError, json, readJson } from "./http.js";
+import { createSessions, type Session, verifyWithLimit } from "./session.js";
 import { loadTree, saveTree } from "./tree.js";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, setPassword } from "./users.js";
 
-export interface User {
-  id: string;
-  name: string;
-}
-
-export interface AppDeps {
+interface AppOptions {
   db: Db;
-  authenticate: (request: Request) => Promise<User | null>;
+  // Only the local http server turns this off.
+  secureCookies?: boolean;
 }
 
-interface Route {
-  // Every route needs a session unless it says otherwise.
-  isPublic?: boolean;
-  handle: (request: Request, deps: AppDeps) => Promise<Response>;
+interface Context {
+  request: Request;
+  db: Db;
+  sessions: ReturnType<typeof createSessions>;
 }
+
+// Every route needs a session unless it is listed as public.
+type Route =
+  | { isPublic: true; handle: (context: Context) => Promise<Response> }
+  | { isPublic?: false; handle: (context: Context, session: Session) => Promise<Response> };
 
 const routes: Record<string, Record<string, Route>> = {
   "/api/health": {
     GET: {
       isPublic: true,
-      handle: async (_request, { db }) => {
+      handle: async ({ db }) => {
         await db.query("SELECT 1");
         return json(200, { ok: true });
       },
     },
   },
-  "/api/tree": {
-    GET: { handle: async (_request, { db }) => json(200, await loadTree(db)) },
+  "/api/session": {
+    POST: {
+      isPublic: true,
+      handle: async ({ request, db, sessions }) => {
+        const { name, password } = await readStrings(request, "name", "password");
+        const user = await verifyWithLimit(db, request, name, password);
+        if (!user) throw new HttpError(401, "WRONG_CREDENTIALS", "Name oder Passwort ist falsch.");
+        return json(200, { name: user.name }, { "Set-Cookie": await sessions.open(user) });
+      },
+    },
+    DELETE: {
+      handle: async ({ sessions }, session) => {
+        await sessions.close(session);
+        return json(200, { ok: true }, { "Set-Cookie": sessions.clearedCookie });
+      },
+    },
+  },
+  "/api/password": {
     PUT: {
-      handle: async (request, { db }) => {
+      handle: async ({ request, db }, { user, tokenHash }) => {
+        const { currentPassword, newPassword } = await readStrings(request, "currentPassword", "newPassword");
+        if (newPassword.length < MIN_PASSWORD_LENGTH) {
+          throw new HttpError(
+            422,
+            "PASSWORD_TOO_SHORT",
+            `Das neue Passwort braucht mindestens ${MIN_PASSWORD_LENGTH} Zeichen.`
+          );
+        }
+        // 422, not 401: the session is fine, and 401 would show the sign-in page.
+        if (!(await verifyWithLimit(db, request, user.name, currentPassword))) {
+          throw new HttpError(422, "WRONG_PASSWORD", "Das aktuelle Passwort ist falsch.");
+        }
+        await setPassword(db, user.name, newPassword, tokenHash);
+        return json(200, { ok: true });
+      },
+    },
+  },
+  "/api/tree": {
+    GET: { handle: async ({ db }) => json(200, await loadTree(db)) },
+    PUT: {
+      handle: async ({ request, db }) => {
         const result = await saveTree(db, await readJson(request));
         if (result.status === "saved") return json(200, { revision: result.revision });
         return json(409, {
@@ -43,19 +83,23 @@ const routes: Record<string, Record<string, Route>> = {
   },
 };
 
-export function createApp(deps: AppDeps): (request: Request) => Promise<Response> {
+export function createApp({ db, secureCookies = true }: AppOptions): (request: Request) => Promise<Response> {
+  const context = { db, sessions: createSessions(db, secureCookies) };
+
   return async (request) => {
     const path = new URL(request.url).pathname;
     try {
+      assertSameOrigin(request);
       const methods = routes[path];
       const route = methods?.[request.method];
+      if (route?.isPublic) return await route.handle({ ...context, request });
+
       // Checked before 404 and 405, so nobody can map the routes from outside.
-      if (!route?.isPublic && !(await deps.authenticate(request))) {
-        throw new HttpError(401, "UNAUTHENTICATED", "Nicht angemeldet.");
-      }
+      const session = await context.sessions.find(request);
+      if (!session) throw new HttpError(401, "UNAUTHENTICATED", "Nicht angemeldet.");
       if (!methods) throw new HttpError(404, "NOT_FOUND", "Nicht gefunden.");
       if (!route) throw new HttpError(405, "METHOD_NOT_ALLOWED", "Methode nicht erlaubt.");
-      return await route.handle(request, deps);
+      return await route.handle({ ...context, request }, session);
     } catch (err) {
       if (err instanceof HttpError) {
         return json(err.status, { error: { code: err.code, message: err.message } });
@@ -69,4 +113,26 @@ export function createApp(deps: AppDeps): (request: Request) => Promise<Response
       });
     }
   };
+}
+
+// Browsers always send Origin with changes, and pages can't forge it. This
+// backs up the SameSite cookie against requests from other sites.
+function assertSameOrigin(request: Request): void {
+  if (request.method === "GET" || request.method === "HEAD") return;
+  const host = request.headers.get("Host") ?? new URL(request.url).host;
+  const origin = request.headers.get("Origin");
+  if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) {
+    throw new HttpError(403, "WRONG_ORIGIN", "Die Anfrage kommt von einer fremden Seite.");
+  }
+}
+
+async function readStrings<K extends string>(request: Request, ...keys: K[]): Promise<Record<K, string>> {
+  const body = ((await readJson(request)) ?? {}) as Record<K, unknown>;
+  for (const key of keys) {
+    const value = body[key];
+    if (typeof value !== "string" || value.length > MAX_PASSWORD_LENGTH) {
+      throw new HttpError(400, "INVALID_REQUEST", "Die Anfrage ist unvollständig oder zu lang.");
+    }
+  }
+  return body as Record<K, string>;
 }
