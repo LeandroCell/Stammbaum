@@ -30,18 +30,26 @@ test("walks from person to person through the panel", async ({ page }) => {
   await expect(panel(page).getByRole("button", { name: /Max Berger/ })).toBeAttached();
 });
 
-test("searches 1,000 people while typing", async ({ page, db }) => {
+test("lists and searches thousands of people quickly", async ({ page, db }) => {
   let generations = 5;
-  let dynasty = buildDynasty(generations);
-  while (dynasty.people.length < 1000) dynasty = buildDynasty(++generations);
-  await saveTree(db, { baseRevision: 1, tree: dynasty });
+  let tree = buildDynasty(generations);
+  while (tree.people.length < 1000) tree = buildDynasty(++generations);
+  const { people } = tree;
+  await saveTree(db, { baseRevision: 1, tree });
   await signIn(page);
-  await openList(page);
-  await expect(list(page).getByRole("status")).toHaveText(`${dynasty.people.length.toLocaleString("de-DE")} Personen`);
-  const name = dynasty.people[Math.floor(dynasty.people.length * 0.7)];
   const start = Date.now();
-  await page.getByLabel("Name suchen").pressSequentially(`${name.firstName} ${name.lastName}`);
-  await expect(list(page).getByRole("button", { name: new RegExp(`${name.firstName} ${name.lastName}`) }).first()).toBeVisible();
+  await openList(page);
+  await expect(list(page).getByRole("status")).toHaveText(`${people.length.toLocaleString("de-DE")} Personen`);
+  const { firstName } = people[700];
+  await page.getByLabel("Name suchen").pressSequentially(firstName);
+  await expect(list(page).getByRole("listitem").first()).toContainText(firstName);
   expect(Date.now() - start).toBeLessThan(3_000);
+
+  // Scrolling reaches everyone in the end.
+  await page.getByLabel("Name suchen").fill("");
+  const rows = list(page).getByRole("listitem");
+  await expect(rows).toHaveCount(100);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows).toHaveCount(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

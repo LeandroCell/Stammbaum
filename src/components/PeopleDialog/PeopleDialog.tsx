@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import type { Person } from "../../data/types";
 import { searchPeople, sortPeople, type PeopleOrder } from "../../domain/search";
@@ -11,24 +11,16 @@ interface PeopleDialogProps {
   onClose: () => void;
 }
 
+// Thousands of rows at once would take seconds to draw. More follow on scrolling.
+const ROWS_AT_ONCE = 100;
+
 // Really everyone, also people no line connects to the tree on the screen.
 export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<PeopleOrder>("name");
-  // Typing stays smooth while a long list is drawn.
-  const shownQuery = useDeferredValue(query);
+  const [rowLimit, setRowLimit] = useState(ROWS_AT_ONCE);
   const sorted = useMemo(() => sortPeople(people, order), [people, order]);
-  const found = useMemo(() => searchPeople(sorted, shownQuery), [sorted, shownQuery]);
-  const rows = useMemo(
-    () =>
-      found.map((person) => (
-        // The browser skips the rows outside the window.
-        <li key={person.id} className="[contain-intrinsic-size:auto_56px] [content-visibility:auto]">
-          <PersonRow person={person} onSelect={onSelect} />
-        </li>
-      )),
-    [found, onSelect]
-  );
+  const found = useMemo(() => searchPeople(sorted, query), [sorted, query]);
 
   return (
     <Modal
@@ -52,7 +44,10 @@ export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
               data-autofocus
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setRowLimit(ROWS_AT_ONCE);
+              }}
               autoComplete="off"
               spellCheck={false}
               className="field"
@@ -75,8 +70,21 @@ export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
             </label>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-fill p-3">
-          {found.length > 0 ? <ul>{rows}</ul> : <p className="px-2 py-3 text-ink-2">Niemand gefunden</p>}
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-fill p-3"
+          onScroll={({ currentTarget: { scrollTop, clientHeight, scrollHeight } }) => {
+            const isNearEnd = scrollTop + 2 * clientHeight > scrollHeight;
+            if (isNearEnd && rowLimit < found.length) setRowLimit(rowLimit + ROWS_AT_ONCE);
+          }}
+        >
+          {found.length === 0 && <p className="px-2 py-3 text-ink-2">Niemand gefunden</p>}
+          <ul>
+            {found.slice(0, rowLimit).map((person) => (
+              <li key={person.id}>
+                <PersonRow person={person} onSelect={onSelect} />
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </Modal>
