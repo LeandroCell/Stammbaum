@@ -42,14 +42,15 @@ test("shows what an import would do before replacing the tree", async ({ page, d
   await expect(card(page, /Eva Müller/)).toBeVisible();
 });
 
-test("brings an exported tree back", async ({ page }) => {
+test("brings an exported tree back", async ({ page, db }) => {
   await signIn(page);
   const download = page.waitForEvent("download");
   await chooseAction(page, "GEDCOM exportieren");
   const buffer = await readFile(await (await download).path());
   await page.locator("input[type=file]").setInputFiles({ name: "zurück.ged", mimeType: "text/plain", buffer });
   await page.getByRole("button", { name: "Stammbaum ersetzen" }).click();
-  await expect(card(page, /Ben Berger/)).toBeVisible();
+  await expect.poll(async () => (await loadTree(db)).revision).toBe(2);
+  expect((await loadTree(db)).tree.people.some(({ id }) => people.some((old) => old.id === id))).toBe(false);
   await card(page, /Max Berger/).click();
   const panel = page.getByRole("complementary", { name: "Person" });
   await expect(panel.getByRole("button", { name: /Anna Berger.*geb\. Vogel/ })).toBeAttached();

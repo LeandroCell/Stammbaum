@@ -27,6 +27,8 @@ interface TreeCanvasProps {
   isPhone?: boolean;
   // Room covered by the info panel: on the left, or on a phone at the bottom.
   coveredByPanel?: number;
+  // Every change brings the selected person into view again.
+  jumps?: number;
 }
 
 export function TreeCanvas({
@@ -40,6 +42,7 @@ export function TreeCanvas({
   edgeStyle = "elbow",
   isPhone = false,
   coveredByPanel = 0,
+  jumps,
 }: TreeCanvasProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -113,7 +116,7 @@ export function TreeCanvas({
     const node = selectedPersonId ? nodeById.get(selectedPersonId) : undefined;
     if (node && coveredByPanel) show(node, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the panel opens or shows someone else
-  }, [selectedPersonId, coveredByPanel]);
+  }, [selectedPersonId, coveredByPanel, jumps]);
 
   return (
     <>

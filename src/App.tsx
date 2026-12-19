@@ -117,6 +117,8 @@ function App() {
     formDraft.current = values;
   }, []);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  // Counts the jumps, so that one to the person already selected counts too.
+  const [jumps, setJumps] = useState(0);
   const [isListOpen, setIsListOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -245,6 +247,7 @@ function App() {
     const { nodes } = LAYOUTS[activeView](people, families, centerPersonId, { showSiblings });
     if (!nodes.some((node) => node.personId === personId)) setCenterPerson(personId);
     selectPerson(personId);
+    setJumps((count) => count + 1);
   }
 
   function handleDelete(personId: string) {
@@ -306,6 +309,7 @@ function App() {
           edgeStyle={EDGE_STYLES[activeView]}
           isPhone={isPhone}
           coveredByPanel={coveredByPanel}
+          jumps={jumps}
         />
       )}
 

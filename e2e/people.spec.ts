@@ -45,11 +45,59 @@ test("lists and searches thousands of people quickly", async ({ page, db }) => {
   await expect(list(page).getByRole("listitem").first()).toContainText(firstName);
   expect(Date.now() - start).toBeLessThan(3_000);
 
+  // The specification asks for 200 ms with 1,000 people; these are more.
+  const milliseconds = await page.getByLabel("Name suchen").evaluate(async (input: HTMLInputElement) => {
+    const from = performance.now();
+    input.select();
+    document.execCommand("insertText", false, "g");
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    return performance.now() - from;
+  });
+  expect(milliseconds).toBeLessThan(1_000);
+
   // Scrolling reaches everyone in the end.
   await page.getByLabel("Name suchen").fill("");
   const rows = list(page).getByRole("listitem");
   await expect(rows).toHaveCount(100);
   await rows.last().scrollIntoViewIfNeeded();
   await expect(rows).toHaveCount(200);
+  await expect(page.getByLabel("Name suchen")).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("brings someone already selected back into view", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page);
+  const max = page.getByRole("main").getByRole("button", { name: /Max Berger/ });
+  await max.click();
+  const { width, height } = page.viewportSize()!;
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.move(width * 0.6, height * 0.45);
+    await page.mouse.down();
+    await page.mouse.move(width * 0.6, 5, { steps: 5 });
+    await page.mouse.up();
+  }
+  await expect(max).not.toBeInViewport();
+  await openList(page);
+  await page.getByLabel("Name suchen").fill("max");
+  await list(page).getByRole("button", { name: /Max Berger/ }).click();
+  await expect(max).toBeInViewport({ ratio: 1 });
+});
+
+test("keeps the list usable in low windows and with large text", async ({ page }) => {
+  await signIn(page);
+  await openList(page);
+  for (const [width, height, fontSize] of [[360, 600, 32], [780, 360, 16], [640, 320, 24]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), fontSize);
+    const select = (await page.getByLabel("Sortieren").boundingBox())!;
+    expect(select.x + select.width).toBeLessThanOrEqual(width);
+    const last = list(page).getByRole("listitem").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    // Room for more than a single row.
+    const row = (await last.boundingBox())!;
+    const isFree = await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest("li")), [row.x + 20, row.y - row.height / 2]);
+    expect(isFree, `${width} × ${height}`).toBe(true);
+  }
 });

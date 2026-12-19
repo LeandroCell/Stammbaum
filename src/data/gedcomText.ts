@@ -41,6 +41,19 @@ function decodeAnsel(bytes: Uint8Array): string {
   return text.normalize("NFC");
 }
 
+// A few broken bytes must not spoil the whole file. Undefined if it is
+// another character set after all.
+function decodeDamagedUtf8(bytes: Uint8Array): string | undefined {
+  let raw = "";
+  for (const byte of bytes) raw += String.fromCharCode(byte);
+  // Programs that count bytes break long lines in the middle of a letter.
+  const joined = raw.replace(/([\xc2-\xf4][\x80-\xbf]{0,2})(\r?\n\s*\d+ CONC )([\x80-\xbf]+)/g, "$1$3$2");
+  const text = new TextDecoder().decode(Uint8Array.from(joined, (character) => character.charCodeAt(0)));
+  const broken = text.match(/\ufffd/g)?.length ?? 0;
+  const intact = text.match(/[^\0-\x7f\ufffd]/g)?.length ?? 0;
+  return intact > broken ? text : undefined;
+}
+
 export function decodeGedcom(bytes: Uint8Array): string {
   const [first, second] = bytes;
   if ((first === 0xff && second === 0xfe) || (first !== 0 && second === 0)) return new TextDecoder("utf-16le").decode(bytes);
@@ -51,10 +64,12 @@ export function decodeGedcom(bytes: Uint8Array): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
+    const text = decodeDamagedUtf8(bytes);
+    if (text) return text;
     const head = new TextDecoder("windows-1252").decode(bytes.subarray(0, 4000));
-    const name = head.match(/^\s*1 CHAR +(\S+)/m)?.[1].toUpperCase() ?? "";
+    const name = head.match(/^\s*1 CHAR +(.+)/m)?.[1].trim().toUpperCase() ?? "";
     if (name === "ANSEL") return decodeAnsel(bytes);
-    if (/^(IBM|OEM|CP ?(437|850)|MS-?DOS)/.test(name)) return decodeDos(bytes);
+    if (!name.includes("WINDOWS") && /^(IBM|OEM|CP ?(437|850)|MS-?DOS)/.test(name)) return decodeDos(bytes);
     return new TextDecoder(name.startsWith("MAC") ? "macintosh" : "windows-1252").decode(bytes);
   }
 }

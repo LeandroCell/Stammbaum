@@ -8,6 +8,7 @@ import { Avatar } from "../PersonCard/Avatar";
 import { PersonRow } from "../PersonCard/PersonRow";
 import { Lightbox } from "./Lightbox";
 import { useSheet } from "./useSheet";
+import { nameOf } from "../../domain/names";
 
 const ICON = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -47,7 +48,7 @@ function Panel({
   const [openPhotoIndex, setOpenPhotoIndex] = useState<number | null>(null);
   const { isFull, toggleFull, dragHandlers } = useSheet(panelRef, onClose);
   const isHidden = isCollapsed && !isPhone;
-  const fullName = `${person.firstName} ${person.lastName}`;
+  const fullName = nameOf(person);
   const photos = person.photos ?? [];
 
   // Screen readers and the keyboard continue in the panel. App puts the focus
@@ -244,7 +245,7 @@ function RelativesSections({ relatives, onSelect }: RelativesSectionsProps) {
     { title: "Partner", members: partners.map((person) => ({ person, note: undefined })) },
     ...children.map(({ otherParent, people }) => ({
       title:
-        needsNames && otherParent ? `Kinder mit ${otherParent.firstName} ${otherParent.lastName}` : "Kinder",
+        needsNames && otherParent ? `Kinder mit ${nameOf(otherParent)}` : "Kinder",
       members: people.map((person) => ({ person, note: undefined })),
     })),
   ];

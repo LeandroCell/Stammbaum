@@ -93,9 +93,9 @@ describe("export and import again", () => {
     const below = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     const pick = <T,>(...options: T[]) => options[below(options.length)];
     const text = () =>
-      pick("Über @ Feld/Wald", "Ø Ąż", "@I1@", "2 DATE 1890", "a".repeat(290), "O'Neill (der Ältere)", "👨‍👩‍👧 Müller");
+      pick("Über @ Feld/Wald", "Ø Ąż", "@I1@", "2 DATE 1890", "a".repeat(290), "O'Neill (der Ältere)", "Eva\u2028Maria", "👨‍👩‍👧 Müller");
     const long = () =>
-      pick(undefined, "kurz", "x@y ".repeat(120) + "Ende", "👍".repeat(300), "eins\n\n  zwei  \n1 NAME drei\n" + "ö ".repeat(400) + ".");
+      pick(undefined, "kurz", "Absatz 1\u2028Absatz 2\u2029", "x@y ".repeat(120) + "Ende", "👍".repeat(300), "eins\n\n  zwei  \n1 NAME drei\n" + "ö ".repeat(400) + ".");
     const date = () =>
       pick(undefined, "1890", "1890-05", "1890-05-03", "um 1890", "vor 1890-05", "nach 1890-05-03", "1889–1891", "ca. 1890", "unbekannt", "12.3.1890");
     for (let round = 0; round < 200; round++) {
@@ -117,7 +117,12 @@ describe("export and import again", () => {
         const partnerIds = pick([a, b], [a], []).filter(Boolean);
         const childrenIds = children.slice(0, below(4));
         return { id: `f${i}`, partnerIds, childrenIds, ...(childrenIds.length > 0 && pick({}, { isPartnership: false as const })) };
-      }).filter((family) => family.partnerIds.length + family.childrenIds.length > 1);
+      }).filter((family, index, all) => {
+        // The import joins families of the same couple.
+        const couple = (f: Family) => [...f.partnerIds].sort().join();
+        const isFirst = family.partnerIds.length < 2 || all.findIndex((f) => couple(f) === couple(family)) === index;
+        return isFirst && family.partnerIds.length + family.childrenIds.length > 1;
+      });
       const tree = { people, families };
       expect(comparable(roundTrip(tree))).toEqual(comparable(tree));
     }

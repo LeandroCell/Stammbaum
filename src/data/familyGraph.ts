@@ -6,9 +6,8 @@ export interface FamilyMaps {
   familiesByPartnerId: Map<string, Family[]>;
 }
 
-// ponytail: assumes a person is a child in at most one family (no known
-// double-adoption cases in the sample data). Extend familyByChildId to a
-// Map<string, Family[]> if that ever needs to be modeled.
+// Someone can be a child in two families, such as an adoptive one. The first
+// is the one shown, as in parentsOf and relativesOf.
 export function buildFamilyMaps(people: Person[], families: Family[]): FamilyMaps {
   const peopleById = new Map(people.map((p) => [p.id, p]));
   const familyByChildId = new Map<string, Family>();
@@ -16,7 +15,7 @@ export function buildFamilyMaps(people: Person[], families: Family[]): FamilyMap
 
   for (const family of families) {
     for (const childId of family.childrenIds) {
-      familyByChildId.set(childId, family);
+      if (!familyByChildId.has(childId)) familyByChildId.set(childId, family);
     }
     for (const partnerId of family.partnerIds) {
       const existing = familiesByPartnerId.get(partnerId) ?? [];

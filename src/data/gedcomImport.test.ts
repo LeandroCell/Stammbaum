@@ -164,4 +164,85 @@ describe("what other programs write", () => {
       Taufen: 2,
     });
   });
+
+  it("counts whatever it doesn't know, wherever it stands", () => {
+    const { skipped } = parseGedcom(
+      [
+        "0 @I1@ INDI", "1 NAME Eva /Alt/", "2 NICK Evi", "1 NAME Evchen //", "2 TYPE aka", "1 BIRT", "2 AGNC Standesamt", "1 BIRT", "1 _HOBBY Tanzen", "1 CHAN",
+        "0 @I2@ INDI", "0 @I3@ INDI",
+        "0 @F1@ FAM", "1 HUSB @I1@", "1 WIFE @I2@", "1 WIFE @I3@", "1 CHIL @I9@", "1 NOTE Zur Familie", "1 DIV",
+        "0 @N5@ NOTE Niemandem zugeordnet",
+      ].join("\n")
+    );
+    expect(skipped).toEqual({
+      Spitznamen: 1,
+      "weitere Namen": 1,
+      "weitere Geburtsangaben": 1,
+      "weitere Partner": 1,
+      "Verweise ins Leere": 1,
+      "Trennungen kinderloser Paare": 1,
+      "Notizen und Quellen ohne Person": 1,
+      "Sonstige Angaben": 3,
+    });
+  });
+
+  it("skips nothing of its own export", async () => {
+    const { people, families } = await import("./sampleData");
+    const { exportGedcom } = await import("./gedcomExport");
+    expect(parseGedcom(exportGedcom(people, families)).skipped).toEqual({});
+  });
+
+  it("takes over notes and sources of birth and death", () => {
+    const { biography, sources, deathDate } = person(
+      "1 BIRT", "2 NOTE Hausgeburt", "2 SOUR @S1@", "3 PAGE Seite 12,", "4 CONC  Zeile 4", "3 DATA", "4 TEXT Abschrift",
+      "1 DEAT", "2 CAUS Fieber", "2 SOUR @S1@", "3 PAGE Seite 12, Zeile 4", "3 DATA", "4 TEXT Abschrift",
+      "0 @S1@ SOUR", "1 ABBR Kirchenbuch", "1 AUTH Pfarrer Alt"
+    );
+    expect(biography).toBe("Zur Geburt: Hausgeburt\nTodesursache: Fieber");
+    expect(deathDate).toBe("unbekannt");
+    expect(sources).toMatchObject([{ title: "Kirchenbuch", note: "Pfarrer Alt\nSeite 12, Zeile 4\nAbschrift" }]);
+    expect(sources).toHaveLength(1);
+  });
+
+  it("drops pointers to nothing instead of showing them", () => {
+    const { biography, sources } = person("1 NOTE @N9@", "1 SOUR @S9@");
+    expect([biography, sources]).toEqual([undefined, undefined]);
+  });
+
+  it.each([
+    [["1 NAME", "2 GIVN Anna", "2 SURN Müller"]],
+    [["1 NAME Anna Müller", "2 SURN Müller"]],
+  ])("reads names from their parts: %j", (lines) => {
+    expect(person(...lines)).toMatchObject({ firstName: "Anna", lastName: "Müller" });
+  });
+
+  it("never cuts an emoji in half or keeps the character 0", () => {
+    const { sources, biography } = person(`1 SOUR ${"x".repeat(99)}${"👍".repeat(200)}`, "1 NOTE a\0b");
+    expect(sources![0].title).toBe(`${"x".repeat(99)}👍 …`);
+    expect(biography).toBe("ab");
+  });
+
+  describe("with several families", () => {
+    const people = [1, 2, 3, 4].map((n) => `0 @I${n}@ INDI\n1 NAME P${n}`);
+
+    it("joins a couple that stands in the file twice", () => {
+      const twice = ["@F1@ FAM\n1 DIV Y\n1 CHIL @I3@", "@F2@ FAM\n1 CHIL @I4@"].map((f) => `0 ${f}\n1 HUSB @I1@\n1 WIFE @I2@`);
+      const { families } = parseGedcom([...people, ...twice].join("\n"));
+      expect(families).toHaveLength(1);
+      expect(families[0].childrenIds).toHaveLength(2);
+      expect(families[0]).not.toHaveProperty("isPartnership");
+    });
+
+    it("puts the birth family before the adoptive one", () => {
+      const child = "0 @I5@ INDI\n1 FAMC @F1@\n2 PEDI adopted\n1 FAMC @F2@";
+      const both = [1, 2].map((n) => `0 @F${n}@ FAM\n1 HUSB @I${n}@\n1 CHIL @I5@`);
+      const tree = parseGedcom([...people, child, ...both].join("\n"));
+      expect(tree.families.map(({ partnerIds }) => tree.people.find((p) => p.id === partnerIds[0])!.firstName)).toEqual(["P2", "P1"]);
+    });
+
+    it("believes a file that says there was no divorce", () => {
+      const family = "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n1 DIV N";
+      expect(parseGedcom([...people, family].join("\n")).families[0]).not.toHaveProperty("isPartnership");
+    });
+  });
 });

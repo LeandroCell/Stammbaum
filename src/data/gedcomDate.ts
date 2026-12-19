@@ -27,7 +27,7 @@ function toPlain(date: string): string | undefined {
 
 export function fromGedcomDate(raw: string): string | undefined {
   const text = raw.trim().replace(/\s+/g, " ").replace(/^@#DGREGORIAN@ /i, "");
-  const phrase = text.match(/^\((.*)\)$/)?.[1];
+  const phrase = text.match(/^\((.*)\)$/s)?.[1];
   if (phrase !== undefined) return phrase.trim() || undefined;
 
   const [, word, rest] = text.match(/^(ABT|CAL|EST|BEF|AFT)\.? (.+)$/i) ?? [];

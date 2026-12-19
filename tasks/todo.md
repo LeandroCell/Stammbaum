@@ -41,7 +41,7 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **4.4 Mehrere Partner im Formular (D5).** Prüfung: hinzufügen, entfernen, Kinder behalten ihre Eltern.
 - [x] **4.5 Besserer GEDCOM-Austausch (D7).** Geburtsname, „um 1890“, lange Notizen, ältere Zeichensätze. Beendete Partnerschaften (`isPartnership: false`) bleiben erhalten. Prüfung: Export und Import ergeben dieselben Daten.
 - [x] **4.6 Leerer Baum und Import mit Vorschau (B5, D8).** Prüfung: Abbrechen ändert nichts.
-- [ ] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
+- [x] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
 
 ## Phase 5: Dateien und Stände
 - [ ] **5.1 Dateien speichern und ausliefern (C1, C3).** Prüfung: 401 ohne Sitzung, getarnte und zu große Dateien abgelehnt.

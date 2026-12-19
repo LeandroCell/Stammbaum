@@ -26,10 +26,18 @@ export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
     <Modal
       onDismiss={onClose}
       aria-labelledby="people-title"
-      className="rise h-dvh max-h-none w-screen max-w-none bg-card sm:h-[80dvh] sm:w-full sm:max-w-lg sm:rounded-[22px]"
+      className="rise h-dvh max-h-none w-screen max-w-none bg-card sm:h-[80dvh] sm:w-full sm:max-w-lg sm:rounded-[22px] [container-type:size] [@media(max-height:560px)]:h-dvh"
     >
-      <div className="flex h-full flex-col">
-        <div className="shrink-0 px-5 pt-4 pb-3">
+      {/* The head stays in place unless it would take most of the room,
+          in a low window or with large text. */}
+      <div
+        className="h-full overflow-y-auto overscroll-contain [@container(min-height:35rem)]:scroll-pt-60"
+        onScroll={({ currentTarget: { scrollTop, clientHeight, scrollHeight } }) => {
+          const isNearEnd = scrollTop + 2 * clientHeight > scrollHeight;
+          if (isNearEnd && rowLimit < found.length) setRowLimit(rowLimit + ROWS_AT_ONCE);
+        }}
+      >
+        <div className="top-0 z-10 border-b border-fill bg-card px-5 pt-4 pb-3 [@container(min-height:35rem)]:sticky">
           <div className="flex items-center justify-between gap-2">
             <h2 id="people-title" className="text-[1.375rem] leading-tight font-semibold">
               Alle Personen
@@ -57,12 +65,12 @@ export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
             <p role="status" className="text-ink-2 tabular-nums">
               {found.length === people.length ? countPeople(people.length) : `${found.length} von ${people.length}`}
             </p>
-            <label className="flex items-center gap-2 text-ink-2">
+            <label className="flex max-w-full flex-wrap items-center gap-x-2 text-ink-2">
               Sortieren
               <select
                 value={order}
                 onChange={(event) => setOrder(event.target.value as PeopleOrder)}
-                className="field mt-0 w-auto"
+                className="field mt-0 w-auto max-w-full"
               >
                 <option value="name">Nachname</option>
                 <option value="birth">Geburtsjahr</option>
@@ -70,13 +78,7 @@ export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
             </label>
           </div>
         </div>
-        <div
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-fill p-3"
-          onScroll={({ currentTarget: { scrollTop, clientHeight, scrollHeight } }) => {
-            const isNearEnd = scrollTop + 2 * clientHeight > scrollHeight;
-            if (isNearEnd && rowLimit < found.length) setRowLimit(rowLimit + ROWS_AT_ONCE);
-          }}
-        >
+        <div className="p-3">
           {found.length === 0 && <p className="px-2 py-3 text-ink-2">Niemand gefunden</p>}
           <ul>
             {found.slice(0, rowLimit).map((person) => (

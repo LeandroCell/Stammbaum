@@ -2,6 +2,7 @@ import { useEffect, useState, type FocusEvent } from "react";
 import type { Person } from "../../data/types";
 import { yearOf } from "../../domain/lifespan";
 import { searchPeople } from "../../domain/search";
+import { nameOf } from "../../domain/names";
 
 interface PersonPickerProps {
   label: string;
@@ -15,7 +16,7 @@ const MAX_RESULTS = 50;
 
 export function personLabel(person: Person): string {
   const year = yearOf(person.birthDate);
-  return year ? `${person.firstName} ${person.lastName} (${year})` : `${person.firstName} ${person.lastName}`;
+  return year ? `${nameOf(person)} (${year})` : nameOf(person);
 }
 
 // ponytail: click/type-driven combobox, no arrow-key navigation of the

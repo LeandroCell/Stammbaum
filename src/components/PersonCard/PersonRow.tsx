@@ -2,6 +2,7 @@ import type { Person } from "../../data/types";
 import { formatYears } from "../../domain/lifespan";
 import { Avatar } from "./Avatar";
 import { GenderSign } from "./GenderSign";
+import { nameOf } from "../../domain/names";
 
 interface PersonRowProps {
   person: Person;
@@ -22,7 +23,7 @@ export function PersonRow({ person, note, onSelect }: PersonRowProps) {
       <Avatar person={person} className="h-[40px] w-[40px] text-[13px]" />
       <span className="min-w-0 flex-1">
         <span className="block break-words">
-          {person.firstName} {person.lastName}
+          {nameOf(person)}
         </span>
         <span className="flex items-center gap-[5px] text-[0.875rem] text-ink-2 tabular-nums">
           <GenderSign gender={person.gender} />

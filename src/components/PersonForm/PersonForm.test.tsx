@@ -36,6 +36,22 @@ describe("PersonForm", () => {
     expect(screen.getByLabelText(/Nachname/)).toHaveValue("Berger");
   });
 
+  it("is content with one name, and with none for someone who never had any", async () => {
+    const props = { mode: "edit" as const, people, onCancel: () => {} };
+    for (const names of [{ firstName: "Anna" }, {}]) {
+      const onSubmit = vi.fn();
+      const { unmount } = render(<PersonForm {...props} initialValues={{ ...emptyPersonFormValues(), ...names }} onSubmit={onSubmit} />);
+      await userEvent.type(screen.getByLabelText("Geburtsort"), "Kiel");
+      await userEvent.click(screen.getByText("Speichern"));
+      expect(onSubmit).toHaveBeenCalledOnce();
+      unmount();
+    }
+    const onSubmit = vi.fn();
+    render(<PersonForm {...props} mode="create" initialValues={emptyPersonFormValues()} onSubmit={onSubmit} />);
+    await userEvent.click(screen.getByText("Speichern"));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("shows a date that is no complete calendar date", () => {
     const values = { ...emptyPersonFormValues(), birthDate: "um 1890", deathDate: "1950-01-02" };
     render(<PersonForm mode="edit" people={people} initialValues={values} onSubmit={() => {}} onCancel={() => {}} />);

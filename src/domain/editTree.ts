@@ -64,9 +64,10 @@ export function deletePerson(tree: Tree, id: string): Tree {
 }
 
 export function partnersOf(tree: Tree, id: string): string[] {
-  return tree.families
+  const partnerIds = tree.families
     .filter((family) => family.partnerIds.includes(id) && family.isPartnership !== false)
     .flatMap((family) => family.partnerIds.filter((partnerId) => partnerId !== id));
+  return [...new Set(partnerIds)];
 }
 
 export function parentsOf(tree: Tree, id: string): { fatherId?: string; motherId?: string } {

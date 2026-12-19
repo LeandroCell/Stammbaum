@@ -7,6 +7,7 @@ import { parseGedcom } from "./gedcomImport";
 import { decodeGedcom } from "./gedcomText";
 import { repository } from "./repository";
 import type { Family, Person, StoredTree, Tree } from "./types";
+import { nameOf } from "../domain/names";
 
 // "conflict": someone else saved first; nothing is saved until the user
 // decides through resolveConflict.
@@ -101,6 +102,9 @@ const signedOut = {
 // every real browser, but this project's test environment (jsdom) doesn't
 // implement Blob.arrayBuffer() yet, and FileReader is the one that's testable
 // there too.
+// Vercel refuses requests above 4.5 MB.
+const MAX_TREE_BYTES = 4_300_000;
+
 function readBytes(file: File): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -285,14 +289,14 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
 
     savePerson: (personEdit) => {
       const before = get().people.find((p) => p.id === personEdit.id);
-      const { firstName, lastName } = { ...before, ...personEdit.fields };
-      const label = `${firstName} ${lastName} ${before ? "geändert" : "angelegt"}`;
+      const name = nameOf({ firstName: "", lastName: "", ...before, ...personEdit.fields });
+      const label = `${name} ${before ? "geändert" : "angelegt"}`;
       return edit({ label, apply: (tree) => savePerson(tree, personEdit) });
     },
 
     deletePerson: (personId) => {
       const person = get().people.find((p) => p.id === personId);
-      const label = `${person?.firstName} ${person?.lastName} gelöscht`;
+      const label = `${person ? nameOf(person) : "Person"} gelöscht`;
       return edit({ label, apply: (tree) => deletePerson(tree, personId) });
     },
 
@@ -317,6 +321,9 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       try {
         const { skipped, ...tree } = parseGedcom(decodeGedcom(await readBytes(file)));
         checkTree(tree);
+        if (new Blob([JSON.stringify(tree)]).size > MAX_TREE_BYTES) {
+          throw new Error("Der Stammbaum in dieser Datei ist zu groß, um ihn zu speichern.");
+        }
         // Meanwhile someone may have signed out.
         if (get().hasLoaded) set({ importPreview: { fileName: file.name, tree, skipped } });
       } catch (err) {

@@ -41,12 +41,12 @@ export function formatYears(person: Person, currentYear: number): string {
   return lifespanOf(person, currentYear)?.to === undefined ? `${birth} – ?` : birth;
 }
 
-// "3. Mai 1890", or just the year if the day isn't known.
+// "3. Mai 1890", "Mai 1890" or "1890", as far as the day is known.
 function formatPlainDate(date: string): string | undefined {
   const [, year, month, day] = date.match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/) ?? [];
-  if (!year || !month || !day) return year;
-  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).toLocaleDateString("de-DE", {
-    day: "numeric",
+  if (!year || !month) return year;
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day ?? 1))).toLocaleDateString("de-DE", {
+    day: day ? "numeric" : undefined,
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -58,10 +58,10 @@ function formatDate(date?: string): string | undefined {
   const written = asWritten(date);
   if (!written) return undefined;
   const plain = formatPlainDate(written);
-  if (plain) return plain.length > 4 ? `am ${plain}` : plain;
+  if (plain) return /^\d{4}$/.test(plain) ? plain : `${/^\d/.test(plain) ? "am" : "im"} ${plain}`;
   const [, word, rest = ""] = written.match(/^(um|vor|nach) (.+)$/) ?? [];
   const approximate = formatPlainDate(rest);
-  if (approximate) return `${word} ${word !== "um" && approximate.length > 4 ? "dem " : ""}${approximate}`;
+  if (approximate) return `${word} ${word !== "um" && /^\d{1,2}\./.test(approximate) ? "dem " : ""}${approximate}`;
   const [from, to, ...more] = written.split("–").map(formatPlainDate);
   if (from && to && more.length === 0) return `zwischen ${from} und ${to}`;
   return `(${written})`;

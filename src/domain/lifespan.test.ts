@@ -41,7 +41,8 @@ describe("formatYears", () => {
 describe("describeLife", () => {
   it.each([
     [{ birthDate: "1994-05-14", birthPlace: "Lübeck" }, ["Geboren am 14. Mai 1994 in Lübeck"]],
-    [{ birthDate: "1902", deathDate: "1979-01" }, ["Geboren 1902", "Gestorben 1979"]],
+    [{ birthDate: "1902", deathDate: "1979-01" }, ["Geboren 1902", "Gestorben im Januar 1979"]],
+    [{ birthDate: "nach 1890-05" }, ["Geboren nach Mai 1890"]],
     [{ birthPlace: "Kiel", deathPlace: "Bonn" }, ["Geboren in Kiel", "Gestorben in Bonn"]],
     [
       { birthDate: "BET 1889 AND 1891", birthPlace: "Kiel", deathDate: "(im Krieg)" },

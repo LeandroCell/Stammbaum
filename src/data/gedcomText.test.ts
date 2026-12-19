@@ -10,6 +10,7 @@ describe("decodeGedcom", () => {
     // "Müß" in each of them.
     ["ANSEL", file("ANSEL", 0x4d, 0xe8, 0x75, 0xcf)],
     ["ANSI", file("ANSI", 0x4d, 0xfc, 0xdf)],
+    ["IBM WINDOWS", file("IBM WINDOWS", 0x4d, 0xfc, 0xdf)],
     ["IBMPC", file("IBMPC", 0x4d, 0x81, 0xe1)],
     ["MACINTOSH", file("MACINTOSH", 0x4d, 0x9f, 0xa7)],
     ["no known one", file("QUATSCH", 0x4d, 0xfc, 0xdf)],
@@ -17,6 +18,12 @@ describe("decodeGedcom", () => {
     ["UTF-8 that claims to be ANSEL", file("ANSEL", 0x4d, 0xc3, 0xbc, 0xc3, 0x9f)],
   ])("reads %s", (_name, data) => {
     expect(nameIn(data)).toBe("Müß");
+  });
+
+  it("reads UTF-8 although a few bytes are broken", () => {
+    const utf8 = (text: string) => [...new TextEncoder().encode(text)];
+    const data = new Uint8Array([...utf8("1 NOTE Jörg M"), 0xc3, ...utf8("\n2 CONC "), 0xbc, ...utf8("ller, Größe "), 0xff]);
+    expect(decodeGedcom(data)).toBe("1 NOTE Jörg Mü\n2 CONC ller, Größe \ufffd");
   });
 
   it.each([true, false])("reads UTF-16, little endian: %s", (isLittle) => {

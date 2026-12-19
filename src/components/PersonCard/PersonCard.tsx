@@ -3,6 +3,7 @@ import type { Person } from "../../data/types";
 import { formatYears } from "../../domain/lifespan";
 import { Avatar } from "./Avatar";
 import { GenderSign } from "./GenderSign";
+import { nameOf } from "../../domain/names";
 
 export const CARD_WIDTH = 196;
 export const CARD_HEIGHT = 76;
@@ -39,7 +40,7 @@ export const PersonCard = memo(function PersonCard({
       <Avatar person={person} className="h-[40px] w-[40px] text-[13px]" />
       <span className="min-w-0 self-center leading-tight">
         <span className="block truncate text-[15px] font-medium">
-          {person.firstName} {person.lastName}
+          {nameOf(person)}
         </span>
         <span className="mt-[2px] flex items-center gap-[5px] text-[13px] text-ink-2 tabular-nums">
           <GenderSign gender={person.gender} />

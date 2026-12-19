@@ -135,6 +135,9 @@ export function PersonForm({
     update("partnerIds", partnerId ? [...others.slice(0, index), partnerId, ...others.slice(index)] : others);
   }
 
+  // One name is enough, and someone imported without any can be saved too.
+  const needsName = mode === "create" || Boolean(initialValues.firstName || initialValues.lastName);
+
   return (
     <Modal
       aria-labelledby="person-form-title"
@@ -151,18 +154,18 @@ export function PersonForm({
 
         <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto overscroll-contain px-5 pb-6 sm:grid-cols-2 sm:px-6">
           <label className="label">
-            Vorname*
+            Vorname
             <input
-              required
+              required={needsName && !values.lastName.trim()}
               value={values.firstName}
               onChange={(e) => update("firstName", e.target.value)}
               className="field"
             />
           </label>
           <label className="label">
-            Nachname*
+            Nachname
             <input
-              required
+              required={needsName && !values.firstName.trim()}
               value={values.lastName}
               onChange={(e) => update("lastName", e.target.value)}
               className="field"

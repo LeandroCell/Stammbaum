@@ -3,6 +3,7 @@ import type { Person } from "../../data/types";
 import { yearOf } from "../../domain/lifespan";
 import { Modal } from "../Modal/Modal";
 import { countPeople } from "../PeopleDialog/PeopleDialog";
+import { nameOf } from "../../domain/names";
 
 interface ImportDialogProps {
   preview: ImportPreview;
@@ -25,7 +26,7 @@ function describeBirths(people: Person[]): string | undefined {
 export function ImportDialog({ preview, currentCount, onExport, onImport, onCancel }: ImportDialogProps) {
   const { people, families } = preview.tree;
   const skipped = Object.entries(preview.skipped).map(([name, count]) => `${name} (${count})`);
-  const names = people.slice(0, MAX_NAMES).map(({ firstName, lastName }) => `${firstName} ${lastName}`.trim() || "ohne Namen");
+  const names = people.slice(0, MAX_NAMES).map(nameOf);
   const isEmpty = currentCount === 0;
   return (
     <Modal
