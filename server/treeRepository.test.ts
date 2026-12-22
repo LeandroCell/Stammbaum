@@ -60,6 +60,14 @@ describe.each([
     expect(await repository.listSnapshots()).toHaveLength(3);
   });
 
+  it("deletes all earlier states and leaves the tree alone", async () => {
+    const repository = await create();
+    await repository.save(withErika, 0);
+    await repository.deleteSnapshots();
+    expect(await repository.listSnapshots()).toEqual([]);
+    expect(await repository.load()).toEqual({ revision: 1, tree: withErika });
+  });
+
   it("restores nothing over a newer revision or from a missing snapshot", async () => {
     const repository = await create();
     await repository.save(withErika, 0);

@@ -3,7 +3,7 @@ import type { Db } from "./db.js";
 import { sendFile, storeFile } from "./files.js";
 import { HttpError, json, readJson } from "./http.js";
 import { createSessions, type Session, verifyWithLimit } from "./session.js";
-import { listSnapshots, loadTree, restoreSnapshot, saveTree } from "./tree.js";
+import { deleteSnapshots, listSnapshots, loadTree, restoreSnapshot, saveTree } from "./tree.js";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, setPassword } from "./users.js";
 
 interface AppOptions {
@@ -92,6 +92,12 @@ const routes: Record<string, Record<string, Route>> = {
   },
   "/api/snapshots": {
     GET: { handle: async ({ db }) => json(200, await listSnapshots(db)) },
+    DELETE: {
+      handle: async ({ db }) => {
+        await deleteSnapshots(db);
+        return json(200, { ok: true });
+      },
+    },
   },
   "/api/restorations": {
     POST: {

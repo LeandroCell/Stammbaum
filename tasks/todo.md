@@ -46,7 +46,9 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 ## Phase 5: Dateien und Stände
 Stand 2026-12-22: Block 1 (5.1 bis 5.3) ist fertig, Zweig `feat/dateien`, noch nicht veröffentlicht. Weiter mit Block 2 ab 5.4.
 
-- Dateien liegen in `files`, der Baum enthält nur `/api/files/<Kennung>` (`src/domain/links.ts`). `uploaded_at` ist für 5.5 gedacht: Eine Datei ist schon hochgeladen, bevor die Person gespeichert ist, darum darf das Aufräumen frische Dateien nicht löschen.
+- Dateien liegen in `files`, der Baum enthält nur `/api/files/<Kennung>` (`src/domain/links.ts`).
+- Aufgeräumt wird nach jedem Speichern, das einen Stand sichert, und beim Löschen aller Stände (`removeUnusedFiles` in `server/files.ts`). Nie gespeicherte Dateien bleiben 30 Tage, so lange wie eine Anmeldung. Wer ein Formular länger offen lässt, müsste das Foto erneut hochladen.
+- Nicht geprüft: echte Gleichzeitigkeit von Speichern, Wiederherstellen und Löschen. PGlite kennt nur eine Verbindung; die Sperren sind durchdacht, aber nur gegen echtes Postgres nachweisbar.
 - Ältere Stände: `tree_snapshots`, geschrieben nur in `replaceTree` (`server/tree.ts`). Datum und Benutzer in der Liste sind die des gesicherten Standes selbst, nicht die der Sicherung. Vor Import und Wiederherstellen speichert die Oberfläche erst alles Offene, sonst fehlte es im gesicherten Stand.
 - Der GitHub-Lauf für `7b72745` war rot: Ein einzelner Ansichtswechsel in WebKit dauerte auf dem ausgelasteten Rechner 623 ms. Der Test wertet jetzt den mittleren von fünf Wechseln je Richtung, Grenze weiter 200 ms. Bestätigt erst der nächste Lauf auf GitHub.
 - Vor dem Veröffentlichen: `npm run db:setup` und die Abfrage aus docs/DEPLOYMENT.md, Abschnitt 3.
@@ -59,7 +61,7 @@ Stand 2026-12-22: Block 1 (5.1 bis 5.3) ist fertig, Zweig `feat/dateien`, noch n
 - [x] **5.3 PDFs und Quellen im Formular (C3).** Prüfung: Hochladen, Öffnen, Entfernen. Nach 5.1.
 - [x] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 5.1 bis 5.3 am 2026-12-22, keine Sicherheitslücke, Befunde mit Tests behoben.
 - [x] **5.4 Ältere Stände sichern und wiederherstellen (B4).** Prüfung: Import, dann Wiederherstellen ergibt den vorherigen Stand samt Fotos. Nach 5.1.
-- [ ] **5.5 Aufräumen (C4) und alle älteren Stände löschen.** Prüfung: verwendete Dateien bleiben immer erhalten. Nach 5.4.
+- [x] **5.5 Aufräumen (C4) und alle älteren Stände löschen.** Prüfung: verwendete Dateien bleiben immer erhalten. Nach 5.4.
 - [ ] **5.6 Belastungsprobe.** 1.000 Personen, 300 Fotos. Prüfung: jede Anfrage unter 4,5 MB, Suche unter 200 ms. Nach 5.5.
 - [ ] **Stopp 5:** Review, `pruefer`, Bericht.
 

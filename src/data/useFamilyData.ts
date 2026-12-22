@@ -68,9 +68,10 @@ interface FamilyDataState {
   // Replaces the whole tree by the previewed one.
   applyImport: () => Promise<void>;
   cancelImport: () => void;
-  // Both reject with a message for the user.
+  // All three reject with a message for the user.
   listSnapshots: () => Promise<Snapshot[]>;
   restoreSnapshot: (snapshotId: number) => Promise<void>;
+  deleteSnapshots: () => Promise<void>;
   retrySaving: () => Promise<void>;
   // "keepMine" leaves out the edits listed as dropped.
   resolveConflict: (choice: "keepMine" | "discardMine") => Promise<void>;
@@ -331,6 +332,8 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     cancelImport: () => set({ importPreview: null }),
 
     listSnapshots: () => orLogin(repository.listSnapshots()),
+
+    deleteSnapshots: () => orLogin(repository.deleteSnapshots()),
 
     restoreSnapshot: async (snapshotId) => {
       await finishSaving();

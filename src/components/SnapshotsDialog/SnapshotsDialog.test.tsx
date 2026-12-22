@@ -13,6 +13,7 @@ function renderDialog(props: Partial<Parameters<typeof SnapshotsDialog>[0]> = {}
     currentCount: 3,
     onLoad: vi.fn().mockResolvedValue(snapshots),
     onRestore: vi.fn().mockResolvedValue(undefined),
+    onDeleteAll: vi.fn().mockResolvedValue(undefined),
     onClose: vi.fn(),
     ...props,
   };
@@ -56,6 +57,20 @@ describe("SnapshotsDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Der Server ist nicht erreichbar.");
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Wiederherstellen" })).toBeEnabled();
+  });
+
+  it("deletes all states only after a confirmation and then shows none", async () => {
+    const onLoad = vi.fn().mockResolvedValueOnce(snapshots).mockResolvedValue([]);
+    const { onDeleteAll, onClose } = renderDialog({ onLoad });
+    await userEvent.click(await screen.findByRole("button", { name: "Alle älteren Stände löschen" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("nicht rückgängig");
+    expect(onDeleteAll).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Endgültig löschen" }));
+    expect(onDeleteAll).toHaveBeenCalledOnce();
+    expect(await screen.findByText("Noch kein Stand gesichert")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Alle älteren Stände löschen" })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("explains a missing list and tries again", async () => {

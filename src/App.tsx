@@ -92,6 +92,7 @@ function App() {
   const cancelImport = useFamilyData((s) => s.cancelImport);
   const listSnapshots = useFamilyData((s) => s.listSnapshots);
   const restoreSnapshot = useFamilyData((s) => s.restoreSnapshot);
+  const deleteSnapshots = useFamilyData((s) => s.deleteSnapshots);
   const clearError = useFamilyData((s) => s.clearError);
   const isImporting = useFamilyData((s) => s.isLoading);
   const error = useFamilyData((s) => s.error);
@@ -351,6 +352,7 @@ function App() {
           currentCount={people.length}
           onLoad={listSnapshots}
           onRestore={restoreSnapshot}
+          onDeleteAll={deleteSnapshots}
           onClose={() => setAreSnapshotsOpen(false)}
         />
       )}

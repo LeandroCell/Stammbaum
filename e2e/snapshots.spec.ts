@@ -79,3 +79,17 @@ test("shows someone else's change instead of restoring over it", async ({ page, 
   await expect(list(page)).toBeHidden();
   await expect(card(page, /Moritz Berger/)).toBeVisible();
 });
+
+test("deletes all earlier states for good", async ({ page, db }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page);
+  await chooseAction(page, "Ältere Stände");
+  await expect(states(page)).toHaveCount(1);
+  await list(page).getByRole("button", { name: "Alle älteren Stände löschen" }).click();
+  await expectAccessible(page);
+  await confirmation(page).getByRole("button", { name: "Endgültig löschen" }).click();
+  await expect(list(page)).toContainText("Noch kein Stand gesichert");
+  expect(await db.query("SELECT 1 FROM tree_snapshots")).toEqual([]);
+  await list(page).getByRole("button", { name: "Schließen" }).click();
+  await expect(card(page, /Max Berger/)).toBeVisible();
+});

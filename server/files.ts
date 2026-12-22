@@ -52,6 +52,27 @@ export async function sendFile(db: Db, request: Request): Promise<Response> {
   return new Response(Buffer.from(file.content, "base64"), { headers });
 }
 
+// A file is uploaded before the person it belongs to is saved. A form can stay
+// open for as long as a session lasts, 30 days.
+const UNSAVED_DAYS = 30;
+
+// Finds them anywhere in the tree, so that a new kind of file can't be missed.
+export const FILE_LINKS_IN_TREE = `jsonb_path_query(tree, '$.** ? (@ starts with "/api/files/")') #>> '{}'`;
+
+// Deletes files that neither the tree nor an earlier state refers to. One
+// statement, so a link moving from the one to the other is always seen.
+// `releasedLinks` were saved once, so for them no form can be open.
+export async function removeUnusedFiles(db: Db, releasedLinks: string[] = []): Promise<void> {
+  await db.query(
+    `DELETE FROM files
+     WHERE (uploaded_at < now() - make_interval(days => $1) OR '/api/files/' || id = ANY($2::text[]))
+       AND '/api/files/' || id NOT IN (
+         SELECT ${FILE_LINKS_IN_TREE} FROM (SELECT tree FROM tree_state UNION ALL SELECT tree FROM tree_snapshots) AS kept
+       )`,
+    [UNSAVED_DAYS, releasedLinks]
+  );
+}
+
 async function readPart(form: FormData, name: string): Promise<Buffer | undefined> {
   const part = form.get(name);
   return part instanceof Blob ? Buffer.from(await part.arrayBuffer()) : undefined;

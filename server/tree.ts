@@ -3,6 +3,7 @@ import type { Snapshot, StoredTree, Tree } from "../src/data/types.js";
 import { TreeError } from "../src/domain/editTree.js";
 import { checkRelations, treeSchema } from "../src/domain/treeSchema.js";
 import type { Db } from "./db.js";
+import { FILE_LINKS_IN_TREE, removeUnusedFiles } from "./files.js";
 import { HttpError } from "./http.js";
 
 const MAX_SNAPSHOTS = 50;
@@ -48,11 +49,11 @@ function replaceTree(newTree: string): string {
   return `
     WITH base AS (
       SELECT * FROM tree_state WHERE revision = $1 FOR UPDATE
-    ), new AS (
+    ), next AS (
       ${newTree}
     ), written AS (
-      UPDATE tree_state SET tree = new.tree, revision = revision + 1, updated_at = now(), updated_by = $2
-      FROM new RETURNING revision
+      UPDATE tree_state SET tree = next.tree, revision = revision + 1, updated_at = now(), updated_by = $2
+      FROM next RETURNING revision
     ), kept AS (
       INSERT INTO tree_snapshots (tree, saved_at, saved_by)
       SELECT base.tree, base.updated_at, base.updated_by FROM base, written
@@ -65,25 +66,57 @@ function replaceTree(newTree: string): string {
       WHERE EXISTS (SELECT FROM kept)
         AND id IN (SELECT id FROM tree_snapshots ORDER BY id DESC OFFSET ${MAX_SNAPSHOTS - 1})
     )
-    SELECT revision FROM written`;
+    SELECT revision, EXISTS (SELECT FROM kept) AS "hasKept" FROM written`;
+}
+
+interface Written {
+  revision: number;
+  hasKept: boolean;
+}
+
+// Only when states changed, at most every few minutes. The tree is saved by
+// now, so a failure waits for the next time.
+async function cleanUp(db: Db, { hasKept }: Written): Promise<void> {
+  if (!hasKept) return;
+  await removeUnusedFiles(db).catch(({ name, code }: { name?: string; code?: string }) => {
+    console.error(JSON.stringify({ task: "removeUnusedFiles", name, code }));
+  });
 }
 
 export async function saveTree(db: Db, userName: string, body: unknown): Promise<SaveResult> {
   const { baseRevision, tree, replacesTree = false } = parseSave(body);
-  const [saved] = await db.query<{ revision: number }>(replaceTree("SELECT $4::jsonb AS tree FROM base"), [
+  const [saved] = await db.query<Written>(replaceTree("SELECT $4::jsonb AS tree FROM base"), [
     baseRevision,
     userName,
     replacesTree,
     JSON.stringify(tree),
   ]);
-  if (saved) return { status: "saved", revision: saved.revision };
-  return { status: "conflict", current: await loadTree(db) };
+  if (!saved) return { status: "conflict", current: await loadTree(db) };
+  await cleanUp(db, saved);
+  return { status: "saved", revision: saved.revision };
 }
 
 export async function listSnapshots(db: Db): Promise<Snapshot[]> {
   return db.query<Snapshot>(
     `SELECT id, saved_at AS "savedAt", saved_by AS "savedBy", jsonb_array_length(tree->'people') AS "peopleCount"
      FROM tree_snapshots ORDER BY id DESC`
+  );
+}
+
+// Also for good: files only these states had go with them.
+export async function deleteSnapshots(db: Db): Promise<void> {
+  // Takes its turn at tree_state like every writer, see replaceTree.
+  const released = await db.query<{ link: string }>(
+    `WITH turn AS (
+       SELECT id FROM tree_state FOR UPDATE
+     ), deleted AS (
+       DELETE FROM tree_snapshots USING turn RETURNING tree
+     )
+     SELECT DISTINCT ${FILE_LINKS_IN_TREE} AS link FROM deleted`
+  );
+  await removeUnusedFiles(
+    db,
+    released.map(({ link }) => link)
   );
 }
 
@@ -95,7 +128,8 @@ export async function restoreSnapshot(db: Db, userName: string, body: unknown): 
   const { baseRevision, snapshotId } = parsed.data;
   // Locked, so that nobody deletes the snapshot and its files meanwhile.
   const chosen = "SELECT chosen.tree FROM base, tree_snapshots AS chosen WHERE chosen.id = $4 FOR SHARE OF chosen";
-  const [restored] = await db.query(replaceTree(chosen), [baseRevision, userName, true, snapshotId]);
+  const [restored] = await db.query<Written>(replaceTree(chosen), [baseRevision, userName, true, snapshotId]);
+  if (restored) await cleanUp(db, restored);
   const current = await loadTree(db);
   if (restored) return { status: "restored", current };
   if (current.revision !== baseRevision) return { status: "conflict", current };

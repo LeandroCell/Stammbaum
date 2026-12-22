@@ -15,6 +15,8 @@ export interface TreeRepository {
   listSnapshots(): Promise<Snapshot[]>;
   // Keeps the current tree as a snapshot, too.
   restore(snapshotId: number, baseRevision: number): Promise<RestoreResult>;
+  // For good, together with the files only they had.
+  deleteSnapshots(): Promise<void>;
 }
 
 export function createHttpTreeRepository(): TreeRepository {
@@ -47,6 +49,10 @@ export function createHttpTreeRepository(): TreeRepository {
       }
       if (!res.ok) throw await toError(res);
       return { status: "restored", current: (await res.json()) as StoredTree };
+    },
+    async deleteSnapshots() {
+      const res = await callApi("DELETE", "/api/snapshots");
+      if (!res.ok) throw await toError(res);
     },
   };
 }
@@ -92,6 +98,9 @@ export function createMemoryTreeRepository(initial: Tree): TreeRepository {
       if (!chosen) throw new Error("Diesen Stand gibt es nicht mehr.");
       replaceTree(chosen.tree, true);
       return { status: "restored", current: structuredClone(stored) };
+    },
+    deleteSnapshots: async () => {
+      snapshots = [];
     },
   };
 }

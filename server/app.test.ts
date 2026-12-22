@@ -33,6 +33,7 @@ describe("app", () => {
     ["GET", "/api/files/3f2b8c1e-5a77-4c0e-9d55-0123456789ab", undefined],
     ["POST", "/api/files", {}],
     ["GET", "/api/snapshots", undefined],
+    ["DELETE", "/api/snapshots", undefined],
     ["POST", "/api/restorations", { snapshotId: 1, baseRevision: 0 }],
     ["GET", "/api/nope", undefined],
   ])("rejects %s %s without a session", async (method, path, body) => {

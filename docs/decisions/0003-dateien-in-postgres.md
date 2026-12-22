@@ -12,6 +12,8 @@ Der Baum enthält nur die Adresse `/api/files/<Kennung>`; eingebettete Dateien (
 
 Zwischen Server und Datenbank reisen die Dateien als Base64-Text: Rohdaten überträgt Neon als Hex-Text und damit doppelt so groß.
 
+Aufgeräumt wird, wenn ein Stand gesichert wurde: Gelöscht wird, worauf weder der Baum noch ein älterer Stand verweist. Dateien werden schon vor dem Speichern der Person hochgeladen, deshalb bleiben unbenutzte 30 Tage erhalten. Löscht jemand alle älteren Stände, verschwinden Dateien, die nur dort vorkamen, sofort.
+
 ## Alternativen
 - **Vercel Blob (privat):** für Dateien gemacht und im Gratis-Tarif enthalten (1 GB). Bedeutet aber einen zweiten Speicher, einen weiteren Zugangsschlüssel und Aufräumen über zwei Systeme hinweg. Wird eine Grenze überschritten, ist der Zugriff 30 Tage gesperrt.
 
