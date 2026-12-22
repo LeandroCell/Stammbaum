@@ -44,10 +44,19 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
 
 ## Phase 5: Dateien und Stände
+Stand 2026-12-22: Block 1 (5.1 bis 5.3) ist fertig, Zweig `feat/dateien`, noch nicht veröffentlicht. Weiter mit Block 2 ab 5.4.
+
+- Dateien liegen in `files`, der Baum enthält nur `/api/files/<Kennung>` (`src/domain/links.ts`). `uploaded_at` ist für 5.5 gedacht: Eine Datei ist schon hochgeladen, bevor die Person gespeichert ist, darum darf das Aufräumen frische Dateien nicht löschen.
+- 5.4 muss beim Sichern auch den Benutzer kennen (B4); `saveTree` bekommt ihn bisher nicht. Danach die Warnung im Import-Dialog anpassen („lässt sich nicht rückgängig machen“).
+- Vor dem Veröffentlichen: `npm run db:setup` und die Abfrage aus docs/DEPLOYMENT.md, Abschnitt 3.
+- Bei Stopp 5 die neuen Formularteile mit `unslop` und `apple-design` ansehen.
+- Nicht geprüft: echtes iPhone (HEIC-Fotos), echtes Vercel und Neon.
+- In sehr langen Ordnerpfaden scheitern unter Windows die Download-Tests in WebKit. Dann hilft `npx playwright test --output=<kurzer Pfad>`.
+
 - [x] **5.1 Dateien speichern und ausliefern (C1, C3).** Prüfung: 401 ohne Sitzung, getarnte und zu große Dateien abgelehnt.
 - [x] **5.2 Fotos verkleinern und anzeigen (C2).** Prüfung: höchstens 1.600 px, keine Standortdaten mehr enthalten. Nach 5.1.
 - [x] **5.3 PDFs und Quellen im Formular (C3).** Prüfung: Hochladen, Öffnen, Entfernen. Nach 5.1.
-- [ ] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 5.1 bis 5.3.
+- [x] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 5.1 bis 5.3 am 2026-12-22, keine Sicherheitslücke, Befunde mit Tests behoben.
 - [ ] **5.4 Ältere Stände sichern und wiederherstellen (B4).** Prüfung: Import, dann Wiederherstellen ergibt den vorherigen Stand samt Fotos. Nach 5.1.
 - [ ] **5.5 Aufräumen (C4) und alle älteren Stände löschen.** Prüfung: verwendete Dateien bleiben immer erhalten. Nach 5.4.
 - [ ] **5.6 Belastungsprobe.** 1.000 Personen, 300 Fotos. Prüfung: jede Anfrage unter 4,5 MB, Suche unter 200 ms. Nach 5.5.
