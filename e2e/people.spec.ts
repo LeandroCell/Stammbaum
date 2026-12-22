@@ -58,9 +58,9 @@ test("lists and searches thousands of people quickly", async ({ page, db }) => {
   // Scrolling reaches everyone in the end.
   await page.getByLabel("Name suchen").fill("");
   const rows = list(page).getByRole("listitem");
-  await expect(rows).toHaveCount(100);
+  await expect(rows).toHaveCount(50);
   await rows.last().scrollIntoViewIfNeeded();
-  await expect(rows).toHaveCount(200);
+  await expect(rows).toHaveCount(100);
   await expect(page.getByLabel("Name suchen")).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

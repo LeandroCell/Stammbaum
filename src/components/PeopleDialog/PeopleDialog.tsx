@@ -11,8 +11,9 @@ interface PeopleDialogProps {
   onClose: () => void;
 }
 
-// Thousands of rows at once would take seconds to draw. More follow on scrolling.
-const ROWS_AT_ONCE = 100;
+// Thousands of rows at once would take seconds to draw, and each may load a
+// photo. Still more than the highest window shows: more follow on scrolling.
+const ROWS_AT_ONCE = 50;
 
 // Really everyone, also people no line connects to the tree on the screen.
 export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {

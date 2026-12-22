@@ -62,7 +62,7 @@ Stand 2026-12-22: Block 1 (5.1 bis 5.3) ist fertig, Zweig `feat/dateien`, noch n
 - [x] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 5.1 bis 5.3 am 2026-12-22, keine Sicherheitslücke, Befunde mit Tests behoben.
 - [x] **5.4 Ältere Stände sichern und wiederherstellen (B4).** Prüfung: Import, dann Wiederherstellen ergibt den vorherigen Stand samt Fotos. Nach 5.1.
 - [x] **5.5 Aufräumen (C4) und alle älteren Stände löschen.** Prüfung: verwendete Dateien bleiben immer erhalten. Nach 5.4.
-- [ ] **5.6 Belastungsprobe.** 1.000 Personen, 300 Fotos. Prüfung: jede Anfrage unter 4,5 MB, Suche unter 200 ms. Nach 5.5.
+- [x] **5.6 Belastungsprobe.** 1.000 Personen, 300 Fotos. Prüfung: jede Anfrage unter 4,5 MB, Suche unter 200 ms. Nach 5.5.
 - [ ] **Stopp 5:** Review, `pruefer`, Bericht.
 
 ## Phase 6: Demo und Abschluss
