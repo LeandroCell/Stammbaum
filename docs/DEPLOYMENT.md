@@ -1,6 +1,8 @@
 # Einrichtung bei Vercel und Neon
 
-Stand: Phase 5. Logins, Speichern, Fotos, PDFs und ältere Stände sind fertig, die Abnahme fehlt noch. **Noch keine echten Familiendaten eintragen.**
+Stand: Phase 6. Alles ist fertig und lokal abgenommen, die Veröffentlichung (Aufgabe 6.6) fehlt noch. **Bis dahin keine echten Familiendaten eintragen.**
+
+Abschnitte 1 bis 6 betreffen die private App, Abschnitt 7 die öffentliche Demo. Was hilft, wenn etwas schiefgeht: [WIEDERHERSTELLUNG.md](WIEDERHERSTELLUNG.md).
 
 Die Bezeichnungen in den Oberflächen von Vercel und Neon können leicht abweichen.
 
@@ -39,7 +41,7 @@ npx vercel env pull .env.local --environment=production
 npm run db:setup
 ```
 
-Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen oder Spalten veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs) und `tree_snapshots` (ältere Stände). Ohne ihn schlägt danach jedes Speichern fehl. Nach dem Veröffentlichen die App in allen offenen Browserfenstern neu laden.
+Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen oder Spalten veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs), `tree_snapshots` (ältere Stände) und `error_log` (Fehlerprotokoll). Ohne die ersten beiden schlägt danach jedes Speichern fehl. Nach dem Veröffentlichen die App in allen offenen Browserfenstern neu laden.
 
 Einmalig vor der ersten Version mit Dateiablage: Frühere Versionen legten hochgeladene Bilder direkt im Baum ab. Solche Einträge lehnt die App jetzt ab, und dann ließe sich nichts mehr speichern. In Neon unter **SQL Editor** prüfen, die Abfrage ändert nichts:
 
@@ -79,4 +81,27 @@ npx vercel --prod
 - `https://<deine-adresse>/api/tree` zeigt `Nicht angemeldet.`
 - Die Startseite zeigt die Anmeldung, und beide Logins funktionieren.
 
-Zeigt `/api/health` einen Fehler mit einer Vorgangsnummer, steht unter derselben Nummer im Vercel-Protokoll (**Logs**) die Art des Fehlers.
+Nach dem Veröffentlichen und wann immer jemand einen Fehler meldet, ins Fehlerprotokoll sehen:
+
+```powershell
+npm run errors
+```
+
+Es zeigt Zeit, Ort und Art der letzten 50 Fehler, ohne Namen und Inhalte. Eine Benachrichtigung gibt es nicht. Die Bedeutung der Angaben steht in [WIEDERHERSTELLUNG.md](WIEDERHERSTELLUNG.md). Zeigt schon `/api/health` einen Fehler, ist vielleicht die Datenbank nicht erreichbar. Dann steht er nur im Vercel-Protokoll (**Logs**).
+
+## 7. Demo auf GitHub Pages
+
+Die Demo ist ein eigener Build ohne Server und ohne Zugangsdaten. Sie wird nie von selbst veröffentlicht. Vorher klären: [RECHTLICHES.md](RECHTLICHES.md).
+
+1. Der Arbeitszweig muss in `main` übernommen sein: GitHub bietet den Ablauf nur an, wenn er dort liegt, und lässt Veröffentlichungen nur von dort zu.
+2. Einmalig auf GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. **Actions → Demo veröffentlichen → Run workflow**. Der Ablauf baut die Demo, prüft sie und stellt sie online.
+4. Adresse öffnen: https://leandrocell.github.io/Stammbaum/. In den Entwicklerwerkzeugen des Browsers (**F12 → Netzwerk**) dürfen nur Anfragen an `leandrocell.github.io` erscheinen.
+
+Lokal ansehen:
+
+```powershell
+npm run dev
+```
+
+Abschalten: **Settings → Pages → Unpublish site**.

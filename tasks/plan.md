@@ -39,6 +39,7 @@ Entscheidungen mit Begründung:
 3. [Fotos und PDFs in Postgres](../docs/decisions/0003-dateien-in-postgres.md)
 4. [Eine Server-Funktion mit eigenem Verteiler](../docs/decisions/0004-eine-server-funktion.md)
 5. [Demo als eigener Build](../docs/decisions/0005-demo-als-eigener-build.md)
+6. [Fehlerprotokoll in der Datenbank](../docs/decisions/0006-fehlerprotokoll-in-der-datenbank.md)
 
 ### Schnittstelle des Servers
 
@@ -49,12 +50,14 @@ Entscheidungen mit Begründung:
 | `GET /api/tree`, `PUT /api/tree` | Laden; Speichern mit `baseRevision`, bei Konflikt 409 mit neuem Stand |
 | `GET /api/snapshots` | Ältere Stände auflisten |
 | `POST /api/restorations` | Stand wiederherstellen, ebenfalls mit `baseRevision` |
+| `DELETE /api/snapshots` | Alle älteren Stände löschen |
+| `POST /api/errors` | Absturz im Browser melden, nur Art und Stelle |
 | `POST /api/files`, `GET /api/files/:id` | Datei hochladen und abrufen, `?size=thumb` für die Vorschau |
 
 Fehler haben immer die Form `{ "error": { "code": "…", "message": "…" } }`. Wiederholtes Speichern mit derselben Revision ist ungefährlich: Es gelingt höchstens einmal.
 
 ### Tabellen
-`users`, `sessions`, `login_attempts`, `tree_state` (eine Zeile), `tree_snapshots`, `files`. Die Beispieltabellen `people` und `families` entfallen; es gibt noch keine echten Daten.
+`users`, `sessions`, `login_attempts`, `tree_state` (eine Zeile), `tree_snapshots`, `files`, `error_log`. Die Beispieltabellen `people` und `families` entfallen; es gibt noch keine echten Daten.
 
 ### Neue Pakete
 `zod` (Eingabeprüfung) und `lucide-react` (Symbole). Nur für Entwicklung: `@electric-sql/pglite`, `@playwright/test`, `@axe-core/playwright` (Barrierefreiheit). Alle kostenlos und mit freier Lizenz.
@@ -73,7 +76,7 @@ Zu schützen: Daten lebender Personen, Fotos, Dokumente, Zugangsdaten.
 | Neue Adresse ohne Anmeldeprüfung | Alles ist gesperrt, außer Anmelden; ein Test prüft jede Adresse |
 | Schadcode in Texten, Links oder PDFs | Nur `http(s)`-Links, strenge CSP (Regeln, was die Seite laden darf), PDFs nur als Download |
 | Als Foto getarnte Datei | Server prüft den echten Dateiinhalt; SVG nicht erlaubt |
-| Persönliche Daten in Protokollen | Nur Fehlercode, Adresse und Vorgangsnummer werden protokolliert |
+| Persönliche Daten in Protokollen | Nur Fehlerart, Fehlercode, Adressmuster und Vorgangsnummer werden protokolliert, jeder Wert gegen ein festes Muster geprüft |
 | Vorschau-Versionen mit echten Daten | Datenbankzugang nur für die echte App, nicht für Vorschauen |
 
 **Persönliche Daten:** Gelöschte Personen stecken noch in älteren Ständen, bis diese verdrängt werden. Für die endgültige Löschung gibt es „Alle älteren Stände löschen“ mit Rückfrage.

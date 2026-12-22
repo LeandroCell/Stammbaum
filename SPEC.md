@@ -2,7 +2,7 @@
 
 Stand: 2026-12-19 · Status: freigegeben am 2026-12-19
 
-Ersetzt `docs/superpowers/specs/2026-09-17-stammbaum-webapp-design.md`, die nur den Prototyp beschreibt.
+Ersetzt die Spezifikation des Prototyps vom 2026-09-17 (im Git-Verlauf bis `ac2dd78`).
 
 ## Ziel
 
@@ -86,7 +86,7 @@ npm run dev:full     # Oberfläche mit Server und lokaler Testdatenbank
 npm run test:e2e     # Abläufe im echten Browser (Playwright)
 npm run check        # alle Prüfungen zusammen
 npm run build:demo   # Demo-Build ohne Server-Anbindung
-npm run user:add     # Zugang anlegen, fragt das Passwort verdeckt ab
+npm run user add <Name>  # Zugang anlegen, fragt das Passwort verdeckt ab
 ```
 
 ## Projektstruktur
