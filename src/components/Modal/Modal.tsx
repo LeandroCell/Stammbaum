@@ -31,8 +31,10 @@ export function Modal({ onDismiss, className = "", children, ...rest }: ModalPro
       className={`modal ${className}`}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
-        event.preventDefault();
         event.stopPropagation();
+        // An option has the focus while its list is open. Escape closes that.
+        if ((event.target as Element).tagName === "OPTION") return;
+        event.preventDefault();
         onDismiss?.();
       }}
       onCancel={(event) => {

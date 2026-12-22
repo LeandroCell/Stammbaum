@@ -252,6 +252,59 @@ test("keeps the chosen brightness and accent, whatever the system says", async (
   expect((await colors()).background).toBe("rgb(237, 240, 238)");
 });
 
+test("marks a choice in the chosen accent instead of blue", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("stammbaum.akzent", "berry"));
+  await signIn(page);
+  await page.getByRole("button", { name: "Neue Person" }).click();
+  const berry = "rgb(240, 160, 196)";
+  const selection = await page.getByLabel("Vorname").evaluate((e) => getComputedStyle(e, "::selection").backgroundColor);
+  expect(selection).toBe(berry);
+
+  const gender = page.getByLabel("Geschlecht");
+  test.skip(!(await gender.evaluate(() => CSS.supports("appearance", "base-select"))), "the system draws the list");
+  await gender.click();
+  const option = page.getByRole("option", { name: "Weiblich" });
+  await option.hover();
+  const marked = () => gender.evaluate((e, color) => [...e.querySelectorAll("option")].filter((o) => getComputedStyle(o).backgroundColor === color).map((o) => o.textContent), berry);
+  expect(await marked()).toEqual(["Weiblich"]);
+  await option.click();
+  await expect(gender).toHaveValue("female");
+
+  // Closes the list, not the form.
+  await gender.click();
+  await expect(option).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(option).toBeHidden();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("marks the part of a date in the chosen accent instead of blue", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "drawn by the system");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => localStorage.setItem("stammbaum.akzent", "berry"));
+  await signIn(page);
+  await page.getByRole("button", { name: "Neue Person" }).click();
+  const field = page.getByLabel("Geburtsdatum");
+  await field.focus();
+  // Pages can't ask for the style of these parts, so count the pixels.
+  const picture = (await field.screenshot()).toString("base64");
+  const pixels = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes]));
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, image.width, image.height);
+    const count = { accent: 0, blue: 0 };
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 240 && data[i + 1] === 160 && data[i + 2] === 196) count.accent++;
+      if (data[i + 2] - data[i] > 40) count.blue++;
+    }
+    return count;
+  }, picture);
+  expect(pixels.accent).toBeGreaterThan(50);
+  expect(pixels.blue).toBe(0);
+});
+
 test("moves the tree by dragging a card, without opening it", async ({ page }) => {
   await signIn(page);
   const max = card(page, /Max Berger/);
