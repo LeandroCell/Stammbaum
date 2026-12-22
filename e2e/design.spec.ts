@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { expect, openLook, signIn, test } from "./fixtures.js";
-import { buildDynasty } from "../src/layout/largeTree.fixture.js";
+import { buildAncestors, buildDynasty } from "../src/layout/largeTree.fixture.js";
 import { saveTree } from "../server/tree.js";
 
 const card = (page: Page, name: RegExp) => page.getByRole("main").getByRole("button", { name });
@@ -316,6 +316,30 @@ test("moves the tree by dragging a card, without opening it", async ({ page }) =
   const after = await box(max);
   expect(Math.round(after.x - before.x)).toBe(60);
   await expect(panel(page)).toBeHidden();
+});
+
+test("shows every generation, completely in the window", async ({ page, db }) => {
+  const tree = buildAncestors(9);
+  await saveTree(db, "Test", { baseRevision: 1, tree });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signIn(page);
+  const cards = page.locator("[data-person-id]");
+  await expect(cards.first()).toBeVisible();
+  for (const view of ["Rund", "Klassisch"]) {
+    if (isPhone(page)) await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await page.getByRole("button", { name: view, exact: true }).click();
+    if (isPhone(page)) await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Alles zeigen" }).click();
+    await expect(cards).toHaveCount(tree.people.length);
+    const outside = await cards.evaluateAll(
+      (all) =>
+        all.filter((card) => {
+          const { left, top, right, bottom } = card.getBoundingClientRect();
+          return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
+        }).length
+    );
+    expect(outside, view).toBe(0);
+  }
 });
 
 test("stays quick with 1,000 people", async ({ page, db }) => {

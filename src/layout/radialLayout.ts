@@ -3,16 +3,16 @@ import { buildFamilyMaps, orderParentsFatherFirst, type FamilyMaps } from "../da
 
 const GENERATION_SPACING = 220;
 const SLOT_HEIGHT = 160;
-const MAX_GENERATIONS = 5;
 
 // Lays out one side (mother's or father's whole ancestor line) as a tidy
 // binary bracket, the mirror image of a tournament bracket: people with no
-// further known parents (or past MAX_GENERATIONS) get sequential y-slots;
+// further known parents get sequential y-slots;
 // every ancestor above them sits at the average y of their own two parents,
 // centering them over their own subtree. `direction` is -1 for the
 // mother's side (grows further left, more negative x) and +1 for the
 // father's (grows right) — generations grow sideways here, not upward, and
-// there are no siblings (this view is blood-line only). Returns the y this
+// there are no siblings (this view is blood-line only). Whoever already has a
+// place, such as an ancestor on both sides, keeps it. Returns the y this
 // person ended up at, so the caller can re-center the whole side afterwards.
 function layoutSide(
   personId: string,
@@ -20,31 +20,32 @@ function layoutSide(
   direction: 1 | -1,
   maps: FamilyMaps,
   nextLeafY: { value: number },
+  placed: Set<string>,
   nodes: Map<string, PositionedNode>,
   edges: LayoutEdge[]
 ): number {
-  const parentFamily = generation < MAX_GENERATIONS ? maps.familyByChildId.get(personId) : undefined;
+  placed.add(personId);
+  const parentFamily = maps.familyByChildId.get(personId);
   const [fatherId, motherId] = parentFamily
     ? orderParentsFatherFirst(parentFamily.partnerIds, maps.peopleById)
     : [undefined, undefined];
   const x = direction * generation * GENERATION_SPACING;
 
-  if (!fatherId && !motherId) {
-    const y = nextLeafY.value;
-    nextLeafY.value += SLOT_HEIGHT;
-    nodes.set(personId, { personId, x, y, generation: -generation });
-    return y;
-  }
-
-  const motherY = motherId ? layoutSide(motherId, generation + 1, direction, maps, nextLeafY, nodes, edges) : undefined;
-  const fatherY = fatherId ? layoutSide(fatherId, generation + 1, direction, maps, nextLeafY, nodes, edges) : undefined;
+  const layoutParent = (parentId: string | undefined) =>
+    parentId && !placed.has(parentId)
+      ? layoutSide(parentId, generation + 1, direction, maps, nextLeafY, placed, nodes, edges)
+      : undefined;
+  const motherY = layoutParent(motherId);
+  const fatherY = layoutParent(fatherId);
 
   for (const parentId of [fatherId, motherId]) {
     if (parentId) edges.push({ id: `${parentId}->${personId}`, fromPersonId: parentId, toPersonId: personId, kind: "parent-child" });
   }
 
   const ys = [motherY, fatherY].filter((v): v is number => v !== undefined);
-  const y = ys.reduce((a, b) => a + b, 0) / ys.length;
+  let y = nextLeafY.value;
+  if (ys.length) y = ys.reduce((a, b) => a + b, 0) / ys.length;
+  else nextLeafY.value += SLOT_HEIGHT;
   nodes.set(personId, { personId, x, y, generation: -generation });
   return y;
 }
@@ -57,12 +58,13 @@ function placeSide(
   parentId: string,
   direction: 1 | -1,
   maps: FamilyMaps,
+  placed: Set<string>,
   nodes: Map<string, PositionedNode>,
   edges: LayoutEdge[]
 ): void {
   const scratch = new Map<string, PositionedNode>();
   const scratchEdges: LayoutEdge[] = [];
-  const parentY = layoutSide(parentId, 1, direction, maps, { value: 0 }, scratch, scratchEdges);
+  const parentY = layoutSide(parentId, 1, direction, maps, { value: 0 }, placed, scratch, scratchEdges);
   for (const node of scratch.values()) nodes.set(node.personId, { ...node, y: node.y - parentY });
   edges.push(...scratchEdges);
 }
@@ -76,6 +78,7 @@ export const radialLayout: LayoutFn = (people, families, centerPersonId) => {
   const maps = buildFamilyMaps(people, families);
   const nodes = new Map<string, PositionedNode>();
   const edges: LayoutEdge[] = [];
+  const placed = new Set([centerPersonId]);
 
   nodes.set(centerPersonId, { personId: centerPersonId, x: 0, y: 0, generation: 0 });
 
@@ -85,11 +88,11 @@ export const radialLayout: LayoutFn = (people, families, centerPersonId) => {
 
     if (motherId) {
       edges.push({ id: `${motherId}->${centerPersonId}`, fromPersonId: motherId, toPersonId: centerPersonId, kind: "parent-child" });
-      placeSide(motherId, -1, maps, nodes, edges);
+      placeSide(motherId, -1, maps, placed, nodes, edges);
     }
     if (fatherId) {
       edges.push({ id: `${fatherId}->${centerPersonId}`, fromPersonId: fatherId, toPersonId: centerPersonId, kind: "parent-child" });
-      placeSide(fatherId, 1, maps, nodes, edges);
+      if (!placed.has(fatherId)) placeSide(fatherId, 1, maps, placed, nodes, edges);
     }
   }
 

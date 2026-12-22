@@ -34,11 +34,8 @@ export function computeFitTransform(
   const availableWidth = Math.max(viewportWidth - padding * 2, 1);
   const availableHeight = Math.max(viewportHeight - padding * 2, 1);
 
-  // Never zoom in past 1x for a sparse tree, and never go below the
-  // TreeCanvas zoom behavior's own scaleExtent floor (0.1) for an
-  // extremely spread-out one — d3-zoom's imperative `.transform()` call
-  // doesn't clamp to scaleExtent itself (only interactive gestures do).
-  const scale = Math.max(0.1, Math.min(availableWidth / boundsWidth, availableHeight / boundsHeight, 1));
+  // Never zoom in past 1x for a sparse tree.
+  const scale = Math.min(availableWidth / boundsWidth, availableHeight / boundsHeight, 1);
 
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;

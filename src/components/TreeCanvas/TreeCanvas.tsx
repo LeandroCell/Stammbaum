@@ -12,7 +12,6 @@ import { useCamera } from "./useCamera";
 const CARD = { width: CARD_WIDTH, height: CARD_HEIGHT };
 // Below this scale names can no longer be read.
 const MIN_READABLE_SCALE = 0.62;
-const SMALLEST_SCALE = 0.1;
 const BAR_HEIGHT = 76;
 
 interface TreeCanvasProps {
@@ -174,7 +173,7 @@ export function TreeCanvas({
         </button>
         <button
           type="button"
-          onClick={() => frame(layout.nodes, nodeById.get(centerPersonId)!, SMALLEST_SCALE, true)}
+          onClick={() => frame(layout.nodes, nodeById.get(centerPersonId)!, 0, true)}
           disabled={layout.nodes.length === 0}
           aria-label="Alles zeigen"
           className="btn btn-icon rounded-[18px]"

@@ -37,7 +37,7 @@ Unbezahltes, privates Projekt. Ausgelegt auf bis zu 1.000 Personen und einige hu
 - C4: Dateien, auf die weder der aktuelle noch ein gesicherter Stand verweist, werden aufgeräumt.
 
 ### D. Stammbaum
-- D1: „Klassisch“ und „Rund“ zeigen weiterhin nur Vorfahren; klassisch zusätzlich Partner und wahlweise Geschwister.
+- D1: „Klassisch“ und „Rund“ zeigen weiterhin nur Vorfahren; klassisch zusätzlich Partner und wahlweise Geschwister. Alle bekannten Generationen erscheinen, ohne Obergrenze; „Alles zeigen“ zeigt immer den ganzen Baum.
 - D2: Eine Suche findet jede Person nach Vor-, Nach- und Geburtsname.
 - D3: „Alle Personen“ öffnet eine durchsuchbare, sortierbare Liste wirklich aller Personen. „Jüngste Person“ zentriert den Baum dort auf die zuletzt geborene Person.
 - D4: Das Info-Panel zeigt Eltern, Geschwister, Partner und Kinder. Ein Klick springt zur Person.

@@ -38,12 +38,13 @@ describe("computeFitTransform", () => {
     expect(result).toEqual({ x: 500, y: 400, k: 1 });
   });
 
-  it("clamps to the zoom behavior's own scale floor (0.1) for an extremely spread-out tree", () => {
+  it("shows even an extremely spread-out tree completely", () => {
     const nodes = [
       { x: -1000000, y: 0 },
       { x: 1000000, y: 0 },
     ];
     const result = computeFitTransform(nodes, 1000, 800, 180, 72, 80);
-    expect(result.k).toBe(0.1);
+    expect(-1000000 * result.k + result.x).toBeGreaterThanOrEqual(80);
+    expect(1000000 * result.k + result.x).toBeLessThanOrEqual(1000 - 80);
   });
 });

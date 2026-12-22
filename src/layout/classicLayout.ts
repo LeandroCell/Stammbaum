@@ -4,7 +4,6 @@ import { buildFamilyMaps, orderParentsFatherFirst, type FamilyMaps } from "../da
 
 const GENERATION_HEIGHT = 160;
 const NODE_SPACING = 220;
-const MAX_ANCESTOR_GENERATIONS = 5;
 
 // Positions are in slot units (1 slot = NODE_SPACING); `left`/`right` bound
 // the whole block so neighbouring blocks can be laid side by side without
@@ -16,36 +15,43 @@ interface AncestorBlock {
   items: { personId: string; generation: number; x: number }[];
 }
 
-function collectSpine(personId: string, generation: number, maps: FamilyMaps, spine: Set<string>) {
+function collectSpine(personId: string, maps: FamilyMaps, spine: Set<string>) {
   if (spine.has(personId)) return;
   spine.add(personId);
-  const family = generation < MAX_ANCESTOR_GENERATIONS ? maps.familyByChildId.get(personId) : undefined;
-  for (const parentId of family?.partnerIds ?? []) collectSpine(parentId, generation + 1, maps, spine);
+  for (const parentId of maps.familyByChildId.get(personId)?.partnerIds ?? []) collectSpine(parentId, maps, spine);
 }
 
 // Lays out a person, their siblings and everything above them. The person's
 // siblings form one contiguous group with them, on the outer side of the
 // couple (`siblingSide`: mother → left, father → right), so aunts/uncles
 // stand next to the parent they belong to, not at the far edge of the row.
+// Whoever already has a place, such as an ancestor on both sides, keeps it.
 function layoutAncestors(
   personId: string,
   generation: number,
   siblingSide: "left" | "right",
   maps: FamilyMaps,
   spine: Set<string>,
+  placed: Set<string>,
   edges: LayoutEdge[],
   showSiblings: boolean
 ): AncestorBlock {
-  const parentFamily = generation < MAX_ANCESTOR_GENERATIONS ? maps.familyByChildId.get(personId) : undefined;
+  placed.add(personId);
+  const parentFamily = maps.familyByChildId.get(personId);
   const [fatherId, motherId] = parentFamily
     ? orderParentsFatherFirst(parentFamily.partnerIds, maps.peopleById)
     : [undefined, undefined];
   const siblingIds = showSiblings
-    ? (parentFamily?.childrenIds ?? []).filter((id) => id !== personId && !spine.has(id) && maps.peopleById.has(id))
+    ? (parentFamily?.childrenIds ?? []).filter((id) => !placed.has(id) && !spine.has(id) && maps.peopleById.has(id))
     : [];
+  siblingIds.forEach((id) => placed.add(id));
 
-  const mother = motherId ? layoutAncestors(motherId, generation + 1, "left", maps, spine, edges, showSiblings) : undefined;
-  const father = fatherId ? layoutAncestors(fatherId, generation + 1, "right", maps, spine, edges, showSiblings) : undefined;
+  const layoutParent = (parentId: string | undefined, side: "left" | "right") =>
+    parentId && !placed.has(parentId)
+      ? layoutAncestors(parentId, generation + 1, side, maps, spine, placed, edges, showSiblings)
+      : undefined;
+  const mother = layoutParent(motherId, "left");
+  const father = layoutParent(fatherId, "right");
   // Father's block goes directly right of the mother's block.
   const fatherShift = mother && father ? mother.right - father.left : 0;
   const parents = [mother, father].filter((b): b is AncestorBlock => b !== undefined);
@@ -98,8 +104,8 @@ export const classicLayout: LayoutFn = (people, families, centerPersonId, option
 
   const showSiblings = options?.showSiblings ?? true;
   const spine = new Set<string>();
-  collectSpine(centerPersonId, 0, maps, spine);
-  const ancestors = layoutAncestors(centerPersonId, 0, "left", maps, spine, edges, showSiblings);
+  collectSpine(centerPersonId, maps, spine);
+  const ancestors = layoutAncestors(centerPersonId, 0, "left", maps, spine, new Set(), edges, showSiblings);
   for (const item of ancestors.items) {
     nodes.set(item.personId, {
       personId: item.personId,

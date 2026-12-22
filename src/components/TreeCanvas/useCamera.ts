@@ -1,11 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import * as d3 from "d3";
 import { allowsMotion } from "../../theme/useIsPhone";
+import { computeFitTransform } from "./fitTransform";
 import { contains, frameTree, shiftIntoView, visibleRect, type CardSize, type FreeArea, type Rect } from "./camera";
 
 const MOVE_MS = 450;
 const ZOOM_MS = 200;
-const SCALE_LIMITS: [number, number] = [0.1, 2];
+// A tree that is still too large at the smallest scale may get even smaller.
+const SMALLEST_SCALE = 0.1;
+const LARGEST_SCALE = 2;
 // Cards are drawn this many windows beyond the edge of the window.
 const EXTRA_WINDOWS = 0.5;
 
@@ -68,7 +71,7 @@ export function useCamera({ rootRef, layerRef, card, insets, padding }: CameraOp
     const root = d3.select(rootRef.current!);
     const zoom = d3
       .zoom<HTMLDivElement, unknown>()
-      .scaleExtent(SCALE_LIMITS)
+      .scaleExtent([SMALLEST_SCALE, LARGEST_SCALE])
       .clickDistance(6)
       // Dragging may start on a card, but a double click there only selects.
       // d3 reports a double tap with its "touchend".
@@ -112,8 +115,12 @@ export function useCamera({ rootRef, layerRef, card, insets, padding }: CameraOp
   );
 
   const frame = useCallback(
-    (nodes: Position[], center: Position, minScale: number, isAnimated: boolean) =>
-      moveTo(frameTree(nodes, center, freeArea(), card, padding, minScale), isAnimated),
+    (nodes: Position[], center: Position, minScale: number, isAnimated: boolean) => {
+      const area = freeArea();
+      const whole = computeFitTransform(nodes, area.width, area.height, card.width, card.height, padding);
+      zoomRef.current!.scaleExtent([Math.min(SMALLEST_SCALE, whole.k), LARGEST_SCALE]);
+      moveTo(frameTree(nodes, center, area, card, padding, minScale), isAnimated);
+    },
     [moveTo, freeArea, card, padding]
   );
 

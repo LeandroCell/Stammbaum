@@ -41,3 +41,17 @@ export function countOverlaps(nodes: { x: number; y: number }[]): number {
       if (Math.abs(nodes[i].x - nodes[j].x) < CARD_W && Math.abs(nodes[i].y - nodes[j].y) < CARD_H) overlaps++;
   return overlaps;
 }
+
+// Someone with both parents known in every generation above them. The person
+// "1" has the parents "2" and "3", those have "4" to "7", and so on.
+export function buildAncestors(generations: number): { people: Person[]; families: Family[] } {
+  const people: Person[] = [];
+  const families: Family[] = [];
+  for (let n = 1; n < 2 ** generations; n++) {
+    people.push({ id: `${n}`, firstName: `Nr. ${n}`, lastName: "Test", gender: n % 2 ? "female" : "male" });
+    if (2 * n < 2 ** generations) {
+      families.push({ id: `f${n}`, partnerIds: [`${2 * n}`, `${2 * n + 1}`], childrenIds: [`${n}`] });
+    }
+  }
+  return { people, families };
+}
