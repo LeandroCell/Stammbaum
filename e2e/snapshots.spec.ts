@@ -114,6 +114,10 @@ test("keeps the focused state clear of the head and lets large text wrap", async
     await expect.poll(isClear).toBe(true);
   }
 
-  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-  expect(await list(page).evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
+  // Spaced out as well, because fonts differ in width between computers.
+  await page.evaluate(() => Object.assign(document.documentElement.style, { fontSize: "200%", letterSpacing: "0.12em" }));
+  const overflow = (dialog: HTMLElement) => dialog.scrollWidth - dialog.clientWidth;
+  expect(await list(page).evaluate(overflow)).toBe(0);
+  await states(page).first().getByRole("button").click();
+  expect(await confirmation(page).evaluate(overflow)).toBe(0);
 });

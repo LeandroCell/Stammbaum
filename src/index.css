@@ -78,6 +78,8 @@
     color: var(--ink);
     font-size: 0.9375rem;
     line-height: 1.4;
+    /* Long German words don't fit a phone when the text is enlarged. */
+    overflow-wrap: break-word;
     -webkit-tap-highlight-color: transparent;
   }
   button:not(:disabled),
