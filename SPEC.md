@@ -39,7 +39,7 @@ Unbezahltes, privates Projekt. Ausgelegt auf bis zu 1.000 Personen und einige hu
 ### D. Stammbaum
 - D1: „Klassisch“ und „Rund“ zeigen weiterhin nur Vorfahren; klassisch zusätzlich Partner und wahlweise Geschwister.
 - D2: Eine Suche findet jede Person nach Vor-, Nach- und Geburtsname.
-- D3: „Alle Personen“ öffnet eine durchsuchbare, sortierbare Liste wirklich aller Personen.
+- D3: „Alle Personen“ öffnet eine durchsuchbare, sortierbare Liste wirklich aller Personen. „Jüngste Person“ zentriert den Baum dort auf die zuletzt geborene Person.
 - D4: Das Info-Panel zeigt Eltern, Geschwister, Partner und Kinder. Ein Klick springt zur Person.
 - D5: Eine Person kann mehrere Partner haben. Kinder gehören zum jeweiligen Elternpaar.
 - D6: Das Entfernen einer Partnerschaft verändert nie die Eltern eines Kindes (heutiger Fehler).

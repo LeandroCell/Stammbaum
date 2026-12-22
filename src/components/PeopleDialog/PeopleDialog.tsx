@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { Crosshair, X } from "lucide-react";
 import type { Person } from "../../data/types";
-import { searchPeople, sortPeople, type PeopleOrder } from "../../domain/search";
+import { findYoungest, searchPeople, sortPeople, type PeopleOrder } from "../../domain/search";
 import { Modal } from "../Modal/Modal";
 import { PersonRow } from "../PersonCard/PersonRow";
 
 interface PeopleDialogProps {
   people: Person[];
   onSelect: (personId: string) => void;
+  onCenter: (personId: string) => void;
   onClose: () => void;
 }
 
@@ -16,11 +17,12 @@ interface PeopleDialogProps {
 const ROWS_AT_ONCE = 50;
 
 // Really everyone, also people no line connects to the tree on the screen.
-export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
+export function PeopleDialog({ people, onSelect, onCenter, onClose }: PeopleDialogProps) {
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<PeopleOrder>("name");
   const [rowLimit, setRowLimit] = useState(ROWS_AT_ONCE);
   const sorted = useMemo(() => sortPeople(people, order), [people, order]);
+  const youngest = useMemo(() => findYoungest(people), [people]);
   const found = useMemo(() => searchPeople(sorted, query), [sorted, query]);
 
   return (
@@ -81,6 +83,12 @@ export function PeopleDialog({ people, onSelect, onClose }: PeopleDialogProps) {
         </div>
         <div className="p-3">
           {found.length === 0 && <p className="px-2 py-3 text-ink-2">Niemand gefunden</p>}
+          {youngest && !query.trim() && (
+            <button type="button" onClick={() => onCenter(youngest.id)} className="btn btn-quiet mb-2 w-full">
+              <Crosshair size={18} strokeWidth={1.75} aria-hidden="true" />
+              Jüngste Person
+            </button>
+          )}
           <ul>
             {found.slice(0, rowLimit).map((person) => (
               <li key={person.id}>

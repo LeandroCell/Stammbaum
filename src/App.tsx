@@ -342,6 +342,12 @@ function App() {
             setIsListOpen(false);
             showPerson(personId);
           }}
+          onCenter={(personId) => {
+            setIsListOpen(false);
+            setCenterPerson(personId);
+            selectPerson(personId);
+            setJumps((count) => count + 1);
+          }}
           onClose={() => setIsListOpen(false)}
         />
       )}

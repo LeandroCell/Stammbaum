@@ -22,6 +22,29 @@ test("finds someone no line leads to and shows them", async ({ page, db }) => {
   await expect(page.getByRole("main").getByRole("button", { name: /Jörg Grün/ })).toBeInViewport({ ratio: 1 });
 });
 
+test("centers the tree on the youngest person", async ({ page, db }) => {
+  // Already on the screen as a brother of Ben, who is in the center.
+  const tim = { id: "tim", firstName: "Tim", lastName: "Berger", birthDate: "2019-05-04" };
+  const withTim = families.map((f) => (f.childrenIds.includes("child1") ? { ...f, childrenIds: [...f.childrenIds, tim.id] } : f));
+  await saveTree(db, "Test", { baseRevision: 1, tree: { people: [...people, tim], families: withTim } });
+  await signIn(page);
+  const card = (name: RegExp) => page.getByRole("main").getByRole("button", { name });
+  await expect(card(/Tim Berger/)).toBeAttached();
+
+  await openList(page);
+  await list(page).getByRole("button", { name: "Jüngste Person" }).click();
+  await expect(list(page)).toBeHidden();
+  await expect(panel(page).getByRole("heading", { name: "Tim Berger" })).toBeFocused();
+  await expect(card(/Tim Berger/)).toBeInViewport({ ratio: 0.99 });
+
+  // Without siblings, only the one in the center is left.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await page.getByRole("button", { name: "Geschwister anzeigen" }).click();
+  await expect(card(/Ben Berger/)).toHaveCount(0);
+  await expect(card(/Tim Berger/)).toBeAttached();
+});
+
 test("walks from person to person through the panel", async ({ page }) => {
   await signIn(page);
   await page.getByRole("main").getByRole("button", { name: /Max Berger/ }).click();

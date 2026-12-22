@@ -24,6 +24,18 @@ export function searchPeople(people: Person[], query: string): Person[] {
   });
 }
 
+// Whoever was born last, as far as the dates tell: "2016-08" counts as later
+// than just "2016". Of twins, the first one.
+export function findYoungest(people: Person[]): Person | undefined {
+  let youngest: Person | undefined;
+  let latest = "";
+  for (const person of people) {
+    const birth = person.birthDate?.match(/(?<!\d)\d{4}(?:-\d{2}){0,2}(?!\d)/)?.[0] ?? "";
+    if (birth > latest) [youngest, latest] = [person, birth];
+  }
+  return youngest;
+}
+
 export type PeopleOrder = "name" | "birth";
 
 const alphabet = new Intl.Collator("de");

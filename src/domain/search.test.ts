@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Person } from "../data/types";
-import { searchPeople, sortPeople } from "./search";
+import { findYoungest, searchPeople, sortPeople } from "./search";
 
 const person = (firstName: string, lastName: string, more: Partial<Person> = {}): Person => ({
   id: `${firstName} ${lastName}`,
@@ -35,6 +35,28 @@ describe("searchPeople", () => {
 
   it("finds an umlaut typed as letter and mark, as on a Mac", () => {
     expect(found("Mu\u0308ller")).toEqual(["Jörg", "Anna"]);
+  });
+});
+
+describe("findYoungest", () => {
+  it("finds whoever was born last, down to the day", () => {
+    const siblings = [
+      person("Ida", "Berger", { birthDate: "2016-08-30" }),
+      person("Ole", "Berger", { birthDate: "2016-11-02" }),
+      person("Eva", "Berger", { birthDate: "2016" }),
+      person("Udo", "Berger", { birthDate: "um 1990" }),
+    ];
+    expect(findYoungest([...people, ...siblings])?.firstName).toBe("Ole");
+  });
+
+  it("reads imported dates too", () => {
+    const imported = [person("Alt", "A", { birthDate: "1950-12-31" }), person("Jung", "A", { birthDate: "12.03.1990" })];
+    expect(findYoungest(imported)?.firstName).toBe("Jung");
+  });
+
+  it("finds nobody when no birth is known", () => {
+    expect(findYoungest([person("Anna", "Berger")])).toBeUndefined();
+    expect(findYoungest([])).toBeUndefined();
   });
 });
 
