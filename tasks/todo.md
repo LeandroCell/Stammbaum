@@ -66,11 +66,11 @@ Stand 2026-12-22: Phase 5 ist fertig, Zweig `feat/dateien`, die Commits nach `7b
 - [x] **Stopp 5:** Ansicht im Browser, `unslop`, dann `apple-design`, `pruefer` am 2026-12-22, alle sechs Befunde behoben (fünf mit Test, einer am Test selbst).
 
 ## Phase 6: Demo und Abschluss
-Stand 2026-12-22: 6.1 bis 6.5 sind fertig und in `main`. Die Demo ist seit dem 2026-12-22 online und dort geprüft (https://leandrocell.github.io/Stammbaum/). Die private App ist seit demselben Tag mit `b0f30da` online: Tabellen ergänzt, ohne Anmeldung überall 401, Kopfzeilen geprüft. Von 6.6 fehlt nur noch der Kurztest angemeldet mit beiden Zugängen, samt Foto vom iPhone. Danach kam „Jüngste Person“ in der Personenliste dazu (D3). Die Demo geht ohne Impressum und Datenschutzerklärung online, so entschieden am 2026-12-22 ([RECHTLICHES.md](../docs/RECHTLICHES.md)). `pruefer` am 2026-12-22: zehn Befunde behoben oder, bei absichtlich gefälschten Meldungen, in ADR 0006 festgehalten.
+Stand 2026-12-22: 6.1 bis 6.5 sind fertig und in `main`. Die Demo ist seit dem 2026-12-22 online und dort geprüft (https://leandrocell.github.io/Stammbaum/). Die private App ist seit demselben Tag mit `b0f30da` online: Tabellen ergänzt, ohne Anmeldung überall 401, Kopfzeilen geprüft. Den Kurztest mit Anmelden und Speichern hat Leandro am selben Tag gemacht: alles klappt. V1 ist damit fertig. Danach kam „Jüngste Person“ in der Personenliste dazu (D3). Die Demo geht ohne Impressum und Datenschutzerklärung online, so entschieden am 2026-12-22 ([RECHTLICHES.md](../docs/RECHTLICHES.md)). `pruefer` am 2026-12-22: zehn Befunde behoben oder, bei absichtlich gefälschten Meldungen, in ADR 0006 festgehalten.
 Offen: echte Gleichzeitigkeit gegen ein echtes Postgres ist nicht getestet, weitere offene Punkte stehen in der Abnahme.
 - [x] **6.1 Erfundene Familie und Demo-Build (F1 bis F3).** Prüfung: keine Server-Adressen im Build, keine Anfragen nach außen.
 - [x] **6.2 Screenshots (F4).** Per Befehl neu erzeugbar. Nach 6.1.
 - [x] **6.3 Fehler im Betrieb erkennen.** Fehlerprotokoll ohne persönliche Daten. Prüfung: Test sucht nach Namen im Protokoll.
 - [x] **6.4 Dokumentation.** README, Einrichtung, Wiederherstellung; veraltete Dateien ersetzen.
 - [x] **6.5 Abnahme.** Ergebnis: [ABNAHME.md](../docs/ABNAHME.md). Jeden Punkt der SPEC prüfen und die App wirklich benutzen. Nach allen.
-- [ ] **6.6 Veröffentlichen.** App und Demo, nur mit deinem Okay; danach Kurztest online und beide Zugänge. Nach 6.5.
+- [x] **6.6 Veröffentlichen.** App und Demo, nur mit deinem Okay; danach Kurztest online und beide Zugänge. Nach 6.5.

@@ -1,6 +1,6 @@
 # Einrichtung bei Vercel und Neon
 
-Stand 2026-12-22: App und Demo sind online. Es fehlt der Kurztest mit beiden Zugängen (Aufgabe 6.6). **Bis dahin keine echten Familiendaten eintragen.**
+Stand 2026-12-22: App und Demo sind online, der Kurztest ist bestanden (Aufgabe 6.6).
 
 Abschnitte 1 bis 6 betreffen die private App, Abschnitt 7 die öffentliche Demo. Was hilft, wenn etwas schiefgeht: [WIEDERHERSTELLUNG.md](WIEDERHERSTELLUNG.md).
 

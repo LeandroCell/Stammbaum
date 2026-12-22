@@ -71,12 +71,12 @@ Am 2026-12-22 am Endstand: Typprüfung und beide Builds in Ordnung, 752 Einzelte
 
 ## Nachtrag: online geprüft am 2026-12-22
 
-App (`b0f30da`) auf Vercel mit der echten Neon-Datenbank, ohne Anmeldung geprüft: `/api/health` antwortet, alle Daten- und Dateiadressen liefern 401, fremde Herkunft 403, Sicherheitskopfzeilen und `noindex` sind gesetzt, `npm run errors` funktioniert. Die Demo ist öffentlich, lädt nur Dateien von GitHub, und ihr Workflow ist zweimal erfolgreich gelaufen. Damit sind F1 und Erfolgskriterium 9 erfüllt. Angemeldet ist online noch nichts geprüft.
+App (`b0f30da`) auf Vercel mit der echten Neon-Datenbank, ohne Anmeldung geprüft: `/api/health` antwortet, alle Daten- und Dateiadressen liefern 401, fremde Herkunft 403, Sicherheitskopfzeilen und `noindex` sind gesetzt, `npm run errors` funktioniert. Die Demo ist öffentlich, lädt nur Dateien von GitHub, und ihr Workflow ist zweimal erfolgreich gelaufen. Damit sind F1 und Erfolgskriterium 9 erfüllt. Anmelden und Speichern mit Foto hat Leandro online ausprobiert und als funktionierend gemeldet.
 
 ## Was offen bleibt
 
 - **Echte Gleichzeitigkeit gegen ein echtes Postgres.** PGlite arbeitet Anfragen nacheinander ab. Dass genau eine von zwei gleichzeitigen Speicherungen gewinnt, ist nur dort getestet.
-- **Echtes Vercel und Neon mit diesem Stand**: Anmeldung, Dateien, Größengrenzen, Zurücksetzen nach `docs/WIEDERHERSTELLUNG.md`.
+- **Echtes Vercel und Neon mit diesem Stand**: Größengrenzen bei großen Dateien, Zurücksetzen nach `docs/WIEDERHERSTELLUNG.md`.
 - **Echtes iPhone**: Fotoauswahl mit HEIC und die Bedienung in Safari. Getestet ist nur WebKit, die Technik hinter Safari.
 - **Screenreader**: Namen und Rollen sind automatisch geprüft, angehört hat es niemand.
 - **Rechtsfragen zur Demo**: entschieden, ohne Angaben zu veröffentlichen; das Restrisiko steht in [RECHTLICHES.md](RECHTLICHES.md).
