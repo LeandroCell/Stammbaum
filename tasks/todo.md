@@ -66,7 +66,7 @@ Stand 2026-12-22: Phase 5 ist fertig, Zweig `feat/dateien`, die Commits nach `7b
 - [x] **Stopp 5:** Ansicht im Browser, `unslop`, dann `apple-design`, `pruefer` am 2026-12-22, alle sechs Befunde behoben (fünf mit Test, einer am Test selbst).
 
 ## Phase 6: Demo und Abschluss
-- [ ] **6.1 Erfundene Familie und Demo-Build (F1 bis F3).** Prüfung: keine Server-Adressen im Build, keine Anfragen nach außen.
+- [x] **6.1 Erfundene Familie und Demo-Build (F1 bis F3).** Prüfung: keine Server-Adressen im Build, keine Anfragen nach außen.
 - [ ] **6.2 Screenshots (F4).** Per Befehl neu erzeugbar. Nach 6.1.
 - [ ] **6.3 Fehler im Betrieb erkennen.** Fehlerprotokoll ohne persönliche Daten. Prüfung: Test sucht nach Namen im Protokoll.
 - [ ] **6.4 Dokumentation.** README, Einrichtung, Wiederherstellung; veraltete Dateien ersetzen.

@@ -13,8 +13,34 @@ const applyThemeBeforeFirstPaint: Plugin = {
   },
 };
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), applyThemeBeforeFirstPaint],
+// GitHub Pages can't send security headers, so the demo's rules stand in the
+// page. They forbid every connection, whatever the code might try.
+const DEMO_RULES =
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+
+const markAsDemo: Plugin = {
+  name: "mark-as-demo",
+  apply: "build",
+  transformIndexHtml: (html) => ({
+    html: html.replace("<title>Stammbaum</title>", "<title>Stammbaum – Demo</title>"),
+    tags: [
+      {
+        tag: "meta",
+        attrs: { "http-equiv": "Content-Security-Policy", content: DEMO_RULES },
+        injectTo: "head-prepend",
+      },
+    ],
+  }),
+};
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), applyThemeBeforeFirstPaint, mode === "demo" && markAsDemo],
+  ...(mode === "demo" && {
+    // GitHub Pages serves it below the name of the repository.
+    base: "./",
+    // The helper for older browsers would bring a fetch() along.
+    build: { outDir: "dist-demo", modulePreload: { polyfill: false } },
+  }),
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}", "server/**/*.test.ts"],
@@ -24,4 +50,4 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },
-});
+}));

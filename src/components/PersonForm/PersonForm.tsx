@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { UploadKind } from "../../data/prepareUpload";
-import { fileStore } from "../../data/repository";
+import { fileStore, isDemo } from "../../data/repository";
 import type { Person } from "../../data/types";
 import { isFileLink } from "../../domain/links";
 import { Plus, X } from "lucide-react";
@@ -283,15 +283,18 @@ export function PersonForm({
                       state={uploads[photo.id]}
                       onPick={(file) => void upload("photo", photo.id, file)}
                     />
-                    <label data-until-upload className="label">
-                      oder Bild-Link*
-                      <input
-                        required
-                        value={photo.url}
-                        onChange={(e) => updatePhoto({ url: e.target.value })}
-                        className="field"
-                      />
-                    </label>
+                    {/* The demo may load nothing from other sites. */}
+                    {!isDemo && (
+                      <label data-until-upload className="label">
+                        oder Bild-Link*
+                        <input
+                          required
+                          value={photo.url}
+                          onChange={(e) => updatePhoto({ url: e.target.value })}
+                          className="field"
+                        />
+                      </label>
+                    )}
                   </>
                 )}
                 {photo.url && (

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { X } from "lucide-react";
 import { useFamilyData } from "./data/useFamilyData";
-import { onSignedOutInOtherTab } from "./data/account";
-import { isDemo } from "./data/repository";
+import { account, isDemo } from "./data/repository";
 import { useTreeStore, type ViewMode } from "./state/useTreeStore";
 import { TreeCanvas } from "./components/TreeCanvas/TreeCanvas";
 import type { ConnectorStyle } from "./components/TreeCanvas/familyConnectors";
@@ -132,7 +131,7 @@ function App() {
     loadTree();
   }, [loadTree]);
 
-  useEffect(() => (isDemo ? undefined : onSignedOutInOtherTab(requireLogin)), [requireLogin]);
+  useEffect(() => account?.onSignedOutInOtherTab(requireLogin), [requireLogin]);
 
   useEffect(() => {
     if (!needsLogin) return;
@@ -283,7 +282,7 @@ function App() {
         onImport={() => fileInputRef.current?.click()}
         onExport={handleGedcomExport}
         onShowSnapshots={() => setAreSnapshotsOpen(true)}
-        account={isDemo ? undefined : { onChangePassword: () => setIsChangingPassword(true), onLogout: handleLogout }}
+        account={account && { onChangePassword: () => setIsChangingPassword(true), onLogout: handleLogout }}
       />
       <input ref={fileInputRef} type="file" accept=".ged,.gedcom" onChange={handleGedcomFileChange} className="hidden" />
 
@@ -324,7 +323,7 @@ function App() {
       {/* Beside the panel and the zoom buttons. On a phone below the bar, or at
           the bottom once the sheet reaches up there. */}
       <div className="pointer-events-none fixed inset-x-3 top-[72px] z-20 flex flex-col items-center gap-2 group-has-data-[sheet=full]:top-auto group-has-data-[sheet=full]:bottom-3 md:top-auto md:right-20 md:bottom-4 md:left-[396px] xl:right-[396px]">
-        {isDemo && <p className="notice">Demo: Änderungen verschwinden beim Neuladen</p>}
+        {isDemo && <p className="notice py-1 text-[0.8125rem] text-ink-2 shadow-none">Demo: Änderungen verschwinden beim Neuladen</p>}
         {error && (
           <div role="alert" className="notice">
             <span className="text-danger">{error.message}</span>

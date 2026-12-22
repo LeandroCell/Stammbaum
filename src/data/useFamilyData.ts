@@ -1,13 +1,12 @@
 import { create } from "zustand";
 import { deletePerson, type PersonEdit, savePerson } from "../domain/editTree";
 import { checkTree } from "../domain/treeSchema";
-import { changePassword, signIn, signOut } from "./account";
 import { NotSignedInError } from "./api";
 import { parseGedcom } from "./gedcomImport";
 import { decodeGedcom } from "./gedcomText";
 import { prepareUpload, type UploadKind } from "./prepareUpload";
 import { readBytes } from "./readBytes";
-import { fileStore, repository } from "./repository";
+import { account, fileStore, repository } from "./repository";
 import type { Family, Person, Snapshot, StoredTree, Tree } from "./types";
 import { nameOf } from "../domain/names";
 
@@ -269,7 +268,7 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     },
 
     login: async (name, password) => {
-      await signIn(name, password);
+      await account?.signIn(name, password);
       set({ needsLogin: false });
       // After an expired session, edits may still be waiting.
       await (get().hasLoaded && unsaved.length > 0 ? save() : get().loadTree());
@@ -278,7 +277,7 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     logout: async () => {
       await currentSave;
       try {
-        await signOut();
+        await account?.signOut();
       } catch (err) {
         // Without the server the session stays open, so don't pretend otherwise.
         if (!(err instanceof NotSignedInError)) {
@@ -292,7 +291,7 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
 
     requireLogin: () => set({ needsLogin: true }),
 
-    changePassword: (currentPassword, newPassword) => orLogin(changePassword(currentPassword, newPassword)),
+    changePassword: (currentPassword, newPassword) => orLogin(Promise.resolve(account?.changePassword(currentPassword, newPassword))),
 
     uploadFile: async (kind, file) => orLogin(fileStore.save(await prepareUpload(kind, file))),
 

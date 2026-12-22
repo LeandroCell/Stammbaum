@@ -24,8 +24,8 @@ export function createHttpFileStore(): FileStore {
 }
 
 // Keeps files until the page is closed. Used by the public demo.
-export function createMemoryFileStore(): FileStore {
-  const files = new Map<string, { full: string; thumb: string }>();
+export function createMemoryFileStore(initial: Record<string, string> = {}): FileStore {
+  const files = new Map(Object.entries(initial).map(([url, src]) => [url, { full: src, thumb: src }]));
   return {
     async save({ file, thumb }) {
       const url = `/api/files/${crypto.randomUUID()}`;
