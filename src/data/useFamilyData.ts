@@ -8,7 +8,7 @@ import { decodeGedcom } from "./gedcomText";
 import { prepareUpload, type UploadKind } from "./prepareUpload";
 import { readBytes } from "./readBytes";
 import { fileStore, repository } from "./repository";
-import type { Family, Person, StoredTree, Tree } from "./types";
+import type { Family, Person, Snapshot, StoredTree, Tree } from "./types";
 import { nameOf } from "../domain/names";
 
 // "conflict": someone else saved first; nothing is saved until the user
@@ -68,6 +68,9 @@ interface FamilyDataState {
   // Replaces the whole tree by the previewed one.
   applyImport: () => Promise<void>;
   cancelImport: () => void;
+  // Both reject with a message for the user.
+  listSnapshots: () => Promise<Snapshot[]>;
+  restoreSnapshot: (snapshotId: number) => Promise<void>;
   retrySaving: () => Promise<void>;
   // "keepMine" leaves out the edits listed as dropped.
   resolveConflict: (choice: "keepMine" | "discardMine") => Promise<void>;
@@ -209,7 +212,8 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
         const sent = { tree: { people, families }, edits: unsaved };
         const earlier = unanswered;
         unanswered = [...earlier, sent];
-        const result = await repository.save(sent.tree, revision);
+        const replacesTree = sent.edits.some((edit) => edit.replacesTree);
+        const result = await repository.save(sent.tree, revision, replacesTree);
         unanswered = [];
 
         if (result.status === "saved") {
@@ -229,6 +233,24 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       set({ saveState: "saved" });
     } catch (err) {
       set({ saveState: "failed", saveError: toError(err), needsLogin: err instanceof NotSignedInError });
+    }
+  }
+
+  // Before the whole tree is replaced: an edit not saved yet would be missing
+  // in the state that is kept.
+  async function finishSaving() {
+    await save();
+    if (get().saveState !== "saved") {
+      throw new Error("Deine letzten Änderungen sind noch nicht gespeichert. Der Stammbaum bleibt deshalb, wie er ist.");
+    }
+  }
+
+  async function orLogin<T>(answer: Promise<T>): Promise<T> {
+    try {
+      return await answer;
+    } catch (err) {
+      if (err instanceof NotSignedInError) get().requireLogin();
+      throw err;
     }
   }
 
@@ -269,24 +291,9 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
 
     requireLogin: () => set({ needsLogin: true }),
 
-    changePassword: async (currentPassword, newPassword) => {
-      try {
-        await changePassword(currentPassword, newPassword);
-      } catch (err) {
-        if (err instanceof NotSignedInError) get().requireLogin();
-        throw err;
-      }
-    },
+    changePassword: (currentPassword, newPassword) => orLogin(changePassword(currentPassword, newPassword)),
 
-    uploadFile: async (kind, file) => {
-      const upload = await prepareUpload(kind, file);
-      try {
-        return await fileStore.save(upload);
-      } catch (err) {
-        if (err instanceof NotSignedInError) get().requireLogin();
-        throw err;
-      }
-    },
+    uploadFile: async (kind, file) => orLogin(fileStore.save(await prepareUpload(kind, file))),
 
     savePerson: (personEdit) => {
       const before = get().people.find((p) => p.id === personEdit.id);
@@ -308,6 +315,12 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       const preview = get().importPreview;
       if (!preview) return;
       set({ importPreview: null });
+      try {
+        await finishSaving();
+      } catch (err) {
+        set({ error: toError(err) });
+        return;
+      }
       await edit({
         label: "Ganzen Stammbaum durch einen Import ersetzt",
         apply: () => preview.tree,
@@ -316,6 +329,17 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     },
 
     cancelImport: () => set({ importPreview: null }),
+
+    listSnapshots: () => orLogin(repository.listSnapshots()),
+
+    restoreSnapshot: async (snapshotId) => {
+      await finishSaving();
+      const { status, current } = await orLogin(repository.restore(snapshotId, get().revision));
+      set({ ...current.tree, revision: current.revision });
+      if (status === "conflict") {
+        throw new Error("Der Stammbaum wurde inzwischen geändert. Der neue Stand ist jetzt geladen, sieh ihn dir erst an.");
+      }
+    },
 
     readGedcomFile: async (file) => {
       set({ isLoading: true, error: null });

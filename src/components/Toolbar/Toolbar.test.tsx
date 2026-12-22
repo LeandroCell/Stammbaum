@@ -15,6 +15,7 @@ function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}) {
     isImporting: false,
     onImport: vi.fn(),
     onExport: vi.fn(),
+    onShowSnapshots: vi.fn(),
     account: { onChangePassword: vi.fn(), onLogout: vi.fn() },
     ...overrides,
   };

@@ -1,8 +1,9 @@
+import type { StoredTree } from "../src/data/types.js";
 import type { Db } from "./db.js";
 import { sendFile, storeFile } from "./files.js";
 import { HttpError, json, readJson } from "./http.js";
 import { createSessions, type Session, verifyWithLimit } from "./session.js";
-import { loadTree, saveTree } from "./tree.js";
+import { listSnapshots, loadTree, restoreSnapshot, saveTree } from "./tree.js";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, setPassword } from "./users.js";
 
 interface AppOptions {
@@ -83,17 +84,31 @@ const routes: Record<string, Record<string, Route>> = {
   "/api/tree": {
     GET: { handle: async ({ db }) => json(200, await loadTree(db)) },
     PUT: {
-      handle: async ({ request, db }) => {
-        const result = await saveTree(db, await readJson(request));
-        if (result.status === "saved") return json(200, { revision: result.revision });
-        return json(409, {
-          error: { code: "CONFLICT", message: "Der Stammbaum wurde inzwischen geändert." },
-          current: result.current,
-        });
+      handle: async ({ request, db }, { user }) => {
+        const result = await saveTree(db, user.name, await readJson(request));
+        return result.status === "saved" ? json(200, { revision: result.revision }) : conflict(result.current);
+      },
+    },
+  },
+  "/api/snapshots": {
+    GET: { handle: async ({ db }) => json(200, await listSnapshots(db)) },
+  },
+  "/api/restorations": {
+    POST: {
+      handle: async ({ request, db }, { user }) => {
+        const { status, current } = await restoreSnapshot(db, user.name, await readJson(request));
+        return status === "restored" ? json(200, current) : conflict(current);
       },
     },
   },
 };
+
+function conflict(current: StoredTree): Response {
+  return json(409, {
+    error: { code: "CONFLICT", message: "Der Stammbaum wurde inzwischen geändert." },
+    current,
+  });
+}
 
 export const publicRoutes = Object.entries(routes).flatMap(([path, methods]) =>
   Object.keys(methods).flatMap((method) => (methods[method].isPublic ? [`${method} ${path}`] : []))

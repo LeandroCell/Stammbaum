@@ -10,7 +10,7 @@ const openList = (page: Page) => page.getByRole("button", { name: "Person suchen
 
 test("finds someone no line leads to and shows them", async ({ page, db }) => {
   const alone = { id: "allein", firstName: "Jörg", lastName: "Grün", birthName: "Voß" };
-  await saveTree(db, { baseRevision: 1, tree: { people: [...people, alone], families } });
+  await saveTree(db, "Test", { baseRevision: 1, tree: { people: [...people, alone], families } });
   await signIn(page);
   await openList(page);
   await expect(list(page).getByRole("status")).toHaveText(`${people.length + 1} Personen`);
@@ -35,7 +35,7 @@ test("lists and searches thousands of people quickly", async ({ page, db }) => {
   let tree = buildDynasty(generations);
   while (tree.people.length < 1000) tree = buildDynasty(++generations);
   const { people } = tree;
-  await saveTree(db, { baseRevision: 1, tree });
+  await saveTree(db, "Test", { baseRevision: 1, tree });
   await signIn(page);
   const start = Date.now();
   await openList(page);

@@ -15,7 +15,7 @@ import vercelConfig from "../vercel.json" with { type: "json" };
 export const test = base.extend<{ db: Db }>({
   db: async ({}, use) => {
     const db = await createTestDb();
-    await saveTree(db, { baseRevision: 0, tree: { people, families } });
+    await saveTree(db, testUser.name, { baseRevision: 0, tree: { people, families } });
     await createTestUser(db);
     await use(db);
   },

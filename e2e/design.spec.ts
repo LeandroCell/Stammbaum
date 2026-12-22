@@ -269,7 +269,7 @@ test("stays quick with 1,000 people", async ({ page, db }) => {
   let generations = 5;
   let tree = buildDynasty(generations);
   while (tree.people.length < 1000) tree = buildDynasty(++generations);
-  await saveTree(db, { baseRevision: 1, tree });
+  await saveTree(db, "Test", { baseRevision: 1, tree });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signIn(page);
   await expect(page.locator("[data-person-id]").first()).toBeVisible();

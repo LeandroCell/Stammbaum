@@ -1,6 +1,6 @@
 # Einrichtung bei Vercel und Neon
 
-Stand: Phase 5, Aufgabe 5.3. Logins, Speichern, Fotos und PDFs sind fertig, ältere Stände werden aber noch nicht gesichert. **Noch keine echten Familiendaten eintragen.**
+Stand: Phase 5. Logins, Speichern, Fotos, PDFs und ältere Stände sind fertig, die Abnahme fehlt noch. **Noch keine echten Familiendaten eintragen.**
 
 Die Bezeichnungen in den Oberflächen von Vercel und Neon können leicht abweichen.
 
@@ -39,7 +39,7 @@ npx vercel env pull .env.local --environment=production
 npm run db:setup
 ```
 
-Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs).
+Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs) und `tree_snapshots` (ältere Stände). Ohne ihn schlägt danach jedes Speichern fehl.
 
 Einmalig vor der ersten Version mit Dateiablage: Frühere Versionen legten hochgeladene Bilder direkt im Baum ab. Solche Einträge lehnt die App jetzt ab, und dann ließe sich nichts mehr speichern. In Neon unter **SQL Editor** prüfen, die Abfrage ändert nichts:
 

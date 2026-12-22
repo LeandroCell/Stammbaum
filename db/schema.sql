@@ -12,6 +12,19 @@ INSERT INTO tree_state (id, revision, tree)
 VALUES (1, 0, '{"people": [], "families": []}')
 ON CONFLICT (id) DO NOTHING;
 
+-- Added later, so separate: who saved the current state.
+ALTER TABLE tree_state ADD COLUMN IF NOT EXISTS updated_by TEXT;
+
+-- Earlier states, the last 50. Date and user are those of the state itself;
+-- created_at is when it was put aside.
+CREATE TABLE IF NOT EXISTS tree_snapshots (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tree JSONB NOT NULL,
+  saved_at TIMESTAMPTZ NOT NULL,
+  saved_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL UNIQUE,

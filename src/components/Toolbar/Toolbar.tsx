@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronLeft, Download, Ellipsis, KeyRound, LogOut, Palette, Plus, Search, Upload, Users } from "lucide-react";
+import { Check, ChevronLeft, Download, Ellipsis, History, KeyRound, LogOut, Palette, Plus, Search, Upload, Users } from "lucide-react";
 import type { ViewMode } from "../../state/useTreeStore";
 import { ACCENTS, THEMES, useAppearance } from "../../theme/useAppearance";
 import { useGlassStrength } from "../../theme/useGlassStrength";
@@ -23,6 +23,7 @@ interface ToolbarProps {
   isImporting: boolean;
   onImport: () => void;
   onExport: () => void;
+  onShowSnapshots: () => void;
   // Missing in the demo, which has no accounts.
   account?: { onChangePassword: () => void; onLogout: () => void };
 }
@@ -141,6 +142,9 @@ export function Toolbar({ isPhone, activeView, onChangeView, onAddPerson, ...men
               <MenuButton icon={<Download {...ICON} />} onClick={() => run(menu.onExport)}>
                 GEDCOM exportieren
                 <span className="block text-[0.875rem] font-normal text-ink-2">ohne Bilder und Dokumente</span>
+              </MenuButton>
+              <MenuButton icon={<History {...ICON} />} onClick={() => run(menu.onShowSnapshots)}>
+                Ältere Stände
               </MenuButton>
               {menu.account && (
                 <>

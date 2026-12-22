@@ -45,6 +45,30 @@ describe.each([
     });
     expect((await repository.load()).tree).toEqual(withErika);
   });
+
+  it("brings back the tree an import replaced", async () => {
+    const repository = await create();
+    await repository.save(withErika, 0);
+    await repository.save(empty, 1, true);
+    const [replaced, first] = await repository.listSnapshots();
+    expect(replaced).toMatchObject({ peopleCount: 1, savedAt: expect.stringMatching(/^\d{4}-.*Z$/) });
+    expect(first.peopleCount).toBe(0);
+
+    const restored = { revision: 3, tree: withErika };
+    expect(await repository.restore(replaced.id, 2)).toEqual({ status: "restored", current: restored });
+    expect(await repository.load()).toEqual(restored);
+    expect(await repository.listSnapshots()).toHaveLength(3);
+  });
+
+  it("restores nothing over a newer revision or from a missing snapshot", async () => {
+    const repository = await create();
+    await repository.save(withErika, 0);
+    const [{ id }] = await repository.listSnapshots();
+    const current = { revision: 1, tree: withErika };
+    expect(await repository.restore(id, 0)).toEqual({ status: "conflict", current });
+    await expect(repository.restore(4711, 1)).rejects.toThrow("Diesen Stand gibt es nicht mehr.");
+    expect(await repository.load()).toEqual(current);
+  });
 });
 
 describe("server TreeRepository failures", () => {

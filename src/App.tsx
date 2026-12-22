@@ -16,6 +16,7 @@ import { SaveStatus } from "./components/SaveStatus/SaveStatus";
 import { PeopleDialog } from "./components/PeopleDialog/PeopleDialog";
 import { EmptyTree } from "./components/EmptyTree/EmptyTree";
 import { ImportDialog } from "./components/ImportDialog/ImportDialog";
+import { SnapshotsDialog } from "./components/SnapshotsDialog/SnapshotsDialog";
 import { PersonForm } from "./components/PersonForm/PersonForm";
 import {
   emptyPersonFormValues,
@@ -89,6 +90,8 @@ function App() {
   const importPreview = useFamilyData((s) => s.importPreview);
   const applyImport = useFamilyData((s) => s.applyImport);
   const cancelImport = useFamilyData((s) => s.cancelImport);
+  const listSnapshots = useFamilyData((s) => s.listSnapshots);
+  const restoreSnapshot = useFamilyData((s) => s.restoreSnapshot);
   const clearError = useFamilyData((s) => s.clearError);
   const isImporting = useFamilyData((s) => s.isLoading);
   const error = useFamilyData((s) => s.error);
@@ -121,6 +124,7 @@ function App() {
   // Counts the jumps, so that one to the person already selected counts too.
   const [jumps, setJumps] = useState(0);
   const [isListOpen, setIsListOpen] = useState(false);
+  const [areSnapshotsOpen, setAreSnapshotsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -133,6 +137,7 @@ function App() {
     if (!needsLogin) return;
     setIsChangingPassword(false);
     setIsListOpen(false);
+    setAreSnapshotsOpen(false);
   }, [needsLogin]);
 
   const hasUnsavedEdits = unsavedEdits.length > 0;
@@ -276,6 +281,7 @@ function App() {
         isImporting={isImporting}
         onImport={() => fileInputRef.current?.click()}
         onExport={handleGedcomExport}
+        onShowSnapshots={() => setAreSnapshotsOpen(true)}
         account={isDemo ? undefined : { onChangePassword: () => setIsChangingPassword(true), onLogout: handleLogout }}
       />
       <input ref={fileInputRef} type="file" accept=".ged,.gedcom" onChange={handleGedcomFileChange} className="hidden" />
@@ -340,6 +346,15 @@ function App() {
         />
       )}
 
+      {areSnapshotsOpen && (
+        <SnapshotsDialog
+          currentCount={people.length}
+          onLoad={listSnapshots}
+          onRestore={restoreSnapshot}
+          onClose={() => setAreSnapshotsOpen(false)}
+        />
+      )}
+
       {isChangingPassword && (
         <PasswordDialog onSubmit={changePassword} onClose={() => setIsChangingPassword(false)} />
       )}
@@ -362,7 +377,6 @@ function App() {
         <ImportDialog
           preview={importPreview}
           currentCount={people.length}
-          onExport={handleGedcomExport}
           onImport={handleImport}
           onCancel={cancelImport}
         />

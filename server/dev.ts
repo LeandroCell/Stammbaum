@@ -8,7 +8,7 @@ import { saveTree } from "./tree.js";
 // npm run dev:full: frontend with hot reload plus the real server code on a
 // throwaway database. Restarting starts over with the sample family.
 const db = await createTestDb();
-await saveTree(db, { baseRevision: 0, tree: { people, families } });
+await saveTree(db, testUser.name, { baseRevision: 0, tree: { people, families } });
 await createTestUser(db);
 const vite = await createServer({ server: { middlewareMode: true } });
 await startLocalServer(db, vite.middlewares, 5174);

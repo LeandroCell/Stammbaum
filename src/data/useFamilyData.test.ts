@@ -222,6 +222,69 @@ describe("useFamilyData network integration", () => {
     });
   });
 
+  describe("earlier states", () => {
+    const gedcom = () => new File(["0 @I1@ INDI\n1 NAME Erika /Muster/"], "test.ged");
+    const unreachable = () => Promise.reject(new TypeError("Failed to fetch"));
+
+    it("brings back the tree from before an import, with an edit made while offline", async () => {
+      const { fetchMock } = await loadFresh();
+      fetchMock.mockImplementationOnce(unreachable);
+      await store().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } });
+      const before = { people: store().people, families: store().families };
+      await store().readGedcomFile(gedcom());
+      await store().applyImport();
+      expect(store().people).toHaveLength(1);
+
+      const [latest] = await store().listSnapshots();
+      expect(latest.peopleCount).toBe(before.people.length);
+      await store().restoreSnapshot(latest.id);
+      expect(store()).toMatchObject({ ...before, saveState: "saved" });
+      // The revision fits, so work goes on from there.
+      await store().savePerson({ id: "me", fields: { birthPlace: "Kiel" } });
+      expect(store().saveState).toBe("saved");
+    });
+
+    it("replaces nothing while earlier edits can't be saved", async () => {
+      const { stored, fetchMock } = await loadFresh();
+      await store().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } });
+      const [{ id }] = await store().listSnapshots();
+      fetchMock.mockImplementation(unreachable);
+      await store().savePerson({ id: "me", fields: { birthPlace: "Kiel" } });
+      const { people } = store();
+
+      await store().readGedcomFile(gedcom());
+      await store().applyImport();
+      expect(store().error?.message).toContain("noch nicht gespeichert");
+      expect(store()).toMatchObject({ people, importPreview: null, unsavedEdits: ["Max Berger geändert"] });
+
+      await expect(store().restoreSnapshot(id)).rejects.toThrow("noch nicht gespeichert");
+      expect(store().people).toBe(people);
+      expect((await stored.load()).revision).toBe(1);
+    });
+
+    it("shows the newer tree instead of restoring over someone else's change", async () => {
+      const { stored } = await loadFresh();
+      await store().savePerson({ id: "me", fields: { birthPlace: "Hamburg" } });
+      const [{ id }] = await store().listSnapshots();
+      const { tree } = await stored.load();
+      const theirs = { ...tree, people: tree.people.map((p) => (p.id === "me" ? { ...p, birthPlace: "Bonn" } : p)) };
+      await stored.save(theirs, 1);
+
+      await expect(store().restoreSnapshot(id)).rejects.toThrow("inzwischen geändert");
+      expect(find("me")?.birthPlace).toBe("Bonn");
+      expect(store().revision).toBe(2);
+      await store().restoreSnapshot(id);
+      expect(find("me")?.birthPlace).toBe("Frankfurt am Main");
+    });
+
+    it("asks to sign in when the session has ended", async () => {
+      await loadFresh();
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+      await expect(store().listSnapshots()).rejects.toThrow();
+      expect(store().needsLogin).toBe(true);
+    });
+  });
+
   describe("saving", () => {
     const editPlace = (id: string, birthPlace: string) => store().savePerson({ id, fields: { birthPlace } });
     const unreachable = () => Promise.reject(new TypeError("Failed to fetch"));

@@ -32,7 +32,7 @@ export function ConflictDialog({ conflict, onResolve }: ConflictDialogProps) {
               </ul>
               <p>
                 {replacesTree
-                  ? "Übernimmst du sie, ersetzt dein Import den ganzen Stammbaum, auch alles, was inzwischen geändert wurde."
+                  ? "Übernimmst du sie, ersetzt dein Import den ganzen Stammbaum, auch alles, was inzwischen geändert wurde. Der jetzige Stand wird vorher gesichert."
                   : "Du kannst sie in den neuen Stand übernehmen. Habt ihr beide dieselbe Angabe geändert, gilt danach deine."}
               </p>
             </>

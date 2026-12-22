@@ -54,3 +54,11 @@ export interface StoredTree {
   revision: number;
   tree: Tree;
 }
+
+// An earlier state of the tree. Date and user are of its last change.
+export interface Snapshot {
+  id: number;
+  savedAt: string;
+  savedBy: string | null;
+  peopleCount: number;
+}

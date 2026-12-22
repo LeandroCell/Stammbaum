@@ -12,7 +12,7 @@ Jede Änderung ist im Browser eine reine Funktion `Baum → Baum`. Nach einem Ko
 
 Der Browser prüft jede Änderung vorher mit denselben Regeln wie der Server (`src/domain/treeSchema.ts`). Jeder Import vergibt neue Kennungen, weil die Nummern in GEDCOM-Dateien (I1, I2, …) in jeder Datei jemand anderen bezeichnen.
 
-Ältere Stände liegen in `tree_snapshots`. Gesichert wird vor jedem Import und jeder Wiederherstellung, außerdem beim Speichern, wenn der Benutzer wechselt oder die letzte Sicherung älter als 15 Minuten ist. 50 Stände bleiben.
+Ältere Stände liegen in `tree_snapshots`. Gesichert wird vor jedem Import und jeder Wiederherstellung, außerdem beim Speichern, wenn der Benutzer wechselt oder die letzte Sicherung älter als 15 Minuten ist. 50 Stände bleiben. Jeder Stand trägt Datum und Benutzer seiner eigenen letzten Änderung. Wer schreibt, sperrt immer zuerst `tree_state` und danach erst Sicherungen, damit sich zwei Vorgänge nicht gegenseitig blockieren.
 
 ## Alternativen
 - **Tabellen je Person und Familie (bisher):** besser für Datenbankabfragen, die wir nicht brauchen. Sichern, Wiederherstellen und Konflikterkennung würden deutlich aufwendiger.

@@ -9,7 +9,6 @@ interface ImportDialogProps {
   preview: ImportPreview;
   // How many people the import would replace.
   currentCount: number;
-  onExport: () => void;
   onImport: () => void;
   onCancel: () => void;
 }
@@ -23,7 +22,7 @@ function describeBirths(people: Person[]): string | undefined {
   return from === to ? `geboren ${from}` : `geboren zwischen ${from} und ${to}`;
 }
 
-export function ImportDialog({ preview, currentCount, onExport, onImport, onCancel }: ImportDialogProps) {
+export function ImportDialog({ preview, currentCount, onImport, onCancel }: ImportDialogProps) {
   const { people, families } = preview.tree;
   const skipped = Object.entries(preview.skipped).map(([name, count]) => `${name} (${count})`);
   const names = people.slice(0, MAX_NAMES).map(nameOf);
@@ -55,17 +54,12 @@ export function ImportDialog({ preview, currentCount, onExport, onImport, onCanc
           {!isEmpty && (
             <p>
               Dein jetziger Stammbaum mit {countPeople(currentCount)} wird dabei vollständig ersetzt, für alle, die ihn
-              nutzen. Das lässt sich nicht rückgängig machen. Sichere ihn vorher, wenn du ihn noch brauchst; Bilder und
-              Dokumente sind in der Sicherung nicht enthalten.
+              nutzen. Er wird vorher gesichert: Unter „Ältere Stände“ kannst du ihn samt Bildern und Dokumenten
+              wiederherstellen.
             </p>
           )}
         </div>
         <div className="mt-6 flex flex-col gap-2">
-          {!isEmpty && (
-            <button type="button" onClick={onExport} className="btn btn-quiet">
-              Jetzigen Stammbaum sichern
-            </button>
-          )}
           <button type="button" onClick={onImport} className={`btn ${isEmpty ? "btn-primary" : "btn-danger"}`}>
             {isEmpty ? "Importieren" : "Stammbaum ersetzen"}
           </button>

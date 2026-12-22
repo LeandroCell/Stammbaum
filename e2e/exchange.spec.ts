@@ -58,7 +58,7 @@ test("brings an exported tree back", async ({ page, db }) => {
 
 test("starts from an empty tree", async ({ page, db }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await saveTree(db, { baseRevision: 1, tree: { people: [], families: [] } });
+  await saveTree(db, "Test", { baseRevision: 1, tree: { people: [], families: [] } });
   await signIn(page);
   await expect(page.getByRole("button", { name: "Erste Person anlegen" })).toBeInViewport();
   await expectAccessible(page);
