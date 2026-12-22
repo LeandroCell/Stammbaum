@@ -28,6 +28,33 @@ test("keeps an edit after reloading the page", async ({ page }) => {
   await expect(page.getByText(/ in Kiel$/)).toBeVisible();
 });
 
+test("enters parents without going back to the child", async ({ page }) => {
+  await signIn(page);
+  for (const [firstName, gender] of [["Ida", ""], ["Otto", "male"], ["Erna", "female"]]) {
+    await page.getByRole("button", { name: "Neue Person" }).click();
+    await page.getByLabel("Vorname").fill(firstName);
+    await page.getByLabel("Nachname").fill("Neumann");
+    await page.getByLabel("Geschlecht").selectOption(gender);
+    if (firstName !== "Ida") {
+      await page.getByLabel("Kind", { exact: true }).fill("Ida");
+      const found = page.getByRole("button", { name: "Ida Neumann" });
+      await expect(found).toBeInViewport({ ratio: 1 });
+      await found.click();
+    }
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+  await expect(page.getByRole("status")).toHaveText("Gespeichert");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Person suchen" }).click();
+  await page.getByLabel("Name suchen").fill("Ida Neumann");
+  await page.getByRole("listitem").getByRole("button", { name: /Ida Neumann/ }).click();
+  const panel = page.getByRole("complementary");
+  await expect(panel.getByRole("button", { name: /Otto Neumann/ })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Erna Neumann/ })).toBeVisible();
+});
+
 async function changeBirthPlace(page: Page, person: RegExp, place: string) {
   await page.getByRole("button", { name: person }).click();
   await page.getByRole("button", { name: "Bearbeiten" }).click();

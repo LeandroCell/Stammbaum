@@ -14,6 +14,11 @@ interface PersonPickerProps {
 
 const MAX_RESULTS = 50;
 
+// At the end of a form, the list would open out of sight.
+function bringIntoView(list: HTMLElement | null) {
+  list?.scrollIntoView?.({ block: "nearest" });
+}
+
 export function personLabel(person: Person): string {
   const year = yearOf(person.birthDate);
   return year ? `${nameOf(person)} (${year})` : nameOf(person);
@@ -63,13 +68,20 @@ export function PersonPicker({ label, people, value, onChange, clearLabel }: Per
             setIsOpen(true);
           }}
           onFocus={() => setIsOpen(true)}
+          onClick={() => setIsOpen(true)}
           placeholder={clearLabel}
           className="field"
         />
       </label>
 
       {isOpen && (
-        <ul className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-2xl border border-line bg-card p-1 shadow-lg">
+        // Safari doesn't focus a button that is pressed. Without this, leaving
+        // the field would close the list before the click arrives.
+        <ul
+          ref={bringIntoView}
+          onMouseDown={(event) => event.preventDefault()}
+          className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-2xl border border-line bg-card p-1 shadow-lg"
+        >
           <li>
             <button
               type="button"

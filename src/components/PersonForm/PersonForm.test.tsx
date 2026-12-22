@@ -329,6 +329,19 @@ describe("partners", () => {
   });
 });
 
+it("takes the children of a new person", async () => {
+  const onSubmit = vi.fn();
+  const initialValues = { ...emptyPersonFormValues(), firstName: "Anna" };
+  render(
+    <PersonForm onUpload={noUpload} mode="create" people={people} initialValues={initialValues} onSubmit={onSubmit} onCancel={() => {}} />
+  );
+  await userEvent.type(screen.getByLabelText("Kind"), "Julia");
+  await userEvent.click(screen.getByText(/Julia Berger/));
+  expect(screen.getByLabelText("Kind 2")).toHaveValue("");
+  await userEvent.click(screen.getByText("Speichern"));
+  expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ childIds: ["sibling1"] }));
+});
+
 it("stays open and explains why the values aren't possible", async () => {
   const onSubmit = vi.fn(() => {
     throw new Error("Ein Nachkomme kann nicht zugleich Elternteil sein.");
@@ -354,11 +367,13 @@ describe("toPersonEdit", () => {
       parents: undefined,
       addedPartnerIds: [],
       removedPartnerIds: [],
+      addedChildIds: [],
+      removedChildIds: [],
     });
   });
 
   it("contains only what was changed", () => {
-    const after = { ...before, birthPlace: " ", deathPlace: " Kiel ", motherId: "", partnerIds: ["sibling1"] };
+    const after = { ...before, birthPlace: " ", deathPlace: " Kiel ", motherId: "", partnerIds: ["sibling1"], childIds: ["child1", "pgf"] };
     expect(toPersonEdit("me", before, after)).toEqual({
       id: "me",
       fields: { birthPlace: undefined, deathPlace: "Kiel" },
@@ -366,6 +381,8 @@ describe("toPersonEdit", () => {
       parents: { motherId: "" },
       addedPartnerIds: ["sibling1"],
       removedPartnerIds: ["partner"],
+      addedChildIds: ["pgf"],
+      removedChildIds: before.childIds.filter((id) => id !== "child1"),
     });
   });
 });
@@ -382,6 +399,11 @@ describe("personToFormValues", () => {
     const me = people.find((p) => p.id === "me")!;
     const values = personToFormValues(me, { people, families });
     expect(values.partnerIds).toEqual(["partner"]);
+  });
+
+  it("resolves the children", () => {
+    const father = people.find((p) => p.id === "father")!;
+    expect(personToFormValues(father, { people, families }).childIds).toEqual(["me", "sibling1"]);
   });
 
   it("leaves father/mother/partner empty for a person with none on record", () => {

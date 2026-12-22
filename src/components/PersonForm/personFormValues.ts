@@ -1,5 +1,5 @@
 import type { DocumentRef, Gender, Person, Photo, Source, Tree } from "../../data/types";
-import { parentsOf, partnersOf, type ListChange, type PersonEdit } from "../../domain/editTree";
+import { childrenOf, parentsOf, partnersOf, type ListChange, type PersonEdit } from "../../domain/editTree";
 
 export interface PersonFormValues {
   firstName: string;
@@ -14,6 +14,7 @@ export interface PersonFormValues {
   fatherId: string;
   motherId: string;
   partnerIds: string[];
+  childIds: string[];
   photos: Photo[];
   sources: Source[];
   documents: DocumentRef[];
@@ -33,6 +34,7 @@ export function emptyPersonFormValues(): PersonFormValues {
     fatherId: "",
     motherId: "",
     partnerIds: [],
+    childIds: [],
     photos: [],
     sources: [],
     documents: [],
@@ -54,6 +56,7 @@ export function personToFormValues(person: Person, tree: Tree): PersonFormValues
     fatherId,
     motherId,
     partnerIds: partnersOf(tree, person.id),
+    childIds: childrenOf(tree, person.id),
     photos: person.photos ?? [],
     sources: person.sources ?? [],
     documents: person.documents ?? [],
@@ -80,9 +83,15 @@ export function toPersonEdit(id: string, before: PersonFormValues, after: Person
       documents: listChange(listsBefore.documents, listsAfter.documents),
     },
     parents: Object.keys(parents).length > 0 ? parents : undefined,
-    addedPartnerIds: after.partnerIds.filter((partnerId) => !before.partnerIds.includes(partnerId)),
-    removedPartnerIds: before.partnerIds.filter((partnerId) => !after.partnerIds.includes(partnerId)),
+    addedPartnerIds: without(after.partnerIds, before.partnerIds),
+    removedPartnerIds: without(before.partnerIds, after.partnerIds),
+    addedChildIds: without(after.childIds, before.childIds),
+    removedChildIds: without(before.childIds, after.childIds),
   };
+}
+
+function without(ids: string[], others: string[]): string[] {
+  return ids.filter((id) => !others.includes(id));
 }
 
 function toFields(values: PersonFormValues): NonNullable<PersonEdit["fields"]> {

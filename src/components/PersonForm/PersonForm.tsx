@@ -91,6 +91,34 @@ function ListEditor<T extends { id: string }>({
   );
 }
 
+interface PeopleFieldsProps {
+  label: string;
+  clearLabel: string;
+  people: Person[];
+  ids: string[];
+  onChange: (ids: string[]) => void;
+}
+
+// One more picker than people chosen, for adding the next.
+function PeopleFields({ label, clearLabel, people, ids, onChange }: PeopleFieldsProps) {
+  function choose(index: number, chosenId: string) {
+    const others = ids.filter((id, i) => i !== index && id !== chosenId);
+    onChange(chosenId ? [...others.slice(0, index), chosenId, ...others.slice(index)] : others);
+  }
+
+  return [...ids, ""].map((personId, index) => (
+    <div key={`${index}-${personId}`} className="sm:col-span-2">
+      <PersonPicker
+        label={index === 0 ? label : `${label} ${index + 1}`}
+        people={people}
+        value={personId}
+        onChange={(id) => choose(index, id)}
+        clearLabel={clearLabel}
+      />
+    </div>
+  ));
+}
+
 export function PersonForm({
   mode,
   people,
@@ -158,11 +186,6 @@ export function PersonForm({
   function handleDismiss() {
     const isUnchanged = JSON.stringify(values) === JSON.stringify(initialValues);
     if (isUnchanged || window.confirm("Deine Eingaben verwerfen?")) onCancel();
-  }
-
-  function setPartner(index: number, partnerId: string) {
-    const others = values.partnerIds.filter((id, i) => i !== index && id !== partnerId);
-    update("partnerIds", partnerId ? [...others.slice(0, index), partnerId, ...others.slice(index)] : others);
   }
 
   // One name is enough, and someone imported without any can be saved too.
@@ -422,18 +445,20 @@ export function PersonForm({
             onChange={(id) => update("motherId", id)}
             clearLabel="— keine —"
           />
-          {/* One more picker than partners, for adding the next. */}
-          {[...values.partnerIds, ""].map((partnerId, index) => (
-            <div key={`${index}-${partnerId}`} className="sm:col-span-2">
-              <PersonPicker
-                label={index === 0 ? "Partner" : `Partner ${index + 1}`}
-                people={selectablePeople}
-                value={partnerId}
-                onChange={(id) => setPartner(index, id)}
-                clearLabel="— keiner —"
-              />
-            </div>
-          ))}
+          <PeopleFields
+            label="Partner"
+            clearLabel="— keiner —"
+            people={selectablePeople}
+            ids={values.partnerIds}
+            onChange={(ids) => update("partnerIds", ids)}
+          />
+          <PeopleFields
+            label="Kind"
+            clearLabel="— keines —"
+            people={selectablePeople}
+            ids={values.childIds}
+            onChange={(ids) => update("childIds", ids)}
+          />
         </div>
 
         <p role="status" className="sr-only">

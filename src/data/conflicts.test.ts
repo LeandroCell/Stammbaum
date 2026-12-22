@@ -50,6 +50,14 @@ describe("taking over one's own edits after a conflict", () => {
     expect((await savedPerson("me"))![list as "photos"]).toEqual([b, a]);
   });
 
+  it("keeps the child both gave a parent", async () => {
+    await mine("me", { fatherId: "", motherId: "" });
+    await theirForm("father", { childIds: ["sibling1", "me"] });
+    await mine("mother", { childIds: ["sibling1", "me"] });
+    await store().resolveConflict("keepMine");
+    expect(parentsOf(await saved(), "me")).toEqual({ fatherId: "father", motherId: "mother" });
+  });
+
   it("changes and removes only the chosen entries of a list", async () => {
     const source = (id: string, title: string) => ({ id, title });
     await mine("me", { sources: [source("a", "A"), source("b", "B"), source("c", "C")] });

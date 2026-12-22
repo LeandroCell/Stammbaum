@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { families, people } from "../data/sampleData";
 import type { Tree } from "../data/types";
-import { deletePerson, parentsOf, partnersOf, savePerson, TreeError } from "./editTree";
+import { childrenOf, deletePerson, parentsOf, partnersOf, savePerson, TreeError } from "./editTree";
 
 const tree: Tree = { people, families };
 const namesOf = (ids: (string | undefined)[]) => ids.map((id) => id ?? "");
@@ -83,6 +83,47 @@ describe("parents", () => {
 
   it("can't be their own partner either", () => {
     expect(() => savePerson(tree, { id: "me", addedPartnerIds: ["me"] })).toThrow("eigener Partner");
+  });
+});
+
+describe("children", () => {
+  const alone = add(tree, "ich");
+
+  it("get their parents while those are entered, one after the other", () => {
+    let edited = add(alone, "papa", { fields: { firstName: "Papa", gender: "male" }, addedChildIds: ["ich"] });
+    expect(parentsOf(edited, "ich")).toEqual({ fatherId: "papa", motherId: undefined });
+    edited = add(edited, "mama", { fields: { firstName: "Mama", gender: "female" }, addedChildIds: ["ich"] });
+    expect(parentsOf(edited, "ich")).toEqual({ fatherId: "papa", motherId: "mama" });
+    expect(partnersOf(edited, "mama")).toEqual(["papa"]);
+    expect(edited.families).toHaveLength(families.length + 1);
+  });
+
+  it("can be several, also together with a new partner", () => {
+    const edited = add(add(alone, "schwester"), "mama", { addedChildIds: ["ich", "schwester"], addedPartnerIds: ["pgf"] });
+    expect(childrenOf(edited, "mama")).toEqual(["ich", "schwester"]);
+    // Nobody said that the partner is their parent.
+    expect(childrenOf(edited, "pgf")).toEqual(childrenOf(tree, "pgf"));
+  });
+
+  it("keep the other parent and their siblings when one parent is removed", () => {
+    const edited = savePerson(tree, { id: "mother", removedChildIds: ["me"] });
+    expect(parentsOf(edited, "me")).toEqual({ fatherId: "father", motherId: undefined });
+    expect(parentsOf(edited, "sibling1")).toEqual({ fatherId: "father", motherId: "mother" });
+  });
+
+  it("never lose a parent to a third one", () => {
+    expect(() => add(tree, "third", { addedChildIds: ["me"] })).toThrow("Max Berger hat schon zwei Eltern");
+  });
+
+  it("stay as they are when added or removed twice", () => {
+    expect(savePerson(tree, { id: "mother", addedChildIds: ["me"] }).families).toEqual(families);
+    expect(savePerson(tree, { id: "pgf", removedChildIds: ["me"] }).families).toEqual(families);
+  });
+
+  it("can't be an ancestor, the person themselves or someone deleted", () => {
+    expect(() => savePerson(alone, { id: "ich", addedChildIds: ["ich"] })).toThrow("eigener Elternteil");
+    expect(() => savePerson(tree, { id: "child1", addedChildIds: ["pgf"] })).toThrow("Ein Nachkomme");
+    expect(() => add(tree, "neu", { addedChildIds: ["weg"] })).toThrow("gibt es nicht mehr");
   });
 });
 

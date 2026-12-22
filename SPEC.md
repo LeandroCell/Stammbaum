@@ -42,12 +42,13 @@ Unbezahltes, privates Projekt. Ausgelegt auf bis zu 1.000 Personen und einige hu
 - D3: „Alle Personen“ öffnet eine durchsuchbare, sortierbare Liste wirklich aller Personen. „Jüngste Person“ zentriert den Baum dort auf die zuletzt geborene Person.
 - D4: Das Info-Panel zeigt Eltern, Geschwister, Partner und Kinder. Ein Klick springt zur Person.
 - D5: Eine Person kann mehrere Partner haben. Kinder gehören zum jeweiligen Elternpaar.
+- D5a: Eltern lassen sich von beiden Seiten eintragen: beim Kind als „Vater“ und „Mutter“ oder beim Elternteil als „Kind“. Hat das Kind schon zwei Eltern, wird keiner davon ersetzt, sondern eine Meldung erklärt es.
 - D6: Das Entfernen einer Partnerschaft verändert nie die Eltern eines Kindes (heutiger Fehler).
 - D7: GEDCOM-Import und -Export bleiben. Export und erneuter Import erhalten Personen, Daten (auch ungefähre wie „um 1890“), Orte, Quellen und Beziehungen. Fotos und Dokumente sind nicht im Export enthalten; darauf weist die App hin.
 - D8: Ein leerer Baum führt zur ersten Person oder zum Import.
 
 ### E. Gestaltung
-- E1: Schlicht, nach Apples Gestaltungsrichtlinien: ruhiger Hintergrund, eine Akzentfarbe, Systemschrift. Die Akzentfarbe ist aus sechs Farben wählbar und wird pro Gerät gemerkt, voreingestellt ist Bernstein. Karten zeigen mit einem Symbol, ob jemand männlich oder weiblich ist; ohne Angabe fehlt es.
+- E1: Schlicht, nach Apples Gestaltungsrichtlinien: ruhiger Hintergrund, eine Akzentfarbe, Systemschrift. Die Akzentfarbe ist aus sechs Farben wählbar und wird pro Gerät gemerkt, voreingestellt ist Bernstein. Auch Markierungen, die Browser sonst blau zeichnen (markierter Text, Auswahllisten, Datumsfelder), folgen ihr, soweit der Browser das zulässt. Karten zeigen mit einem Symbol, ob jemand männlich oder weiblich ist; ohne Angabe fehlt es.
 - E2: Liquid Glass nur für Bedienelemente (Leisten, Panels, Menüs). Personenkarten sind fast deckend und jederzeit lesbar.
 - E3: Die Stärke des Glaseffekts ist stufenlos von „Aus“ über mattes bis zu klarem Glas mit Lichtkante einstellbar und wird pro Gerät gemerkt. Text bleibt in jeder Stufe lesbar.
 - E4: Lichtbrechung erscheint, wo der Browser sie beherrscht; sonst weichgezeichnetes Glas. Systemeinstellungen für weniger Transparenz und weniger Bewegung haben Vorrang.

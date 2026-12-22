@@ -1,4 +1,5 @@
 import type { Family, Person, Tree } from "../data/types.js";
+import { nameOf } from "./names.js";
 import { isFileOrWebLink, isWebLink } from "./links.js";
 
 // An edit the tree can't take. The message is meant for the user.
@@ -26,10 +27,13 @@ export interface PersonEdit {
   parents?: { fatherId?: string; motherId?: string };
   addedPartnerIds?: string[];
   removedPartnerIds?: string[];
+  addedChildIds?: string[];
+  removedChildIds?: string[];
 }
 
 export function savePerson(tree: Tree, edit: PersonEdit): Tree {
   const { id, isNew, fields, lists = {}, parents, addedPartnerIds = [], removedPartnerIds = [] } = edit;
+  const { addedChildIds = [], removedChildIds = [] } = edit;
   // A new person can be there already: when their saving went unanswered.
   const existing = tree.people.find((p) => p.id === id);
   const before: Person | undefined = existing ?? (isNew ? { id, firstName: "", lastName: "" } : undefined);
@@ -49,12 +53,14 @@ export function savePerson(tree: Tree, edit: PersonEdit): Tree {
   const people = existing ? tree.people.map((p) => (p.id === id ? person : p)) : [...tree.people, person];
   const { fatherId, motherId } = { ...parentsOf(tree, id), ...parents };
   const parentIds = [fatherId, motherId].filter((parentId) => !!parentId) as string[];
-  for (const otherId of [...(parents ? parentIds : []), ...addedPartnerIds]) {
+  for (const otherId of [...(parents ? parentIds : []), ...addedPartnerIds, ...addedChildIds]) {
     if (!people.some((p) => p.id === otherId)) throw new TreeError("Eine der gewählten Personen gibt es nicht mehr.");
   }
 
   let families = tree.families;
   if (parents) families = setParents(families, id, parentIds);
+  for (const childId of removedChildIds) families = setChild(families, id, childId, false, people);
+  for (const childId of addedChildIds) families = setChild(families, id, childId, true, people);
   for (const partnerId of removedPartnerIds) families = setPartnership(families, id, partnerId, false);
   for (const partnerId of addedPartnerIds) families = setPartnership(families, id, partnerId, true);
   return { people, families: families.filter(connectsSomeone) };
@@ -76,8 +82,20 @@ export function partnersOf(tree: Tree, id: string): string[] {
   return [...new Set(partnerIds)];
 }
 
+// Only those who have this person as a parent in the family shown for them,
+// see parentsOf.
+export function childrenOf({ families }: Tree, id: string): string[] {
+  const own = families.filter((family) => family.partnerIds.includes(id));
+  const childIds = new Set(own.flatMap((family) => family.childrenIds));
+  return [...childIds].filter((childId) => shownParentIds(families, childId).includes(id));
+}
+
+function shownParentIds(families: Family[], childId: string): string[] {
+  return families.find((family) => family.childrenIds.includes(childId))?.partnerIds ?? [];
+}
+
 export function parentsOf(tree: Tree, id: string): { fatherId?: string; motherId?: string } {
-  const parentIds = tree.families.find((family) => family.childrenIds.includes(id))?.partnerIds ?? [];
+  const parentIds = shownParentIds(tree.families, id);
   const genderOf = (parentId: string) => tree.people.find((p) => p.id === parentId)?.gender;
   const fatherId =
     parentIds.find((parentId) => genderOf(parentId) === "male") ??
@@ -154,6 +172,17 @@ function setParents(families: Family[], childId: string, parentIds: string[]): F
   }
   if (hasAncestryLoop(edited)) throw new TreeError("Ein Nachkomme kann nicht zugleich Elternteil sein.");
   return edited;
+}
+
+function setChild(families: Family[], id: string, childId: string, isChild: boolean, people: Person[]): Family[] {
+  const parentIds = shownParentIds(families, childId);
+  if (parentIds.includes(id) === isChild) return families;
+  if (!isChild) return setParents(families, childId, parentIds.filter((parentId) => parentId !== id));
+  if (parentIds.length > 1) {
+    const child = people.find((person) => person.id === childId)!;
+    throw new TreeError(`${nameOf(child)} hat schon zwei Eltern. Entferne dort zuerst Vater oder Mutter.`);
+  }
+  return setParents(families, childId, [...parentIds, id]);
 }
 
 // A pair with children stays in the tree after separating, only marked:
