@@ -59,6 +59,23 @@ describe("taking over one's own edits after a conflict", () => {
     expect((await savedPerson("me"))!.sources).toEqual([source("a", "Neu"), source("c", "C"), source("d", "D")]);
   });
 
+  it("doesn't bring back an uploaded photo they removed, but says so", async () => {
+    const photo = (id: string, caption?: string) => ({ id, url: `/api/files/${id.repeat(8)}-0000-4000-8000-000000000000`, caption });
+    await mine("me", { photos: [photo("a")] });
+    await theirForm("me", { photos: [] });
+    await mine("me", { photos: [photo("a", "Am Hof")] });
+    expect(store().conflict).toMatchObject({
+      fitting: [],
+      dropped: [{ label: "Max Berger geändert", reason: expect.stringContaining("inzwischen entfernt") }],
+    });
+    await store().resolveConflict("keepMine");
+
+    await theirForm("me", { birthPlace: "Bremen" });
+    await mine("me", { photos: [photo("b")] });
+    await store().resolveConflict("keepMine");
+    expect((await savedPerson("me"))!.photos).toEqual([photo("b")]);
+  });
+
   it("keeps their father when only the mother was changed here", async () => {
     await theirForm("me", { fatherId: "pgf" });
     await mine("me", { motherId: "mgm" });

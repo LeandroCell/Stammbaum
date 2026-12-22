@@ -97,10 +97,27 @@ describe("details", () => {
   it.each(["javascript:alert(1)", "data:text/html,<script>", "www.example.com", " javascript:alert(1)"])(
     "rejects the link %s",
     (url) => {
-      const lists = { sources: { saved: [{ id: "s", title: "Quelle", url }], removedIds: [] } };
+      const lists = { sources: { saved: [{ id: "s", title: "Quelle", url }], changedIds: [], removedIds: [] } };
       expect(() => savePerson(tree, { id: "me", lists })).toThrow("https://");
     }
   );
+
+  describe("changing an entry someone else removed", () => {
+    const change = (url: string) => {
+      const saved = [{ id: "p", url, caption: "Am Hof" }];
+      return savePerson(tree, { id: "me", lists: { photos: { saved, changedIds: ["p"], removedIds: [] } } });
+    };
+
+    it("says so for a file, which may be deleted by now", () => {
+      expect(() => change("/api/files/1")).toThrow("wurde inzwischen entfernt");
+      expect(() => change("https://stammbaum.example/api/files/1")).toThrow("wurde inzwischen entfernt");
+    });
+
+    it("keeps what was entered for a link elsewhere", () => {
+      const edited = change("https://example.com/hof.jpg");
+      expect(edited.people.find((p) => p.id === "me")?.photos).toHaveLength(1);
+    });
+  });
 
   it("says so when someone else deleted the person", () => {
     const edited = deletePerson(tree, "me");

@@ -44,14 +44,15 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
 
 ## Phase 5: Dateien und Stände
-Stand 2026-12-22: Block 1 (5.1 bis 5.3) ist fertig, Zweig `feat/dateien`, noch nicht veröffentlicht. Weiter mit Block 2 ab 5.4.
+Stand 2026-12-22: Phase 5 ist fertig, Zweig `feat/dateien`, die Commits nach `7b72745` sind weder hochgeladen noch veröffentlicht. Weiter mit Phase 6 ab 6.1.
 
 - Dateien liegen in `files`, der Baum enthält nur `/api/files/<Kennung>` (`src/domain/links.ts`).
-- Aufgeräumt wird nach jedem Speichern, das einen Stand sichert, und beim Löschen aller Stände (`removeUnusedFiles` in `server/files.ts`). Nie gespeicherte Dateien bleiben 30 Tage, so lange wie eine Anmeldung. Wer ein Formular länger offen lässt, müsste das Foto erneut hochladen.
-- Nicht geprüft: echte Gleichzeitigkeit von Speichern, Wiederherstellen und Löschen. PGlite kennt nur eine Verbindung; die Sperren sind durchdacht, aber nur gegen echtes Postgres nachweisbar.
+- Aufgeräumt wird nach jedem Speichern, das einen Stand sichert, und beim Löschen aller Stände (`removeUnusedFiles` in `server/files.ts`). Nie gespeicherte Dateien bleiben 30 Tage, so lange wie eine Anmeldung. Wer ein Formular länger offen lässt, müsste das Foto erneut hochladen. Dateien aus gelöschten Ständen (`files.is_released`) warten nicht.
+- Ändert man im Konflikt ein hochgeladenes Bild oder Dokument, das der andere entfernt hat, entfällt die ganze Änderung an dieser Person mit Begründung im Dialog. Neue Einträge, Quellen und Links nach außen bleiben erhalten.
+- Nicht geprüft: echte Gleichzeitigkeit von Speichern, Wiederherstellen und Löschen. PGlite kennt nur eine Verbindung; die Sperren sind durchdacht, aber nur gegen echtes Postgres nachweisbar. Dafür fehlt eine Zustimmung: entweder lokal `@embedded-postgres/windows-x64` und `pg` installieren oder einen Postgres-Dienst im GitHub-Lauf einrichten.
 - Ältere Stände: `tree_snapshots`, geschrieben nur in `replaceTree` (`server/tree.ts`). Datum und Benutzer in der Liste sind die des gesicherten Standes selbst, nicht die der Sicherung. Vor Import und Wiederherstellen speichert die Oberfläche erst alles Offene, sonst fehlte es im gesicherten Stand.
 - Der GitHub-Lauf für `7b72745` war rot: Ein einzelner Ansichtswechsel in WebKit dauerte auf dem ausgelasteten Rechner 623 ms. Der Test wertet jetzt den mittleren von fünf Wechseln je Richtung, Grenze weiter 200 ms. Bestätigt erst der nächste Lauf auf GitHub.
-- Vor dem Veröffentlichen: `npm run db:setup` und die Abfrage aus docs/DEPLOYMENT.md, Abschnitt 3.
+- Vor dem Veröffentlichen: `npm run db:setup` und die Abfrage aus docs/DEPLOYMENT.md, Abschnitt 3. Danach offene Browserfenster neu laden: Alte Fenster melden einen Import nicht als solchen, dann wird davor nicht in jedem Fall gesichert.
 - Nicht geprüft: echtes iPhone (HEIC-Fotos), echtes Vercel und Neon.
 - In sehr langen Ordnerpfaden scheitern unter Windows die Download-Tests in WebKit. Dann hilft `npx playwright test --output=<kurzer Pfad>`.
 
@@ -62,7 +63,7 @@ Stand 2026-12-22: Block 1 (5.1 bis 5.3) ist fertig, Zweig `feat/dateien`, noch n
 - [x] **5.4 Ältere Stände sichern und wiederherstellen (B4).** Prüfung: Import, dann Wiederherstellen ergibt den vorherigen Stand samt Fotos. Nach 5.1.
 - [x] **5.5 Aufräumen (C4) und alle älteren Stände löschen.** Prüfung: verwendete Dateien bleiben immer erhalten. Nach 5.4.
 - [x] **5.6 Belastungsprobe.** 1.000 Personen, 300 Fotos. Prüfung: jede Anfrage unter 4,5 MB, Suche unter 200 ms. Nach 5.5.
-- [ ] **Stopp 5:** Review, `pruefer`, Bericht.
+- [x] **Stopp 5:** Ansicht im Browser, `unslop`, dann `apple-design`, `pruefer` am 2026-12-22, alle sechs Befunde behoben (fünf mit Test, einer am Test selbst).
 
 ## Phase 6: Demo und Abschluss
 - [ ] **6.1 Erfundene Familie und Demo-Build (F1 bis F3).** Prüfung: keine Server-Adressen im Build, keine Anfragen nach außen.

@@ -121,6 +121,7 @@ function optional(value = ""): string | undefined {
 function listChange<T extends { id: string }>(before: T[], after: T[]): ListChange<T> | undefined {
   const isUnchanged = (entry: T) => before.some((old) => JSON.stringify(old) === JSON.stringify(entry));
   const saved = after.filter((entry) => !isUnchanged(entry));
+  const changedIds = saved.filter(({ id }) => before.some((old) => old.id === id)).map(({ id }) => id);
   const removedIds = before.filter(({ id }) => !after.some((entry) => entry.id === id)).map(({ id }) => id);
-  return saved.length + removedIds.length > 0 ? { saved, removedIds } : undefined;
+  return saved.length + removedIds.length > 0 ? { saved, changedIds, removedIds } : undefined;
 }

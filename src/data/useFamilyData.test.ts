@@ -270,7 +270,7 @@ describe("useFamilyData network integration", () => {
       const theirs = { ...tree, people: tree.people.map((p) => (p.id === "me" ? { ...p, birthPlace: "Bonn" } : p)) };
       await stored.save(theirs, 1);
 
-      await expect(store().restoreSnapshot(id)).rejects.toThrow("inzwischen geändert");
+      await expect(store().restoreSnapshot(id)).rejects.toThrow("inzwischen einen neueren Stand");
       expect(find("me")?.birthPlace).toBe("Bonn");
       expect(store().revision).toBe(2);
       await store().restoreSnapshot(id);

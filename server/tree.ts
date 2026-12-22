@@ -3,7 +3,7 @@ import type { Snapshot, StoredTree, Tree } from "../src/data/types.js";
 import { TreeError } from "../src/domain/editTree.js";
 import { checkRelations, treeSchema } from "../src/domain/treeSchema.js";
 import type { Db } from "./db.js";
-import { FILE_LINKS_IN_TREE, removeUnusedFiles } from "./files.js";
+import { FILE_IDS_IN_TREE, removeUnusedFiles } from "./files.js";
 import { HttpError } from "./http.js";
 
 const MAX_SNAPSHOTS = 50;
@@ -103,21 +103,19 @@ export async function listSnapshots(db: Db): Promise<Snapshot[]> {
   );
 }
 
-// Also for good: files only these states had go with them.
+// Also for good: files only these states had go with them. They are marked in
+// the same statement, so if removing them fails, the next cleanup does it.
 export async function deleteSnapshots(db: Db): Promise<void> {
   // Takes its turn at tree_state like every writer, see replaceTree.
-  const released = await db.query<{ link: string }>(
+  await db.query(
     `WITH turn AS (
        SELECT id FROM tree_state FOR UPDATE
      ), deleted AS (
        DELETE FROM tree_snapshots USING turn RETURNING tree
      )
-     SELECT DISTINCT ${FILE_LINKS_IN_TREE} AS link FROM deleted`
+     UPDATE files SET is_released = true WHERE id::text IN (SELECT ${FILE_IDS_IN_TREE} FROM deleted)`
   );
-  await removeUnusedFiles(
-    db,
-    released.map(({ link }) => link)
-  );
+  await removeUnusedFiles(db);
 }
 
 type RestoreResult = { status: "restored" | "conflict"; current: StoredTree };

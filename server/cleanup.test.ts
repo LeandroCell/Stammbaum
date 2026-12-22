@@ -58,6 +58,17 @@ describe("cleaning up files", () => {
     expect([await exists(photo), await exists(document)]).toEqual([true, true]);
   });
 
+  // Copied from the address bar, a link names the whole address.
+  it.each(["photos", "documents", "sources"])("keeps a file linked with its whole address in %s", async (list) => {
+    const file = await addFile(400);
+    const entry = { id: "e", url: `https://stammbaum.example${file}?size=thumb`, ...(list !== "photos" && { title: "T" }) };
+    await save({ people: [{ id: "a", firstName: "Anna", lastName: "Muster", [list]: [entry] }], families: [] });
+    await save(treeWith());
+    expect(await exists(file)).toBe(true);
+    await deleteSnapshots();
+    expect(await exists(file)).toBe(false);
+  });
+
   it("removes a file once the last state with it was dropped", async () => {
     const photo = await addFile();
     await save(treeWith(photo));
@@ -92,6 +103,23 @@ describe("cleaning up files", () => {
       // Someone may just be filling in the form it belongs to.
       expect(await exists(unsaved)).toBe(true);
       expect((await (await call("GET", "/api/tree")).json()).tree).toEqual(treeWith(undefined, current));
+    });
+
+    it("removes the files later when it fails the first time", async () => {
+      const photo = await addFile(1);
+      await save(treeWith(photo));
+      await save(treeWith());
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const broken: Db = {
+        query: (sql, params) =>
+          sql.includes("DELETE FROM files") ? Promise.reject(new Error("offline")) : db.query(sql, params),
+      };
+      const brokenCall = await createSignedInClient(broken, "Anna");
+      expect((await brokenCall("DELETE", "/api/snapshots")).status).toBe(500);
+      log.mockRestore();
+      expect(await exists(photo)).toBe(true);
+      expect((await deleteSnapshots()).status).toBe(200);
+      expect(await exists(photo)).toBe(false);
     });
 
     it("is fine with nothing to delete", async () => {

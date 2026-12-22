@@ -69,7 +69,7 @@ test("shows someone else's change instead of restoring over it", async ({ page, 
   await chooseAction(page, "Ältere Stände");
   await states(page).last().getByRole("button").click();
   await confirmation(page).getByRole("button", { name: "Wiederherstellen" }).click();
-  await expect(confirmation(page).getByRole("alert")).toContainText("inzwischen geändert");
+  await expect(confirmation(page).getByRole("alert")).toContainText("inzwischen einen neueren Stand");
   expect((await loadTree(db)).revision).toBe(2);
 
   // Escape closes one after the other and leaves the newer tree.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import type { Snapshot } from "../../data/types";
 import { Modal } from "../Modal/Modal";
@@ -39,6 +39,13 @@ export function SnapshotsDialog({ currentCount, onLoad, onRestore, onDeleteAll, 
   }, [onLoad]);
   useEffect(load, [load]);
 
+  // Deleting all removes the button that had the focus.
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const isEmpty = snapshots?.length === 0;
+  useEffect(() => {
+    if (isEmpty) closeButton.current?.focus();
+  }, [isEmpty]);
+
   function closeConfirmation() {
     setChosen(null);
     load();
@@ -56,7 +63,7 @@ export function SnapshotsDialog({ currentCount, onLoad, onRestore, onDeleteAll, 
             <h2 id="snapshots-title" className="text-[1.375rem] leading-tight font-semibold">
               Ältere Stände
             </h2>
-            <button type="button" onClick={onClose} aria-label="Schließen" className="btn btn-icon -mr-3">
+            <button ref={closeButton} type="button" onClick={onClose} aria-label="Schließen" className="btn btn-icon -mr-3">
               <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>

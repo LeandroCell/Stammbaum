@@ -56,20 +56,22 @@ export async function sendFile(db: Db, request: Request): Promise<Response> {
 // open for as long as a session lasts, 30 days.
 const UNSAVED_DAYS = 30;
 
-// Finds them anywhere in the tree, so that a new kind of file can't be missed.
-export const FILE_LINKS_IN_TREE = `jsonb_path_query(tree, '$.** ? (@ starts with "/api/files/")') #>> '{}'`;
+// Searches the whole text, so that neither a new kind of entry nor a link with
+// the whole address can be missed. Every piece after the first starts with an
+// id. A regular expression takes six times as long.
+export const FILE_IDS_IN_TREE = `left(unnest((string_to_array(tree::text, '/api/files/'))[2:]), 36)`;
 
 // Deletes files that neither the tree nor an earlier state refers to. One
 // statement, so a link moving from the one to the other is always seen.
-// `releasedLinks` were saved once, so for them no form can be open.
-export async function removeUnusedFiles(db: Db, releasedLinks: string[] = []): Promise<void> {
+// Released files were saved once and then deleted on purpose, so they don't wait.
+export async function removeUnusedFiles(db: Db): Promise<void> {
   await db.query(
     `DELETE FROM files
-     WHERE (uploaded_at < now() - make_interval(days => $1) OR '/api/files/' || id = ANY($2::text[]))
-       AND '/api/files/' || id NOT IN (
-         SELECT ${FILE_LINKS_IN_TREE} FROM (SELECT tree FROM tree_state UNION ALL SELECT tree FROM tree_snapshots) AS kept
+     WHERE (is_released OR uploaded_at < now() - make_interval(days => $1))
+       AND id::text NOT IN (
+         SELECT ${FILE_IDS_IN_TREE} FROM (SELECT tree FROM tree_state UNION ALL SELECT tree FROM tree_snapshots) AS kept
        )`,
-    [UNSAVED_DAYS, releasedLinks]
+    [UNSAVED_DAYS]
   );
 }
 

@@ -39,7 +39,7 @@ npx vercel env pull .env.local --environment=production
 npm run db:setup
 ```
 
-Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs) und `tree_snapshots` (ältere Stände). Ohne ihn schlägt danach jedes Speichern fehl.
+Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen oder Spalten veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs) und `tree_snapshots` (ältere Stände). Ohne ihn schlägt danach jedes Speichern fehl. Nach dem Veröffentlichen die App in allen offenen Browserfenstern neu laden.
 
 Einmalig vor der ersten Version mit Dateiablage: Frühere Versionen legten hochgeladene Bilder direkt im Baum ab. Solche Einträge lehnt die App jetzt ab, und dann ließe sich nichts mehr speichern. In Neon unter **SQL Editor** prüfen, die Abfrage ändert nichts:
 

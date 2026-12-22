@@ -10,6 +10,8 @@ type Entry<K extends ListName> = NonNullable<Person[K]>[number];
 export interface ListChange<T> {
   // Added or changed, recognized by their id.
   saved: T[];
+  // Those of `saved` that were there before.
+  changedIds: string[];
   removedIds: string[];
 }
 
@@ -112,11 +114,18 @@ export function hasAncestryLoop(families: Family[]): boolean {
   return waiting.size > 0;
 }
 
-function changeList<T extends { id: string }>(list: T[] = [], { saved, removedIds }: ListChange<T>): T[] | undefined {
+function changeList<T extends { id: string; url?: string }>(
+  list: T[] = [],
+  { saved, changedIds, removedIds }: ListChange<T>
+): T[] | undefined {
   const kept = list
     .filter((entry) => !removedIds.includes(entry.id))
     .map((entry) => saved.find(({ id }) => id === entry.id) ?? entry);
   const added = saved.filter(({ id }) => !list.some((entry) => entry.id === id));
+  // Its file may be deleted by now, and adding it again would show a broken one.
+  if (added.some(({ id, url }) => changedIds.includes(id) && url?.includes("/api/files/"))) {
+    throw new TreeError("Ein Bild oder Dokument, das du geändert hast, wurde inzwischen entfernt.");
+  }
   return kept.length + added.length > 0 ? [...kept, ...added] : undefined;
 }
 

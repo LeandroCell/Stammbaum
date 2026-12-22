@@ -61,3 +61,7 @@ CREATE TABLE IF NOT EXISTS files (
   thumb BYTEA CHECK ((thumb IS NOT NULL) = (type = 'image/jpeg')),
   uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Added later: files of earlier states that were deleted on purpose. They go
+-- as soon as nothing refers to them any more.
+ALTER TABLE files ADD COLUMN IF NOT EXISTS is_released BOOLEAN NOT NULL DEFAULT false;

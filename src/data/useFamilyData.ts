@@ -340,7 +340,8 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
       const { status, current } = await orLogin(repository.restore(snapshotId, get().revision));
       set({ ...current.tree, revision: current.revision });
       if (status === "conflict") {
-        throw new Error("Der Stammbaum wurde inzwischen geändert. Der neue Stand ist jetzt geladen, sieh ihn dir erst an.");
+        // Possibly the own restoring, when its answer got lost.
+        throw new Error("Es gibt inzwischen einen neueren Stand. Er ist jetzt geladen, sieh ihn dir erst an.");
       }
     },
 

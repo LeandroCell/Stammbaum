@@ -84,20 +84,31 @@ test("carries 1,000 people, 300 photos and 50 earlier states", async ({ page, db
   await expect(search).toBeVisible();
   const times = await search.evaluate(async (input: HTMLInputElement) => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    const measured: number[] = [];
-    // Each only once: people and pictures seen before would appear faster.
-    for (const query of ["mueller", "weiß", "özdemir", "schmidt", "kowalski 19", "niemand", "a"]) {
+    const measure = async (query: string) => {
       const start = performance.now();
       setValue.call(input, query);
       input.dispatchEvent(new Event("input", { bubbles: true }));
       await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-      measured.push(performance.now() - start);
+      return performance.now() - start;
+    };
+    const measured: number[][] = [];
+    for (const query of ["mueller", "weiß", "özdemir", "schmidt", "kowalski 19", "niemand", "a"]) {
+      const times: number[] = [];
+      for (let i = 0; i < 5; i++) {
+        times.push(await measure(query));
+        await measure("");
+      }
+      measured.push(times);
     }
     return measured;
   });
-  console.log(`searches: ${times.map(Math.round).join(", ")} ms`);
-  // The median, see "stays quick with 1,000 people".
-  expect(times.sort((a, b) => a - b)[3]).toBeLessThan(200);
+  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  const first = times.map(([time]) => time);
+  console.log(`searches: first ${first.map(Math.round).join(", ")} ms, median ${times.map(median).map(Math.round).join(", ")} ms`);
+  // Medians, see "stays quick with 1,000 people". The first time counts on its
+  // own: people and pictures seen before appear faster.
+  expect(median(first)).toBeLessThan(200);
+  expect(Math.max(...times.map(median))).toBeLessThan(200);
 
   // Open someone with a photo at full size, change them and save.
   await search.fill("Ahn 0");

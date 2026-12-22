@@ -84,6 +84,8 @@ describe("SnapshotsDialog", () => {
     expect(onDeleteAll).toHaveBeenCalledOnce();
     expect(await screen.findByText(/Noch kein Stand gesichert/)).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // The button that had it is gone.
+    expect(screen.getByRole("button", { name: "Schließen" })).toHaveFocus();
     expect(screen.queryByRole("button", { name: "Alle älteren Stände löschen" })).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
