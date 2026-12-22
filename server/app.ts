@@ -1,4 +1,5 @@
 import type { Db } from "./db.js";
+import { sendFile, storeFile } from "./files.js";
 import { HttpError, json, readJson } from "./http.js";
 import { createSessions, type Session, verifyWithLimit } from "./session.js";
 import { loadTree, saveTree } from "./tree.js";
@@ -68,6 +69,12 @@ const routes: Record<string, Record<string, Route>> = {
       },
     },
   },
+  "/api/files": {
+    POST: { handle: ({ request, db }) => storeFile(db, request) },
+  },
+  "/api/files/:id": {
+    GET: { handle: ({ request, db }) => sendFile(db, request) },
+  },
   "/api/tree": {
     GET: { handle: async ({ db }) => json(200, await loadTree(db)) },
     PUT: {
@@ -94,7 +101,7 @@ export function createApp({ db, secureCookies = true }: AppOptions): (request: R
     const path = new URL(request.url).pathname;
     try {
       assertSameOrigin(request);
-      const methods = routes[path];
+      const methods = routes[path.replace(/^\/api\/files\/.*/, "/api/files/:id")];
       const route = methods?.[request.method];
       if (route?.isPublic) return await route.handle({ ...context, request });
 

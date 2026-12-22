@@ -28,8 +28,8 @@ describe("PersonCard", () => {
   });
 
   it("shows a photo instead of the initials", () => {
-    renderCard({ photos: [{ id: "p", url: "data:image/png;base64,AA" }] });
-    expect(screen.getByRole("button").querySelector("img")).toHaveAttribute("src", "data:image/png;base64,AA");
+    renderCard({ photos: [{ id: "p", url: "https://example.com/a.jpg" }] });
+    expect(screen.getByRole("button").querySelector("img")).toHaveAttribute("src", "https://example.com/a.jpg");
     expect(screen.queryByText("MB")).not.toBeInTheDocument();
   });
 

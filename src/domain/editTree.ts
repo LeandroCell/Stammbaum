@@ -1,5 +1,5 @@
 import type { Family, Person, Tree } from "../data/types.js";
-import { isWebLink, linksOf } from "./links.js";
+import { isFileOrWebLink, isWebLink } from "./links.js";
 
 // An edit the tree can't take. The message is meant for the user.
 export class TreeError extends Error {}
@@ -36,7 +36,11 @@ export function savePerson(tree: Tree, edit: PersonEdit): Tree {
   if (lists.photos) person.photos = changeList(before.photos, lists.photos);
   if (lists.sources) person.sources = changeList(before.sources, lists.sources);
   if (lists.documents) person.documents = changeList(before.documents, lists.documents);
-  if (!linksOf(person).every(isWebLink)) {
+  const { photos = [], documents = [], sources = [] } = person;
+  const areLinksSafe =
+    [...photos, ...documents].every(({ url }) => isFileOrWebLink(url)) &&
+    sources.every(({ url }) => !url || isWebLink(url));
+  if (!areLinksSafe) {
     throw new TreeError("Links müssen mit https:// oder http:// beginnen.");
   }
 

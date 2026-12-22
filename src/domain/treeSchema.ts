@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Tree } from "../data/types.js";
 import { hasAncestryLoop, TreeError } from "./editTree.js";
-import { isWebLink } from "./links.js";
+import { isFileOrWebLink, isWebLink } from "./links.js";
 
 // The server saves only what passes here, and the browser checks the same
 // before showing an edit, so nobody goes on working on an unsavable tree.
@@ -13,6 +13,7 @@ const id = z.string().min(1).max(100);
 const short = z.string().max(300);
 const long = z.string().max(100_000);
 const link = z.string().refine(isWebLink);
+const file = z.string().refine(isFileOrWebLink);
 
 // Strict objects: an unknown field means client and server disagree about
 // the format, and dropping it silently would lose data.
@@ -28,11 +29,11 @@ const person = z.strictObject({
   deathPlace: short.optional(),
   biography: long.optional(),
   notes: long.optional(),
-  photos: z.array(z.strictObject({ id, url: link, caption: short.optional() })).optional(),
+  photos: z.array(z.strictObject({ id, url: file, caption: short.optional() })).optional(),
   sources: z
     .array(z.strictObject({ id, title: short, url: link.optional(), note: long.optional() }))
     .optional(),
-  documents: z.array(z.strictObject({ id, title: short, url: link, type: short.optional() })).optional(),
+  documents: z.array(z.strictObject({ id, title: short, url: file, type: short.optional() })).optional(),
 });
 
 const family = z.strictObject({

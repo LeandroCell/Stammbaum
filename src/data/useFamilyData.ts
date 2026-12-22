@@ -5,7 +5,9 @@ import { changePassword, signIn, signOut } from "./account";
 import { NotSignedInError } from "./api";
 import { parseGedcom } from "./gedcomImport";
 import { decodeGedcom } from "./gedcomText";
-import { repository } from "./repository";
+import { prepareUpload, type UploadKind } from "./prepareUpload";
+import { readBytes } from "./readBytes";
+import { fileStore, repository } from "./repository";
 import type { Family, Person, StoredTree, Tree } from "./types";
 import { nameOf } from "../domain/names";
 
@@ -55,6 +57,8 @@ interface FamilyDataState {
   requireLogin: () => void;
   // Rejects with a message for the user.
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  // Returns the address to keep in the tree. Rejects with a message for the user.
+  uploadFile: (kind: UploadKind, file: File) => Promise<string>;
   // Both show at once and then save. They throw a TreeError, changing
   // nothing, when the edit isn't possible.
   savePerson: (edit: PersonEdit) => Promise<void>;
@@ -98,21 +102,8 @@ const signedOut = {
   needsLogin: false,
 };
 
-// ponytail: FileReader instead of the newer Blob.arrayBuffer() — both work in
-// every real browser, but this project's test environment (jsdom) doesn't
-// implement Blob.arrayBuffer() yet, and FileReader is the one that's testable
-// there too.
 // Vercel refuses requests above 4.5 MB.
 const MAX_TREE_BYTES = 4_300_000;
-
-function readBytes(file: File): Promise<Uint8Array> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
-    reader.onerror = () => reject(reader.error ?? new Error("Datei konnte nicht gelesen werden."));
-    reader.readAsArrayBuffer(file);
-  });
-}
 
 const toError = (err: unknown) => (err instanceof Error ? err : new Error("Unbekannter Fehler."));
 
@@ -281,6 +272,16 @@ export const useFamilyData = create<FamilyDataState>((set, get) => {
     changePassword: async (currentPassword, newPassword) => {
       try {
         await changePassword(currentPassword, newPassword);
+      } catch (err) {
+        if (err instanceof NotSignedInError) get().requireLogin();
+        throw err;
+      }
+    },
+
+    uploadFile: async (kind, file) => {
+      const upload = await prepareUpload(kind, file);
+      try {
+        return await fileStore.save(upload);
       } catch (err) {
         if (err instanceof NotSignedInError) get().requireLogin();
         throw err;

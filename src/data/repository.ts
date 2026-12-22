@@ -1,3 +1,4 @@
+import { createHttpFileStore, createMemoryFileStore } from "./fileStore";
 import { families, people } from "./sampleData";
 import { createHttpTreeRepository, createMemoryTreeRepository } from "./treeRepository";
 
@@ -6,3 +7,5 @@ import { createHttpTreeRepository, createMemoryTreeRepository } from "./treeRepo
 export const isDemo = import.meta.env.MODE === "demo";
 
 export const repository = isDemo ? createMemoryTreeRepository({ people, families }) : createHttpTreeRepository();
+
+export const fileStore = isDemo ? createMemoryFileStore() : createHttpFileStore();

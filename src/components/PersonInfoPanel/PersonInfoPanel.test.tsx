@@ -109,6 +109,8 @@ describe("PersonInfoPanel", () => {
       ],
     };
 
+    const withOnePhoto = { ...me, photos: withTwoPhotos.photos.slice(0, 1) };
+
     it("opens the clicked photo centered, with its caption shown below", async () => {
       render(<PersonInfoPanel relatives={nobody} onSelectPerson={noop} person={withTwoPhotos} onClose={noop} onCenter={noop} onEdit={noop} onDelete={noop} {...collapse} />);
       await userEvent.click(screen.getByLabelText("Bild vergrößern: Zweites Bild"));
@@ -135,17 +137,27 @@ describe("PersonInfoPanel", () => {
     });
 
     it("hides prev/next controls for a single photo", async () => {
-      render(<PersonInfoPanel relatives={nobody} onSelectPerson={noop} person={me} onClose={noop} onCenter={noop} onEdit={noop} onDelete={noop} {...collapse} />);
+      render(<PersonInfoPanel relatives={nobody} onSelectPerson={noop} person={withOnePhoto} onClose={noop} onCenter={noop} onEdit={noop} onDelete={noop} {...collapse} />);
       await userEvent.click(screen.getByLabelText(/Bild vergrößern/));
       expect(screen.queryByLabelText("Nächstes Bild")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Vorheriges Bild")).not.toBeInTheDocument();
     });
 
     it("closes when the close button is clicked", async () => {
-      render(<PersonInfoPanel relatives={nobody} onSelectPerson={noop} person={me} onClose={noop} onCenter={noop} onEdit={noop} onDelete={noop} {...collapse} />);
+      render(<PersonInfoPanel relatives={nobody} onSelectPerson={noop} person={withOnePhoto} onClose={noop} onCenter={noop} onEdit={noop} onDelete={noop} {...collapse} />);
       await userEvent.click(screen.getByLabelText(/Bild vergrößern/));
       await userEvent.click(screen.getByLabelText("Bild schließen"));
       expect(screen.queryByRole("dialog", { name: "Bild" })).not.toBeInTheDocument();
+    });
+
+    it("loads the thumbnail first and the whole photo only when opened", async () => {
+      const url = "/api/files/3f2b8c1e-5a77-4c0e-9d55-0123456789ab";
+      const person = { ...me, photos: [{ id: "p", url, caption: "Hof" }] };
+      render(<PersonInfoPanel relatives={nobody} onSelectPerson={noop} person={person} onClose={noop} onCenter={noop} onEdit={noop} onDelete={noop} {...collapse} />);
+      const button = screen.getByLabelText("Bild vergrößern: Hof");
+      expect(button.querySelector("img")).toHaveAttribute("src", `${url}?size=thumb`);
+      await userEvent.click(button);
+      expect(screen.getByAltText("Hof")).toHaveAttribute("src", url);
     });
 
     it("resets when a different person is shown", async () => {

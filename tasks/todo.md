@@ -44,9 +44,9 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
 
 ## Phase 5: Dateien und Stände
-- [ ] **5.1 Dateien speichern und ausliefern (C1, C3).** Prüfung: 401 ohne Sitzung, getarnte und zu große Dateien abgelehnt.
-- [ ] **5.2 Fotos verkleinern und anzeigen (C2).** Prüfung: höchstens 1.600 px, keine Standortdaten mehr enthalten. Nach 5.1.
-- [ ] **5.3 PDFs und Quellen im Formular (C3).** Prüfung: Hochladen, Öffnen, Entfernen. Nach 5.1.
+- [x] **5.1 Dateien speichern und ausliefern (C1, C3).** Prüfung: 401 ohne Sitzung, getarnte und zu große Dateien abgelehnt.
+- [x] **5.2 Fotos verkleinern und anzeigen (C2).** Prüfung: höchstens 1.600 px, keine Standortdaten mehr enthalten. Nach 5.1.
+- [x] **5.3 PDFs und Quellen im Formular (C3).** Prüfung: Hochladen, Öffnen, Entfernen. Nach 5.1.
 - [ ] **Sofortprüfung:** `pruefer` und `security-and-hardening` für 5.1 bis 5.3.
 - [ ] **5.4 Ältere Stände sichern und wiederherstellen (B4).** Prüfung: Import, dann Wiederherstellen ergibt den vorherigen Stand samt Fotos. Nach 5.1.
 - [ ] **5.5 Aufräumen (C4) und alle älteren Stände löschen.** Prüfung: verwendete Dateien bleiben immer erhalten. Nach 5.4.

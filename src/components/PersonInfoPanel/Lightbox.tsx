@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { fileStore } from "../../data/repository";
 import type { Photo } from "../../data/types";
 import { Modal } from "../Modal/Modal";
 
@@ -27,7 +28,7 @@ export function Lightbox({ photos, index, onShow, onClose }: LightboxProps) {
           if (event.key === "ArrowRight") step(1);
         }}
       >
-        <img src={photo.url} alt={photo.caption ?? ""} className="min-h-0 max-w-full rounded-xl object-contain" />
+        <img src={fileStore.srcOf(photo.url)} alt={photo.caption ?? ""} className="min-h-0 max-w-full rounded-xl object-contain" />
         {photo.caption && <p className="text-center">{photo.caption}</p>}
         <button
           type="button"

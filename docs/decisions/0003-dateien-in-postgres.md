@@ -8,6 +8,10 @@ Einige hundert Fotos und PDFs dürfen nur nach der Anmeldung abrufbar sein. Eine
 ## Entscheidung
 Eigene Tabelle `files` mit Bild, Vorschaubild und Typ. Der Browser verkleinert Fotos vor dem Hochladen. Ausgeliefert wird über die App, nach Prüfung der Sitzung. Dateien ändern sich nie, deshalb darf der Browser sie dauerhaft privat zwischenspeichern.
 
+Der Baum enthält nur die Adresse `/api/files/<Kennung>`; eingebettete Dateien (`data:`) lehnt er ab. Der Server nimmt nur JPEG und PDF an und entscheidet nach dem Inhalt, nicht nach dem Namen. Fotos zeichnet der Browser neu, dadurch fallen Standort und andere versteckte Angaben weg. PDFs gibt es nur als Download.
+
+Zwischen Server und Datenbank reisen die Dateien als Base64-Text: Rohdaten überträgt Neon als Hex-Text und damit doppelt so groß.
+
 ## Alternativen
 - **Vercel Blob (privat):** für Dateien gemacht und im Gratis-Tarif enthalten (1 GB). Bedeutet aber einen zweiten Speicher, einen weiteren Zugangsschlüssel und Aufräumen über zwei Systeme hinweg. Wird eine Grenze überschritten, ist der Zugriff 30 Tage gesperrt.
 

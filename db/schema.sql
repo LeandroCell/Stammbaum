@@ -38,3 +38,13 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   network TEXT NOT NULL,
   attempted_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Photos and PDFs, see docs/decisions/0003. They never change; the tree refers
+-- to them as /api/files/<id>.
+CREATE TABLE IF NOT EXISTS files (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  type TEXT NOT NULL CHECK (type IN ('image/jpeg', 'application/pdf')),
+  data BYTEA NOT NULL,
+  thumb BYTEA CHECK ((thumb IS NOT NULL) = (type = 'image/jpeg')),
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

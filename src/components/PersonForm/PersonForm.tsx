@@ -1,26 +1,18 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import type { UploadKind } from "../../data/prepareUpload";
+import { fileStore } from "../../data/repository";
 import type { Person } from "../../data/types";
+import { isFileLink } from "../../domain/links";
 import { Plus, X } from "lucide-react";
 import { Modal } from "../Modal/Modal";
 import { PersonPicker } from "../PersonPicker/PersonPicker";
+import { FileField, type UploadState } from "./FileField";
 import type { PersonFormValues } from "./personFormValues";
 
 // ponytail: local-only ids for still-unsaved list rows — mirrors the
 // scheme useFamilyData's generateId uses for real records.
 function generateLocalId(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-// Embeds the uploaded file directly as a data: URL — same approach the
-// sample data's example photo already uses — since this prototype has no
-// backend file storage; `url` just becomes a (large) self-contained string.
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Datei konnte nicht gelesen werden."));
-    reader.readAsDataURL(file);
-  });
 }
 
 interface PersonFormProps {
@@ -30,6 +22,9 @@ interface PersonFormProps {
   // What was typed before the form had to be opened again.
   draft?: PersonFormValues | null;
   excludePersonId?: string;
+  // Resolves to the address of the stored file, rejects with a message for
+  // the user.
+  onUpload: (kind: UploadKind, file: File) => Promise<string>;
   // Throws with a message for the user when the values aren't possible.
   onSubmit: (values: PersonFormValues) => void;
   onChange?: (values: PersonFormValues) => void;
@@ -73,7 +68,7 @@ function ListEditor<T extends { id: string }>({
       {items.length === 0 && <p className="text-[0.875rem] text-ink-2">{emptyLabel}</p>}
       <div className="space-y-2">
         {items.map((item, index) => (
-          <div key={item.id} className="flex items-start gap-1 rounded-2xl bg-fill p-3 pr-1">
+          <div key={item.id} data-row={item.id} className="flex items-start gap-1 rounded-2xl bg-fill p-3 pr-1">
             <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
               {renderFields(item, (patch) => {
                 const next = [...items];
@@ -102,6 +97,7 @@ export function PersonForm({
   initialValues,
   draft,
   excludePersonId,
+  onUpload,
   onSubmit,
   onChange,
   onCancel,
@@ -113,6 +109,37 @@ export function PersonForm({
 
   function update<K extends keyof PersonFormValues>(key: K, value: PersonFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
+  }
+
+  // By the id of their row.
+  const [uploads, setUploads] = useState<Record<string, UploadState>>({});
+  const isUploading = [...values.photos, ...values.documents].some(({ id }) => uploads[id] && !uploads[id].error);
+
+  async function upload(kind: UploadKind, id: string, file: File) {
+    const setUpload = (state: UploadState) => setUploads((prev) => ({ ...prev, [id]: state }));
+    setUpload({});
+    try {
+      const url = await onUpload(kind, file);
+      // The file field goes away now. Someone typing elsewhere keeps the focus.
+      const row = document.querySelector(`[data-row="${id}"]`);
+      if (row?.querySelector("input[type=file]") === document.activeElement) {
+        row?.querySelector<HTMLElement>("[data-after-upload]")?.focus();
+      }
+      // Meanwhile anything in the form may have changed, even this row.
+      setValues((prev) =>
+        kind === "photo"
+          ? { ...prev, photos: prev.photos.map((photo) => (photo.id === id ? { ...photo, url } : photo)) }
+          : {
+              ...prev,
+              documents: prev.documents.map((doc) =>
+                doc.id === id ? { ...doc, url, title: doc.title || file.name.replace(/\.pdf$/i, ""), type: "PDF" } : doc
+              ),
+            }
+      );
+      setUpload(undefined);
+    } catch (err) {
+      setUpload({ error: (err as Error).message });
+    }
   }
 
   function handleSubmit(event: FormEvent) {
@@ -245,40 +272,41 @@ export function PersonForm({
             emptyLabel="Keine Bilder hinterlegt."
             renderFields={(photo, updatePhoto) => (
               <>
-                <label className="label">
-                  Datei hochladen
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      updatePhoto({ url: await readFileAsDataUrl(file) });
-                    }}
-                    className="field text-[0.875rem]"
+                {!isFileLink(photo.url) && (
+                  <>
+                    <FileField
+                      label="Foto hochladen"
+                      accept="image/*"
+                      state={uploads[photo.id]}
+                      onPick={(file) => void upload("photo", photo.id, file)}
+                    />
+                    <label className="label">
+                      oder Bild-Link*
+                      <input
+                        required
+                        value={photo.url}
+                        onChange={(e) => updatePhoto({ url: e.target.value })}
+                        className="field"
+                      />
+                    </label>
+                  </>
+                )}
+                {photo.url && (
+                  <img
+                    src={fileStore.srcOf(photo.url, "thumb")}
+                    alt=""
+                    className="h-20 w-20 rounded-xl object-cover sm:col-span-2"
                   />
-                </label>
-                <label className="label">
-                  oder Bild-URL*
-                  <input
-                    required
-                    value={photo.url}
-                    onChange={(e) => updatePhoto({ url: e.target.value })}
-                    className="field"
-                  />
-                </label>
+                )}
                 <label className="label sm:col-span-2">
                   Bildunterschrift
                   <input
+                    data-after-upload
                     value={photo.caption ?? ""}
                     onChange={(e) => updatePhoto({ caption: e.target.value })}
                     className="field"
                   />
                 </label>
-                {photo.url && (
-                  <img src={photo.url} alt="" className="h-16 w-16 rounded-xl object-cover sm:col-span-2" />
-                )}
               </>
             )}
           />
@@ -333,6 +361,7 @@ export function PersonForm({
                 <label className="label">
                   Titel*
                   <input
+                    data-after-upload
                     required
                     value={doc.title}
                     onChange={(e) => updateDoc({ title: e.target.value })}
@@ -347,28 +376,27 @@ export function PersonForm({
                     className="field"
                   />
                 </label>
-                <label className="label">
-                  Datei hochladen
-                  <input
-                    type="file"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      updateDoc({ url: await readFileAsDataUrl(file), type: doc.type || file.type || undefined });
-                    }}
-                    className="field text-[0.875rem]"
-                  />
-                </label>
-                <label className="label sm:col-span-2">
-                  oder Link*
-                  <input
-                    required
-                    value={doc.url}
-                    onChange={(e) => updateDoc({ url: e.target.value })}
-                    className="field"
-                  />
-                </label>
+                {isFileLink(doc.url) ? (
+                  <p className="text-[0.875rem] text-ink-2 sm:col-span-2">Datei ist hochgeladen.</p>
+                ) : (
+                  <>
+                    <FileField
+                      label="PDF hochladen (bis 4 MB)"
+                      accept="application/pdf,.pdf"
+                      state={uploads[doc.id]}
+                      onPick={(file) => void upload("document", doc.id, file)}
+                    />
+                    <label className="label">
+                      oder Link*
+                      <input
+                        required
+                        value={doc.url}
+                        onChange={(e) => updateDoc({ url: e.target.value })}
+                        className="field"
+                      />
+                    </label>
+                  </>
+                )}
               </>
             )}
           />
@@ -419,6 +447,7 @@ export function PersonForm({
           </button>
           <button
             type="submit"
+            disabled={isUploading}
             className="btn btn-primary flex-auto sm:flex-none"
           >
             Speichern

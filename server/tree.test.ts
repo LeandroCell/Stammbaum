@@ -21,6 +21,7 @@ describe("parseSave", () => {
     ["a number as a place", { ...erika, birthPlace: 5 }],
     ["an overlong name", { ...erika, firstName: "x".repeat(301) }],
     ["a script link", { ...erika, sources: [{ id: "s", title: "Quelle", url: "javascript:alert(1)" }] }],
+    ["an embedded photo", { ...erika, photos: [{ id: "p", url: "data:image/png;base64,AA" }] }],
     ["an embedded web page", { ...erika, documents: [{ id: "d", title: "D", url: "data:text/html,x" }] }],
   ])("rejects %s without repeating the input", (_name, person) => {
     expect(() => parse({ people: [person], families: [] })).toThrow(/ungültige Angabe bei „tree\.people\.0/);

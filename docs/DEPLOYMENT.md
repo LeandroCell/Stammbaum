@@ -1,6 +1,6 @@
 # Einrichtung bei Vercel und Neon
 
-Stand: Phase 2. Logins und Speichern sind fertig, ältere Stände werden aber noch nicht gesichert. **Noch keine echten Familiendaten eintragen.**
+Stand: Phase 5, Aufgabe 5.3. Logins, Speichern, Fotos und PDFs sind fertig, ältere Stände werden aber noch nicht gesichert. **Noch keine echten Familiendaten eintragen.**
 
 Die Bezeichnungen in den Oberflächen von Vercel und Neon können leicht abweichen.
 
@@ -39,7 +39,7 @@ npx vercel env pull .env.local --environment=production
 npm run db:setup
 ```
 
-Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten.
+Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs).
 
 ## 4. Logins anlegen
 

@@ -76,6 +76,7 @@ function App() {
   const loadTree = useFamilyData((s) => s.loadTree);
   const login = useFamilyData((s) => s.login);
   const logout = useFamilyData((s) => s.logout);
+  const uploadFile = useFamilyData((s) => s.uploadFile);
   const savePerson = useFamilyData((s) => s.savePerson);
   const deletePerson = useFamilyData((s) => s.deletePerson);
   const saveState = useFamilyData((s) => s.saveState);
@@ -351,6 +352,7 @@ function App() {
           initialValues={formState.initialValues}
           draft={formDraft.current}
           onChange={keepFormDraft}
+          onUpload={uploadFile}
           onSubmit={handleFormSubmit}
           onCancel={() => setFormState(null)}
         />

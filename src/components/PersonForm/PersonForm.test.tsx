@@ -1,9 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { PersonForm } from "./PersonForm";
 import { emptyPersonFormValues, personToFormValues, toPersonEdit } from "./personFormValues";
 import { people, families } from "../../data/sampleData";
+
+const noUpload = () => Promise.reject(new Error("not expected in this test"));
 
 describe("PersonForm", () => {
   it("renders empty fields in create mode", () => {
@@ -12,6 +15,7 @@ describe("PersonForm", () => {
         mode="create"
         people={people}
         initialValues={emptyPersonFormValues()}
+        onUpload={noUpload}
         onSubmit={() => {}}
         onCancel={() => {}}
       />
@@ -28,6 +32,7 @@ describe("PersonForm", () => {
         people={people}
         initialValues={personToFormValues(me, { people, families })}
         excludePersonId="me"
+        onUpload={noUpload}
         onSubmit={() => {}}
         onCancel={() => {}}
       />
@@ -40,21 +45,21 @@ describe("PersonForm", () => {
     const props = { mode: "edit" as const, people, onCancel: () => {} };
     for (const names of [{ firstName: "Anna" }, {}]) {
       const onSubmit = vi.fn();
-      const { unmount } = render(<PersonForm {...props} initialValues={{ ...emptyPersonFormValues(), ...names }} onSubmit={onSubmit} />);
+      const { unmount } = render(<PersonForm onUpload={noUpload} {...props} initialValues={{ ...emptyPersonFormValues(), ...names }} onSubmit={onSubmit} />);
       await userEvent.type(screen.getByLabelText("Geburtsort"), "Kiel");
       await userEvent.click(screen.getByText("Speichern"));
       expect(onSubmit).toHaveBeenCalledOnce();
       unmount();
     }
     const onSubmit = vi.fn();
-    render(<PersonForm {...props} mode="create" initialValues={emptyPersonFormValues()} onSubmit={onSubmit} />);
+    render(<PersonForm onUpload={noUpload} {...props} mode="create" initialValues={emptyPersonFormValues()} onSubmit={onSubmit} />);
     await userEvent.click(screen.getByText("Speichern"));
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("shows a date that is no complete calendar date", () => {
     const values = { ...emptyPersonFormValues(), birthDate: "um 1890", deathDate: "1950-01-02" };
-    render(<PersonForm mode="edit" people={people} initialValues={values} onSubmit={() => {}} onCancel={() => {}} />);
+    render(<PersonForm onUpload={noUpload} mode="edit" people={people} initialValues={values} onSubmit={() => {}} onCancel={() => {}} />);
     expect(screen.getByLabelText("Geburtsdatum")).toHaveValue("um 1890");
     expect(screen.getByLabelText("Sterbedatum")).toHaveAttribute("type", "date");
   });
@@ -67,6 +72,7 @@ describe("PersonForm", () => {
         people={people}
         initialValues={personToFormValues(me, { people, families })}
         excludePersonId="me"
+        onUpload={noUpload}
         onSubmit={() => {}}
         onCancel={() => {}}
       />
@@ -82,6 +88,7 @@ describe("PersonForm", () => {
         mode="create"
         people={people}
         initialValues={emptyPersonFormValues()}
+        onUpload={noUpload}
         onSubmit={onSubmit}
         onCancel={() => {}}
       />
@@ -102,6 +109,7 @@ describe("PersonForm", () => {
         mode="create"
         people={people}
         initialValues={emptyPersonFormValues()}
+        onUpload={noUpload}
         onSubmit={onSubmit}
         onCancel={() => {}}
       />
@@ -110,7 +118,7 @@ describe("PersonForm", () => {
 
     await userEvent.click(screen.getByText("Bild hinzufügen"));
     expect(screen.queryByText("Keine Bilder hinterlegt.")).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText(/Bild-URL/), "https://example.com/photo.jpg");
+    await userEvent.type(screen.getByLabelText(/Bild-Link/), "https://example.com/photo.jpg");
     await userEvent.type(screen.getByLabelText(/Bildunterschrift/), "Urlaub 2020");
 
     await userEvent.type(screen.getByLabelText(/^Vorname/), "Nina");
@@ -134,6 +142,7 @@ describe("PersonForm", () => {
         mode="create"
         people={people}
         initialValues={emptyPersonFormValues()}
+        onUpload={noUpload}
         onSubmit={onSubmit}
         onCancel={() => {}}
       />
@@ -159,84 +168,92 @@ describe("PersonForm", () => {
     );
   });
 
-  it("fills the photo URL from an uploaded file, keeping the caption field usable", async () => {
-    const onSubmit = vi.fn();
-    render(
-      <PersonForm
-        mode="create"
-        people={people}
-        initialValues={emptyPersonFormValues()}
+  describe("uploads", () => {
+    const stored = "/api/files/3f2b8c1e-5a77-4c0e-9d55-0123456789ab";
+    const photo = new File(["pixel"], "urlaub.png", { type: "image/png" });
+
+    function renderForm(onUpload: ComponentProps<typeof PersonForm>["onUpload"]) {
+      const onSubmit = vi.fn();
+      const initialValues = { ...emptyPersonFormValues(), firstName: "Nina" };
+      render(
+        <PersonForm
+          mode="create"
+          people={people}
+          initialValues={initialValues}
+          onUpload={onUpload}
         onSubmit={onSubmit}
-        onCancel={() => {}}
-      />
-    );
-    await userEvent.click(screen.getByText("Bild hinzufügen"));
-    const file = new File(["pixel"], "urlaub.png", { type: "image/png" });
-    await userEvent.upload(screen.getByLabelText("Datei hochladen"), file);
-    await userEvent.type(screen.getByLabelText(/Bildunterschrift/), "Urlaub 2020");
+          onCancel={() => {}}
+        />
+      );
+      return onSubmit;
+    }
 
-    expect(await screen.findByDisplayValue(/^data:image\/png;base64,/)).toBeInTheDocument();
+    it("keeps what is typed while a photo is on its way and waits for it before saving", async () => {
+      let finish = (_url: string) => {};
+      const onSubmit = renderForm(() => new Promise((resolve) => (finish = resolve)));
+      await userEvent.click(screen.getByText("Bild hinzufügen"));
+      await userEvent.upload(screen.getByLabelText("Foto hochladen"), photo);
+      expect(screen.getByText("Wird hochgeladen …")).toBeInTheDocument();
+      expect(screen.getByText("Speichern")).toBeDisabled();
+      await userEvent.type(screen.getByLabelText("Bildunterschrift"), "Urlaub 2020");
+      await userEvent.type(screen.getByLabelText("Nachname"), "Berger");
 
-    await userEvent.type(screen.getByLabelText(/^Vorname/), "Nina");
-    await userEvent.type(screen.getByLabelText(/^Nachname/), "Berger");
-    await userEvent.click(screen.getByText("Speichern"));
+      await act(async () => finish(stored));
+      expect(screen.queryByLabelText("Foto hochladen")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByText("Speichern"));
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lastName: "Berger",
+          photos: [expect.objectContaining({ url: stored, caption: "Urlaub 2020" })],
+        })
+      );
+    });
 
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        photos: [
-          expect.objectContaining({
-            url: expect.stringMatching(/^data:image\/png;base64,/),
-            caption: "Urlaub 2020",
-          }),
-        ],
-      })
-    );
-  });
+    it("explains a failed upload and allows another try", async () => {
+      const onUpload = vi.fn().mockRejectedValueOnce(new Error("Der Server ist nicht erreichbar.")).mockResolvedValue(stored);
+      renderForm(onUpload);
+      await userEvent.click(screen.getByText("Bild hinzufügen"));
+      await userEvent.upload(screen.getByLabelText("Foto hochladen"), photo);
+      expect(await screen.findByText("Der Server ist nicht erreichbar.")).toBeInTheDocument();
+      expect(screen.getByText("Speichern")).toBeEnabled();
+      await userEvent.upload(screen.getByLabelText("Foto hochladen"), photo);
+      await waitFor(() => expect(screen.queryByLabelText("Foto hochladen")).not.toBeInTheDocument());
+    });
 
-  it("fills the document link from an uploaded file and auto-detects its type", async () => {
-    const onSubmit = vi.fn();
-    render(
-      <PersonForm
-        mode="create"
-        people={people}
-        initialValues={emptyPersonFormValues()}
-        onSubmit={onSubmit}
-        onCancel={() => {}}
-      />
-    );
-    await userEvent.click(screen.getByText("Dokument hinzufügen"));
-    await userEvent.type(screen.getByLabelText("Titel*"), "Pass");
-    const file = new File(["%PDF-1.4"], "pass.pdf", { type: "application/pdf" });
-    await userEvent.upload(screen.getByLabelText("Datei hochladen"), file);
+    it("doesn't bring back a row removed during its upload", async () => {
+      let finish = (_url: string) => {};
+      const onSubmit = renderForm(() => new Promise((resolve) => (finish = resolve)));
+      await userEvent.click(screen.getByText("Bild hinzufügen"));
+      await userEvent.upload(screen.getByLabelText("Foto hochladen"), photo);
+      await userEvent.click(screen.getByLabelText("Bilder-Eintrag entfernen"));
+      await act(async () => finish(stored));
+      await userEvent.click(screen.getByText("Speichern"));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [] }));
+    });
 
-    expect(await screen.findByDisplayValue(/^data:application\/pdf;base64,/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Typ")).toHaveValue("application/pdf");
-
-    await userEvent.type(screen.getByLabelText(/^Vorname/), "Nina");
-    await userEvent.type(screen.getByLabelText(/^Nachname/), "Berger");
-    await userEvent.click(screen.getByText("Speichern"));
-
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        documents: [
-          expect.objectContaining({
-            title: "Pass",
-            url: expect.stringMatching(/^data:application\/pdf;base64,/),
-            type: "application/pdf",
-          }),
-        ],
-      })
-    );
+    it("names a PDF after its file unless it has a title", async () => {
+      const onSubmit = renderForm(async () => stored);
+      await userEvent.click(screen.getByText("Dokument hinzufügen"));
+      const file = new File(["%PDF-1.4"], "Taufschein 1890.pdf", { type: "application/pdf" });
+      await userEvent.upload(screen.getByLabelText(/PDF hochladen/), file);
+      expect(await screen.findByDisplayValue("Taufschein 1890")).toBeInTheDocument();
+      await userEvent.click(screen.getByText("Speichern"));
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ documents: [{ id: expect.any(String), title: "Taufschein 1890", url: stored, type: "PDF" }] })
+      );
+    });
   });
 
   it("pre-fills the photos/sources/documents lists in edit mode", () => {
-    const me = people.find((p) => p.id === "me")!;
+    const photos = [{ id: "p", url: "https://example.com/1.jpg", caption: "Beispielbild" }];
+    const me = { ...people.find((p) => p.id === "me")!, photos };
     render(
       <PersonForm
         mode="edit"
         people={people}
         initialValues={personToFormValues(me, { people, families })}
         excludePersonId="me"
+        onUpload={noUpload}
         onSubmit={() => {}}
         onCancel={() => {}}
       />
@@ -253,6 +270,7 @@ describe("PersonForm", () => {
         mode="create"
         people={people}
         initialValues={emptyPersonFormValues()}
+        onUpload={noUpload}
         onSubmit={() => {}}
         onCancel={onCancel}
       />
@@ -268,7 +286,7 @@ describe("partners", () => {
     const me = people.find((p) => p.id === "me")!;
     const initialValues = personToFormValues(me, { people, families });
     render(
-      <PersonForm mode="edit" people={people} initialValues={initialValues} onSubmit={onSubmit} onCancel={() => {}} />
+      <PersonForm onUpload={noUpload} mode="edit" people={people} initialValues={initialValues} onSubmit={onSubmit} onCancel={() => {}} />
     );
     await userEvent.type(screen.getByLabelText("Partner 2"), "Julia");
     await userEvent.click(screen.getByText(/Julia Berger/));
@@ -289,7 +307,7 @@ it("stays open and explains why the values aren't possible", async () => {
   });
   const initialValues = { ...emptyPersonFormValues(), firstName: "Nina", lastName: "Berger" };
   render(
-    <PersonForm mode="create" people={people} initialValues={initialValues} onSubmit={onSubmit} onCancel={() => {}} />
+    <PersonForm onUpload={noUpload} mode="create" people={people} initialValues={initialValues} onSubmit={onSubmit} onCancel={() => {}} />
   );
   await userEvent.click(screen.getByText("Speichern"));
   expect(screen.getByRole("alert")).toHaveTextContent("Ein Nachkomme");

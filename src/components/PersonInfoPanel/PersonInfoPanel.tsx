@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Crosshair, Pencil, X } from "lucide-react";
-import type { Person } from "../../data/types";
+import { ChevronLeft, ChevronRight, Crosshair, Download, Pencil, X } from "lucide-react";
+import { fileStore } from "../../data/repository";
+import type { DocumentRef, Person } from "../../data/types";
+import { isFileLink } from "../../domain/links";
 import { describeLife } from "../../domain/lifespan";
 import type { Relatives } from "../../domain/relatives";
 import { Glass } from "../Glass/Glass";
@@ -159,7 +161,7 @@ function Panel({
                     aria-label={`Bild vergrößern${photo.caption ? `: ${photo.caption}` : ""}`}
                     className="aspect-square overflow-hidden rounded-xl bg-fill"
                   >
-                    <img src={photo.url} alt="" className="h-full w-full object-cover" />
+                    <img src={fileStore.srcOf(photo.url, "thumb")} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -184,7 +186,7 @@ function Panel({
               <ul className="space-y-2">
                 {person.documents!.map((doc) => (
                   <li key={doc.id}>
-                    <ExternalLink href={doc.url}>{doc.title}</ExternalLink>
+                    <DocumentLink document={doc} />
                     {doc.type && <span className="block text-ink-2">{doc.type}</span>}
                   </li>
                 ))}
@@ -271,6 +273,21 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="mb-1 text-[0.875rem] font-medium text-ink-2">{title}</h3>
       {children}
     </section>
+  );
+}
+
+// Uploaded files are only offered for saving, see server/files.ts.
+function DocumentLink({ document: { url, title } }: { document: DocumentRef }) {
+  if (!isFileLink(url)) return <ExternalLink href={url}>{title}</ExternalLink>;
+  return (
+    <a
+      href={fileStore.srcOf(url)}
+      download={`${title.replace(/\.pdf$/i, "")}.pdf`}
+      className="underline underline-offset-2"
+    >
+      {title}
+      <Download size={15} strokeWidth={1.75} aria-label="herunterladen" className="ml-1.5 inline align-[-2px]" />
+    </a>
   );
 }
 

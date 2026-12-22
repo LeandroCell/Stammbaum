@@ -16,11 +16,13 @@ export type Call = (method: string, path: string, options?: Options) => Promise<
 export function createTestClient(db: Db): Call {
   const app = createApp({ db });
   return (method, path, { body, cookie, network = "203.0.113.1", origin = "https://stammbaum.test" } = {}) => {
-    const headers = new Headers({ "Content-Type": "application/json", "X-Forwarded-For": network });
+    const headers = new Headers({ "X-Forwarded-For": network });
+    // A form brings its own content type.
+    if (!(body instanceof FormData)) headers.set("Content-Type", "application/json");
     if (cookie) headers.set("Cookie", cookie);
     if (origin !== null) headers.set("Origin", origin);
-    const text = typeof body === "string" ? body : JSON.stringify(body);
-    return app(new Request(`https://stammbaum.test${path}`, { method, headers, body: text }));
+    const content = typeof body === "string" || body instanceof FormData ? body : JSON.stringify(body);
+    return app(new Request(`https://stammbaum.test${path}`, { method, headers, body: content }));
   };
 }
 
