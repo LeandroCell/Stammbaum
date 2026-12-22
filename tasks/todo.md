@@ -44,7 +44,7 @@ Plan: [plan.md](plan.md). Für jede Aufgabe gilt zusätzlich: Test zuerst, `npm 
 - [x] **Stopp 4:** Ansicht im Browser, Review, `pruefer`, Bericht.
 
 ## Phase 5: Dateien und Stände
-Stand 2026-12-22: Phase 5 ist fertig, Zweig `feat/dateien`, die Commits nach `7b72745` sind weder hochgeladen noch veröffentlicht. Weiter mit Phase 6 ab 6.1.
+Stand 2026-12-22: Phase 5 ist fertig, Zweig `feat/dateien`, die Commits nach `7b72745` sind weder hochgeladen noch veröffentlicht. Weiter mit Phase 6.
 
 - Dateien liegen in `files`, der Baum enthält nur `/api/files/<Kennung>` (`src/domain/links.ts`).
 - Aufgeräumt wird nach jedem Speichern, das einen Stand sichert, und beim Löschen aller Stände (`removeUnusedFiles` in `server/files.ts`). Nie gespeicherte Dateien bleiben 30 Tage, so lange wie eine Anmeldung. Wer ein Formular länger offen lässt, müsste das Foto erneut hochladen. Dateien aus gelöschten Ständen (`files.is_released`) warten nicht.
@@ -66,9 +66,11 @@ Stand 2026-12-22: Phase 5 ist fertig, Zweig `feat/dateien`, die Commits nach `7b
 - [x] **Stopp 5:** Ansicht im Browser, `unslop`, dann `apple-design`, `pruefer` am 2026-12-22, alle sechs Befunde behoben (fünf mit Test, einer am Test selbst).
 
 ## Phase 6: Demo und Abschluss
+Stand 2026-12-22: 6.1 bis 6.5 sind fertig, weder hochgeladen noch veröffentlicht. Weiter mit 6.6, dafür braucht es dein Okay und deine Entscheidung zu den Rechtsfragen der Demo ([RECHTLICHES.md](../docs/RECHTLICHES.md)). `pruefer` am 2026-12-22: zehn Befunde behoben oder, bei absichtlich gefälschten Meldungen, in ADR 0006 festgehalten.
+Offen: echte Gleichzeitigkeit gegen ein echtes Postgres ist nicht getestet, weitere offene Punkte stehen in der Abnahme.
 - [x] **6.1 Erfundene Familie und Demo-Build (F1 bis F3).** Prüfung: keine Server-Adressen im Build, keine Anfragen nach außen.
 - [x] **6.2 Screenshots (F4).** Per Befehl neu erzeugbar. Nach 6.1.
 - [x] **6.3 Fehler im Betrieb erkennen.** Fehlerprotokoll ohne persönliche Daten. Prüfung: Test sucht nach Namen im Protokoll.
 - [x] **6.4 Dokumentation.** README, Einrichtung, Wiederherstellung; veraltete Dateien ersetzen.
-- [ ] **6.5 Abnahme.** Jeden Punkt der SPEC prüfen und die App wirklich benutzen. Nach allen.
+- [x] **6.5 Abnahme.** Ergebnis: [ABNAHME.md](../docs/ABNAHME.md). Jeden Punkt der SPEC prüfen und die App wirklich benutzen. Nach allen.
 - [ ] **6.6 Veröffentlichen.** App und Demo, nur mit deinem Okay; danach Kurztest online und beide Zugänge. Nach 6.5.
