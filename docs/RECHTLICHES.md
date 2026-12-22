@@ -13,7 +13,7 @@ Stand: 2026-12-22. Das ist eine Einordnung zur Vorbereitung, keine Rechtsberatun
 | Hochgeladene Dateien und Eingaben | Bleiben im Browser und verschwinden beim Neuladen. Die Seite kann technisch nichts versenden. | Unkritisch |
 | Personen in der Demo | Alle erfunden, die Bilder sind für die Demo gezeichnet. | Unkritisch |
 
-Die Demo enthält deshalb noch **keine** Links zu Impressum und Datenschutz. Vor dem Veröffentlichen zu entscheiden:
+**Entschieden am 2026-12-22 von Leandro: Weg 2, ohne Angaben.** Die Demo enthält deshalb keine Links zu Impressum und Datenschutz. Die Einordnung in der Tabelle bleibt unverändert. Neu entscheiden, wenn das Portfolio der Suche nach Aufträgen dient. Zur Wahl standen:
 
 1. **Beides verlinken** (sichere Wahl): Leandro nennt Name und ladungsfähige Anschrift oder die Adresse eines vorhandenen Impressums. Claude baut dann die Links ein.
 2. **Ohne Angaben veröffentlichen:** möglich, das Risiko trägt Leandro.

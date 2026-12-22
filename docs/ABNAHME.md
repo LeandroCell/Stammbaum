@@ -76,7 +76,7 @@ Am 2026-12-22 am Endstand: Typprüfung und beide Builds in Ordnung, 752 Einzelte
 - **Workflow für die Demo**: geschrieben, aber nie gelaufen.
 - **Echtes iPhone**: Fotoauswahl mit HEIC und die Bedienung in Safari. Getestet ist nur WebKit, die Technik hinter Safari.
 - **Screenreader**: Namen und Rollen sind automatisch geprüft, angehört hat es niemand.
-- **Rechtsfragen zur Demo**: siehe [RECHTLICHES.md](RECHTLICHES.md).
+- **Rechtsfragen zur Demo**: entschieden, ohne Angaben zu veröffentlichen; das Restrisiko steht in [RECHTLICHES.md](RECHTLICHES.md).
 
 ## Kleine Beobachtungen, keine Fehler gegen die SPEC
 
