@@ -278,15 +278,21 @@ test("stays quick with 1,000 people", async ({ page, db }) => {
   if (isPhone(page)) await page.getByRole("button", { name: "Weitere Aktionen" }).click();
   const times = await page.evaluate(async () => {
     const button = (name: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === name)!;
-    const measured: number[] = [];
-    for (const name of ["Rund", "Klassisch", "Rund", "Klassisch"]) {
-      const start = performance.now();
-      button(name).click();
-      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
-      measured.push(performance.now() - start);
+    const measured: Record<string, number[]> = { Rund: [], Klassisch: [] };
+    for (let round = 0; round < 5; round++) {
+      for (const name of ["Rund", "Klassisch"]) {
+        const start = performance.now();
+        button(name).click();
+        await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+        measured[name].push(performance.now() - start);
+      }
     }
-    return measured.sort((a, b) => a - b);
+    return measured;
   });
-  console.log(`${tree.people.length} people, view switches: ${times.map(Math.round).join(", ")} ms`);
-  expect(times.at(-1)).toBeLessThan(200);
+  // The median: a busy machine delays single switches by up to a second, but
+  // a slow view is slow every time.
+  for (const [view, measured] of Object.entries(times)) {
+    console.log(`${tree.people.length} people, to "${view}": ${measured.map(Math.round).join(", ")} ms`);
+    expect(measured.sort((a, b) => a - b)[2]).toBeLessThan(200);
+  }
 });
