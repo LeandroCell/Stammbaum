@@ -121,7 +121,7 @@ test("adds a PDF and a source, opens and removes them", async ({ page, db }) => 
   await openForm(page);
   await form(page).getByRole("button", { name: "Dokument hinzufügen" }).click();
   await form(page).getByLabel("PDF hochladen").last().setInputFiles(pdf);
-  await expect(form(page).getByText("Datei ist hochgeladen.")).toBeVisible();
+  await expect(form(page).getByText("PDF ist hochgeladen")).toBeVisible();
   await form(page).getByRole("button", { name: "Quelle hinzufügen" }).click();
   await form(page).getByLabel("Titel*").nth(1).fill("Kirchenbuch");
   await form(page).getByLabel("Link", { exact: true }).last().fill("https://example.com/buch");
@@ -153,7 +153,7 @@ test("returns to the form after the session ended during an upload", async ({ pa
   await signInAgain(page);
   await expect(form(page).getByLabel("Biografie")).toHaveValue("Noch nicht gespeichert");
   await form(page).getByLabel("PDF hochladen").last().setInputFiles(pdf);
-  await expect(form(page).getByText("Datei ist hochgeladen.")).toBeVisible();
+  await expect(form(page).getByText("PDF ist hochgeladen")).toBeVisible();
 });
 
 async function signInAgain(page: Page) {

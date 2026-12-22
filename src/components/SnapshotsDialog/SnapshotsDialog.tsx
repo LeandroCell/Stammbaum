@@ -14,8 +14,19 @@ interface SnapshotsDialogProps {
   onClose: () => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "short" });
-const dateOf = ({ savedAt }: Snapshot) => dateFormat.format(new Date(savedAt));
+const dayFormat = new Intl.DateTimeFormat("de-DE", { dateStyle: "long" });
+const timeFormat = new Intl.DateTimeFormat("de-DE", { timeStyle: "short" });
+const dayOf = ({ savedAt }: Snapshot) => dayFormat.format(new Date(savedAt));
+const timeOf = ({ savedAt }: Snapshot) => `${timeFormat.format(new Date(savedAt))} Uhr`;
+
+function groupByDay(snapshots: Snapshot[]): [day: string, snapshots: Snapshot[]][] {
+  const days = new Map<string, Snapshot[]>();
+  for (const snapshot of snapshots) days.set(dayOf(snapshot), [...(days.get(dayOf(snapshot)) ?? []), snapshot]);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const names = { [dayFormat.format(today)]: "Heute", [dayFormat.format(yesterday)]: "Gestern" };
+  return [...days].map(([day, ofDay]) => [names[day] ?? day, ofDay]);
+}
 
 export function SnapshotsDialog({ currentCount, onLoad, onRestore, onDeleteAll, onClose }: SnapshotsDialogProps) {
   const [snapshots, setSnapshots] = useState<Snapshot[] | null>(null);
@@ -38,9 +49,9 @@ export function SnapshotsDialog({ currentCount, onLoad, onRestore, onDeleteAll, 
       <Modal
         aria-labelledby="snapshots-title"
         onDismiss={onClose}
-        className="rise max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-md overflow-y-auto rounded-[22px] bg-card"
+        className="rise max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-md scroll-pt-40 overflow-y-auto rounded-[22px] bg-card"
       >
-        <div className="px-6 pt-4 pb-3">
+        <div className="sticky top-0 border-b border-fill bg-card px-6 pt-4 pb-3 [@media(max-height:560px)]:static">
           <div className="flex items-center justify-between gap-2">
             <h2 id="snapshots-title" className="text-[1.375rem] leading-tight font-semibold">
               Ältere Stände
@@ -50,43 +61,46 @@ export function SnapshotsDialog({ currentCount, onLoad, onRestore, onDeleteAll, 
             </button>
           </div>
           <p className="mt-1 text-ink-2">
-            Gesichert wird vor jedem Import und beim Bearbeiten etwa alle 15 Minuten. Die letzten 50 Stände bleiben.
+            Wähle einen Stand, um ihn wiederherzustellen. Die letzten 50 bleiben erhalten.
           </p>
         </div>
         {error ? (
-          <div role="alert" className="px-6 pb-6">
+          <div role="alert" className="px-6 py-4">
             <p className="text-danger">{error}</p>
             <button type="button" onClick={load} className="btn btn-quiet mt-3">
               Erneut versuchen
             </button>
           </div>
         ) : (
-          <p role="status" className={snapshots?.length ? "sr-only" : "px-6 pb-6"}>
-            {!snapshots ? "Wird geladen …" : snapshots.length === 0 ? "Noch kein Stand gesichert" : ""}
+          <p role="status" className={snapshots?.length ? "sr-only" : "px-6 py-4"}>
+            {!snapshots ? "Wird geladen …" : snapshots.length === 0 ? "Noch kein Stand gesichert. Das geschieht von selbst vor jedem Import und beim Bearbeiten." : ""}
           </p>
         )}
         {!error && snapshots && snapshots.length > 0 && (
           <>
-            <ul className="px-3">
-              {snapshots.map((snapshot) => (
-                <li key={snapshot.id}>
-                  <button
-                    type="button"
-                    onClick={() => setChosen(snapshot)}
-                    className="btn w-full justify-start px-3 py-2 text-left font-normal"
-                  >
-                    <span className="min-w-0 [overflow-wrap:anywhere]">
-                      {dateOf(snapshot)}
-                      <span className="block text-[0.875rem] text-ink-2">
-                        {snapshot.savedBy && `${snapshot.savedBy}, `}
-                        {countPeople(snapshot.peopleCount)}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="px-3 pt-2 pb-3">
+            {groupByDay(snapshots).map(([day, ofDay]) => (
+              <section key={day} aria-label={day} className="px-3 pt-4">
+                <h3 className="px-3 font-semibold">{day}</h3>
+                <ul>
+                  {ofDay.map((snapshot) => (
+                    <li key={snapshot.id}>
+                      <button
+                        type="button"
+                        onClick={() => setChosen(snapshot)}
+                        className="btn w-full justify-between gap-x-4 px-3 py-2 text-left font-normal"
+                      >
+                        <span className="shrink-0 tabular-nums">{timeOf(snapshot)}</span>
+                        <span className="min-w-0 text-right text-[0.875rem] text-ink-2 [overflow-wrap:anywhere]">
+                          {snapshot.savedBy && `${snapshot.savedBy}, `}
+                          {countPeople(snapshot.peopleCount)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            <div className="mt-4 border-t border-fill p-3">
               <button type="button" onClick={() => setChosen("all")} className="btn btn-danger px-3">
                 Alle älteren Stände löschen
               </button>
@@ -127,7 +141,7 @@ export function SnapshotsDialog({ currentCount, onLoad, onRestore, onDeleteAll, 
           onCancel={closeConfirmation}
         >
           <p>
-            Der Stand vom {dateOf(chosen)} mit {countPeople(chosen.peopleCount)} ersetzt den jetzigen Stammbaum mit{" "}
+            Der Stand vom {dayOf(chosen)}, {timeOf(chosen)}, mit {countPeople(chosen.peopleCount)} ersetzt den jetzigen Stammbaum mit{" "}
             {countPeople(currentCount)}, für alle, die ihn nutzen.
           </p>
           <p className="text-ink-2">Der jetzige Stammbaum wird vorher gesichert. Du kannst also wieder zurück.</p>

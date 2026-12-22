@@ -93,3 +93,27 @@ test("deletes all earlier states for good", async ({ page, db }) => {
   await list(page).getByRole("button", { name: "Schließen" }).click();
   await expect(card(page, /Max Berger/)).toBeVisible();
 });
+
+test("keeps the focused state clear of the head and lets large text wrap", async ({ page, db }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { tree } = await loadTree(db);
+  for (let i = 1; i < 25; i++) await saveTree(db, "Test", { baseRevision: i, tree, replacesTree: true });
+  await signIn(page);
+  await chooseAction(page, "Ältere Stände");
+  await expect(states(page)).toHaveCount(25);
+
+  await list(page).getByRole("button", { name: "Alle älteren Stände löschen" }).focus();
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const isClear = () =>
+      page.evaluate(() => {
+        const { left, top } = document.activeElement!.getBoundingClientRect();
+        return document.activeElement!.contains(document.elementFromPoint(left + 20, top + 2));
+      });
+    // Scrolling there may take a moment.
+    await expect.poll(isClear).toBe(true);
+  }
+
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  expect(await list(page).evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
+});

@@ -1,4 +1,5 @@
 import { useId, type ChangeEvent } from "react";
+import { Upload } from "lucide-react";
 
 // Missing: nothing going on. Without an error: on its way.
 export type UploadState = { error?: string } | undefined;
@@ -6,11 +7,12 @@ export type UploadState = { error?: string } | undefined;
 interface FileFieldProps {
   label: string;
   accept: string;
+  hint?: string;
   state: UploadState;
   onPick: (file: File) => void;
 }
 
-export function FileField({ label, accept, state, onPick }: FileFieldProps) {
+export function FileField({ label, accept, hint, state, onPick }: FileFieldProps) {
   const messageId = useId();
   const isUploading = state !== undefined && !state.error;
 
@@ -21,9 +23,13 @@ export function FileField({ label, accept, state, onPick }: FileFieldProps) {
   }
 
   return (
-    <div data-until-upload>
-      <label className="label">
+    // Level with the field beside it, which has its label above.
+    <div data-until-upload className="sm:pt-6">
+      <label className="btn relative w-full border border-line bg-card has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+        <Upload size={18} strokeWidth={1.75} aria-hidden="true" />
         {label}
+        {/* Invisible above the button, because its own text can't be changed
+            and gets cut off. Files can still be dropped on it. */}
         <input
           type="file"
           accept={accept}
@@ -32,11 +38,11 @@ export function FileField({ label, accept, state, onPick }: FileFieldProps) {
           aria-disabled={isUploading}
           aria-invalid={Boolean(state?.error)}
           aria-describedby={messageId}
-          className="field text-[0.875rem] file:mr-2 file:rounded-lg file:bg-fill file:px-2.5 file:py-0.5 file:font-medium"
+          className="absolute inset-0 cursor-pointer opacity-0 file:cursor-pointer"
         />
       </label>
-      <p id={messageId} role="status" className={`text-[0.875rem] ${state?.error ? "text-danger" : "text-ink-2"}`}>
-        {isUploading ? "Wird hochgeladen …" : state?.error}
+      <p id={messageId} role="status" className={`mt-1 text-[0.875rem] ${state?.error ? "text-danger" : "text-ink-2"}`}>
+        {isUploading ? "Wird hochgeladen …" : (state?.error ?? hint)}
       </p>
     </div>
   );

@@ -52,7 +52,6 @@ Stand 2026-12-22: Block 1 (5.1 bis 5.3) ist fertig, Zweig `feat/dateien`, noch n
 - Ältere Stände: `tree_snapshots`, geschrieben nur in `replaceTree` (`server/tree.ts`). Datum und Benutzer in der Liste sind die des gesicherten Standes selbst, nicht die der Sicherung. Vor Import und Wiederherstellen speichert die Oberfläche erst alles Offene, sonst fehlte es im gesicherten Stand.
 - Der GitHub-Lauf für `7b72745` war rot: Ein einzelner Ansichtswechsel in WebKit dauerte auf dem ausgelasteten Rechner 623 ms. Der Test wertet jetzt den mittleren von fünf Wechseln je Richtung, Grenze weiter 200 ms. Bestätigt erst der nächste Lauf auf GitHub.
 - Vor dem Veröffentlichen: `npm run db:setup` und die Abfrage aus docs/DEPLOYMENT.md, Abschnitt 3.
-- Bei Stopp 5 die neuen Formularteile mit `unslop` und `apple-design` ansehen.
 - Nicht geprüft: echtes iPhone (HEIC-Fotos), echtes Vercel und Neon.
 - In sehr langen Ordnerpfaden scheitern unter Windows die Download-Tests in WebKit. Dann hilft `npx playwright test --output=<kurzer Pfad>`.
 

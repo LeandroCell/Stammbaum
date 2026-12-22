@@ -237,7 +237,7 @@ describe("PersonForm", () => {
       await userEvent.type(screen.getByLabelText("Titel*"), "Taufe");
       await userEvent.type(screen.getByLabelText("Typ"), "Kirchenbuchauszug");
       await userEvent.upload(screen.getByLabelText(/PDF hochladen/), new File(["%PDF-1.4"], "scan.pdf"));
-      await screen.findByText("Datei ist hochgeladen.");
+      await screen.findByText("PDF ist hochgeladen");
       await userEvent.click(screen.getByText("Speichern"));
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ documents: [expect.objectContaining({ title: "Taufe", type: "Kirchenbuchauszug" })] })

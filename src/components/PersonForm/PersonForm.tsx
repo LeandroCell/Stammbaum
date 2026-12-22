@@ -380,12 +380,13 @@ export function PersonForm({
                   />
                 </label>
                 {isFileLink(doc.url) ? (
-                  <p className="text-[0.875rem] text-ink-2 sm:col-span-2">Datei ist hochgeladen.</p>
+                  <p className="text-[0.875rem] text-ink-2 sm:col-span-2">PDF ist hochgeladen</p>
                 ) : (
                   <>
                     <FileField
-                      label="PDF hochladen (bis 4 MB)"
+                      label="PDF hochladen"
                       accept="application/pdf,.pdf"
+                      hint="Höchstens 4 MB"
                       state={uploads[doc.id]}
                       onPick={(file) => void upload("document", doc.id, file)}
                     />
