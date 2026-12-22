@@ -6,7 +6,7 @@ Status: Accepted · Datum: 2026-12-19
 Einige hundert Fotos und PDFs dürfen nur nach der Anmeldung abrufbar sein. Eine Anfrage an Vercel darf höchstens 4,5 MB groß sein.
 
 ## Entscheidung
-Eigene Tabelle `files` mit Bild, Vorschaubild und Typ. Der Browser verkleinert Fotos vor dem Hochladen. Ausgeliefert wird über die App, nach Prüfung der Sitzung. Dateien ändern sich nie, deshalb darf der Browser sie dauerhaft privat zwischenspeichern.
+Eigene Tabelle `files` mit Bild, Vorschaubild und Typ. Der Browser verkleinert Fotos vor dem Hochladen. Ausgeliefert wird über die App, nach Prüfung der Sitzung. Dateien ändern sich nie, deshalb darf der Browser sie dauerhaft privat zwischenspeichern. Beim Abmelden wird dieser Speicher geleert (`Clear-Site-Data`).
 
 Der Baum enthält nur die Adresse `/api/files/<Kennung>`; eingebettete Dateien (`data:`) lehnt er ab. Der Server nimmt nur JPEG und PDF an und entscheidet nach dem Inhalt, nicht nach dem Namen. Fotos zeichnet der Browser neu, dadurch fallen Standort und andere versteckte Angaben weg. PDFs gibt es nur als Download.
 

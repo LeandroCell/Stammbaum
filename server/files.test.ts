@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db.js";
+import { storeFile } from "./files.js";
 import { type Call, createSignedInClient, createTestClient } from "./testClient.js";
 import { createTestDb } from "./testDb.js";
 
@@ -8,6 +9,12 @@ const jpeg = (...rest: number[]) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...r
 const pdf = (size = 20) => {
   const bytes = new Uint8Array(size);
   bytes.set(new TextEncoder().encode("%PDF-1.7\n"));
+  return bytes;
+};
+
+const largeJpeg = (size: number) => {
+  const bytes = new Uint8Array(size);
+  bytes.set(jpeg());
   return bytes;
 };
 
@@ -62,6 +69,8 @@ describe("files", () => {
     ["a photo without a thumbnail", { file: jpeg() }, 400],
     ["text instead of a file", { file: "%PDF-1.7" }, 400],
     ["nothing", {}, 400],
+    ["a PDF with a thumbnail", { file: pdf(), thumb: jpeg() }, 415],
+    ["a photo too large only together with its thumbnail", { file: largeJpeg(4 * 1024 * 1024 - 3), thumb: jpeg() }, 413],
     ["a file that is too large", { file: pdf(4 * 1024 * 1024 + 1) }, 413],
   ])("rejects %s and stores nothing", async (_name, parts, expected) => {
     const { status, body } = await upload(form(parts));
@@ -72,6 +81,13 @@ describe("files", () => {
 
   it("rejects a request that isn't a form", async () => {
     expect((await upload({ file: "x" })).status).toBe(400);
+  });
+
+  it("rejects a huge request before reading it", async () => {
+    const headers = { Origin: "https://stammbaum.test", "Content-Length": "4500001" };
+    const request = new Request("https://stammbaum.test/api/files", { method: "POST", headers, body: "x" });
+    await expect(storeFile(db, request)).rejects.toMatchObject({ status: 413 });
+    expect(request.bodyUsed).toBe(false);
   });
 
   it("needs a session for uploading and for every size", async () => {

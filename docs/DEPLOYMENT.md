@@ -41,6 +41,14 @@ npm run db:setup
 
 Der zweite Befehl darf beliebig oft laufen. Er ändert keine vorhandenen Daten. **Er ist auch nötig, bevor eine Version mit neuen Tabellen veröffentlicht wird**, zuletzt für `files` (Fotos und PDFs).
 
+Einmalig vor der ersten Version mit Dateiablage: Frühere Versionen legten hochgeladene Bilder direkt im Baum ab. Solche Einträge lehnt die App jetzt ab, und dann ließe sich nichts mehr speichern. In Neon unter **SQL Editor** prüfen, die Abfrage ändert nichts:
+
+```sql
+SELECT tree::text LIKE '%"data:%' AS alte_dateien FROM tree_state;
+```
+
+Bei `false` ist alles in Ordnung. Bei `true` vor dem Veröffentlichen diese Einträge in der bisherigen Version entfernen.
+
 ## 4. Logins anlegen
 
 Für jede Person einmal, mit dem gewünschten Namen. Das Passwort wird unsichtbar abgefragt und braucht mindestens 6 Zeichen, länger ist sicherer.

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import type { Db } from "../server/db.js";
 import { testUser } from "../server/testUser.js";
 import { loadTree } from "../server/tree.js";
-import { expect, signIn, test } from "./fixtures.js";
+import { chooseAction, expect, signIn, test } from "./fixtures.js";
 
 const pdf = { name: "Taufschein.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nerfunden") };
 const card = (page: Page) => page.getByRole("main").getByRole("button", { name: /Max Berger/ });
@@ -88,6 +88,20 @@ test("uploads a phone photo upright, smaller and without its place", async ({ pa
   await card(page).click();
   await panel(page).getByRole("button", { name: "Bild vergrößern: Am Hof" }).click();
   await expect.poll(() => page.getByRole("dialog", { name: "Bild" }).getByAltText("Am Hof").evaluate(isShown)).toBe(true);
+});
+
+test("leaves no photo in the browser after signing out", async ({ page, db }) => {
+  await signIn(page);
+  await expect(card(page)).toBeVisible();
+  const [{ id }] = await db.query<{ id: string }>(
+    "INSERT INTO files (type, data, thumb) VALUES ('image/jpeg', 'x', 'x') RETURNING id"
+  );
+  // Asks the cache first, however old the answer in it is.
+  const statusOf = () => page.evaluate(async (path) => (await fetch(path, { cache: "force-cache" })).status, `/api/files/${id}`);
+  expect(await statusOf()).toBe(200);
+  await chooseAction(page, "Abmelden");
+  await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
+  expect(await statusOf()).toBe(401);
 });
 
 test("explains files that aren't possible", async ({ page, db }) => {

@@ -21,7 +21,7 @@ export function FileField({ label, accept, state, onPick }: FileFieldProps) {
   }
 
   return (
-    <div>
+    <div data-until-upload>
       <label className="label">
         {label}
         <input

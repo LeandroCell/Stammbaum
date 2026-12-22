@@ -231,7 +231,35 @@ describe("PersonForm", () => {
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [] }));
     });
 
-    it("names a PDF after its file unless it has a title", async () => {
+    it("keeps a title and a kind entered before the upload", async () => {
+      const onSubmit = renderForm(async () => stored);
+      await userEvent.click(screen.getByText("Dokument hinzufügen"));
+      await userEvent.type(screen.getByLabelText("Titel*"), "Taufe");
+      await userEvent.type(screen.getByLabelText("Typ"), "Kirchenbuchauszug");
+      await userEvent.upload(screen.getByLabelText(/PDF hochladen/), new File(["%PDF-1.4"], "scan.pdf"));
+      await screen.findByText("Datei ist hochgeladen.");
+      await userEvent.click(screen.getByText("Speichern"));
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ documents: [expect.objectContaining({ title: "Taufe", type: "Kirchenbuchauszug" })] })
+      );
+    });
+
+    it.each(["Foto hochladen", "oder Bild-Link*", "Nachname"])(
+      "announces the finished upload and never loses the focus: %s",
+      async (label) => {
+        let finish = (_url: string) => {};
+        renderForm(() => new Promise((resolve) => (finish = resolve)));
+        await userEvent.click(screen.getByText("Bild hinzufügen"));
+        await userEvent.upload(screen.getByLabelText("Foto hochladen"), photo);
+        const field = screen.getByLabelText(label);
+        field.focus();
+        await act(async () => finish(stored));
+        expect(label === "Nachname" ? field : screen.getByLabelText("Bildunterschrift")).toHaveFocus();
+        expect(screen.getAllByRole("status").some((region) => region.textContent === "Hochladen abgeschlossen.")).toBe(true);
+      }
+    );
+
+    it("names a PDF after its file if nothing was entered", async () => {
       const onSubmit = renderForm(async () => stored);
       await userEvent.click(screen.getByText("Dokument hinzufügen"));
       const file = new File(["%PDF-1.4"], "Taufschein 1890.pdf", { type: "application/pdf" });

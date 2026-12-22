@@ -45,7 +45,12 @@ const routes: Record<string, Record<string, Route>> = {
     DELETE: {
       handle: async ({ sessions }, session) => {
         await sessions.close(session);
-        return json(200, { ok: true }, { "Set-Cookie": sessions.clearedCookie });
+        return json(
+          200,
+          { ok: true },
+          // Browsers keep photos for good, but not beyond signing out.
+          { "Set-Cookie": sessions.clearedCookie, "Clear-Site-Data": '"cache"' }
+        );
       },
     },
   },

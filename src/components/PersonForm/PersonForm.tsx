@@ -113,17 +113,19 @@ export function PersonForm({
 
   // By the id of their row.
   const [uploads, setUploads] = useState<Record<string, UploadState>>({});
+  const [announcement, setAnnouncement] = useState("");
   const isUploading = [...values.photos, ...values.documents].some(({ id }) => uploads[id] && !uploads[id].error);
 
   async function upload(kind: UploadKind, id: string, file: File) {
     const setUpload = (state: UploadState) => setUploads((prev) => ({ ...prev, [id]: state }));
     setUpload({});
+    setAnnouncement("");
     try {
       const url = await onUpload(kind, file);
-      // The file field goes away now. Someone typing elsewhere keeps the focus.
+      // These fields go away now. Someone typing elsewhere keeps the focus.
       const row = document.querySelector(`[data-row="${id}"]`);
-      if (row?.querySelector("input[type=file]") === document.activeElement) {
-        row?.querySelector<HTMLElement>("[data-after-upload]")?.focus();
+      if (row?.querySelector("[data-until-upload]:focus-within")) {
+        row.querySelector<HTMLElement>("[data-after-upload]")?.focus();
       }
       // Meanwhile anything in the form may have changed, even this row.
       setValues((prev) =>
@@ -132,11 +134,12 @@ export function PersonForm({
           : {
               ...prev,
               documents: prev.documents.map((doc) =>
-                doc.id === id ? { ...doc, url, title: doc.title || file.name.replace(/\.pdf$/i, ""), type: "PDF" } : doc
+                doc.id === id ? { ...doc, url, title: doc.title || file.name.replace(/\.pdf$/i, ""), type: doc.type || "PDF" } : doc
               ),
             }
       );
       setUpload(undefined);
+      setAnnouncement("Hochladen abgeschlossen.");
     } catch (err) {
       setUpload({ error: (err as Error).message });
     }
@@ -280,7 +283,7 @@ export function PersonForm({
                       state={uploads[photo.id]}
                       onPick={(file) => void upload("photo", photo.id, file)}
                     />
-                    <label className="label">
+                    <label data-until-upload className="label">
                       oder Bild-Link*
                       <input
                         required
@@ -386,7 +389,7 @@ export function PersonForm({
                       state={uploads[doc.id]}
                       onPick={(file) => void upload("document", doc.id, file)}
                     />
-                    <label className="label">
+                    <label data-until-upload className="label">
                       oder Link*
                       <input
                         required
@@ -429,6 +432,9 @@ export function PersonForm({
           ))}
         </div>
 
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
         {error && (
           <p role="alert" className="border-t border-fill px-5 pt-3 text-danger sm:px-6">
             {error}
