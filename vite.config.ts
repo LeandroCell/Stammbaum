@@ -20,5 +20,8 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}", "server/**/*.test.ts"],
     setupFiles: ["./src/test/setup.ts"],
     globals: true,
+    // Beside the browser tests, starting the test database can take 15 seconds.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });
