@@ -46,6 +46,13 @@ test("the build knows no server", async () => {
   expect(demo).toMatch(/Content-Security-Policy.*connect-src (&#39;|')none/);
 });
 
+test("both builds bring the licenses of their libraries along", async () => {
+  for (const folder of ["dist", DEMO]) {
+    const licenses = await readFile(join(folder, "lizenzen.md"), "utf8");
+    for (const library of ["react-dom", "d3-zoom", "zustand", "lucide-react", "zod"]) expect(licenses).toContain(library);
+  }
+});
+
 test("the private app contains nothing of the demo", async () => {
   const app = await textOf("dist");
   expect(await textOf(DEMO)).toContain("Petersen");

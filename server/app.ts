@@ -1,5 +1,6 @@
 import type { StoredTree } from "../src/data/types.js";
 import type { Db } from "./db.js";
+import { logBrowserError, logError } from "./errorLog.js";
 import { sendFile, storeFile } from "./files.js";
 import { HttpError, json, readJson } from "./http.js";
 import { createSessions, type Session, verifyWithLimit } from "./session.js";
@@ -99,6 +100,15 @@ const routes: Record<string, Record<string, Route>> = {
       },
     },
   },
+  // Crashes in the browser, which nobody would hear of otherwise.
+  "/api/errors": {
+    POST: {
+      handle: async ({ request, db }) => {
+        await logBrowserError(db, await readJson(request));
+        return json(200, { ok: true });
+      },
+    },
+  },
   "/api/restorations": {
     POST: {
       handle: async ({ request, db }, { user }) => {
@@ -124,10 +134,10 @@ export function createApp({ db, secureCookies = true }: AppOptions): (request: R
   const context = { db, sessions: createSessions(db, secureCookies) };
 
   return async (request) => {
-    const path = new URL(request.url).pathname;
+    const path = new URL(request.url).pathname.replace(/^\/api\/files\/.*/, "/api/files/:id");
     try {
       assertSameOrigin(request);
-      const methods = routes[path.replace(/^\/api\/files\/.*/, "/api/files/:id")];
+      const methods = routes[path];
       const route = methods?.[request.method];
       if (route?.isPublic) return await route.handle({ ...context, request });
 
@@ -142,9 +152,10 @@ export function createApp({ db, secureCookies = true }: AppOptions): (request: R
         return json(err.status, { error: { code: err.code, message: err.message } });
       }
       const requestId = crypto.randomUUID();
-      // Database messages can quote family data, so only the error's kind is logged.
-      const { name, code } = err as { name?: string; code?: string };
-      console.error(JSON.stringify({ requestId, method: request.method, path, name, code }));
+      // Anyone can make up an address, so only known ones are logged.
+      const place = routes[path]?.[request.method] ? `${request.method} ${path}` : undefined;
+      const { name, code } = (err ?? {}) as { name?: unknown; code?: unknown };
+      await logError(db, { source: "server", requestId, place, name, code });
       return json(500, {
         error: { code: "INTERNAL", message: `Interner Fehler (Vorgang ${requestId}).` },
       });

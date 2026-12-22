@@ -15,6 +15,7 @@
     "check": "node scripts/check.mjs",
     "screenshots": "tsx scripts/screenshots.ts",
     "db:setup": "tsx --env-file=.env.local scripts/setup-db.ts",
+    "errors": "tsx --env-file=.env.local scripts/errors.ts",
     "user": "tsx --env-file=.env.local scripts/user.ts"
   },
   "dependencies": {

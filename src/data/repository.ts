@@ -1,6 +1,7 @@
 import { httpAccount, type Account } from "./account";
 import { families, people } from "./demoFamily";
 import { demoFiles } from "./demoFiles";
+import { createErrorReporter, type ErrorReporter } from "./errorReport";
 import { createHttpFileStore, createMemoryFileStore } from "./fileStore";
 import { createHttpTreeRepository, createMemoryTreeRepository } from "./treeRepository";
 
@@ -14,3 +15,6 @@ export const fileStore = isDemo ? createMemoryFileStore(demoFiles) : createHttpF
 
 // The demo has no accounts and offers nothing that needs one.
 export const account: Account | undefined = isDemo ? undefined : httpAccount;
+
+// The demo has nobody to tell.
+export const reportError: ErrorReporter = isDemo ? () => {} : createErrorReporter();

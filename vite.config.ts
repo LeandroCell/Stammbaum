@@ -35,12 +35,14 @@ const markAsDemo: Plugin = {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), applyThemeBeforeFirstPaint, mode === "demo" && markAsDemo],
-  ...(mode === "demo" && {
-    // GitHub Pages serves it below the name of the repository.
-    base: "./",
-    // The helper for older browsers would bring a fetch() along.
-    build: { outDir: "dist-demo", modulePreload: { polyfill: false } },
-  }),
+  // GitHub Pages serves the demo below the name of the repository.
+  base: mode === "demo" ? "./" : "/",
+  build: {
+    // The libraries' licenses ask for their text to come along.
+    license: { fileName: "lizenzen.md" },
+    // In the demo, the helper for older browsers would bring a fetch() along.
+    ...(mode === "demo" && { outDir: "dist-demo", modulePreload: { polyfill: false } }),
+  },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}", "server/**/*.test.ts"],

@@ -65,3 +65,15 @@ CREATE TABLE IF NOT EXISTS files (
 -- Added later: files of earlier states that were deleted on purpose. They go
 -- as soon as nothing refers to them any more.
 ALTER TABLE files ADD COLUMN IF NOT EXISTS is_released BOOLEAN NOT NULL DEFAULT false;
+
+-- Unexpected errors of the last 90 days, without messages or anything else that
+-- could name someone, see docs/decisions/0006.
+CREATE TABLE IF NOT EXISTS error_log (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  source TEXT NOT NULL CHECK (source IN ('server', 'browser')),
+  request_id UUID,
+  place TEXT,
+  name TEXT NOT NULL,
+  code TEXT
+);

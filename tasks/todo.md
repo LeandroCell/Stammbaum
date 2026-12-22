@@ -68,7 +68,7 @@ Stand 2026-12-22: Phase 5 ist fertig, Zweig `feat/dateien`, die Commits nach `7b
 ## Phase 6: Demo und Abschluss
 - [x] **6.1 Erfundene Familie und Demo-Build (F1 bis F3).** Prüfung: keine Server-Adressen im Build, keine Anfragen nach außen.
 - [x] **6.2 Screenshots (F4).** Per Befehl neu erzeugbar. Nach 6.1.
-- [ ] **6.3 Fehler im Betrieb erkennen.** Fehlerprotokoll ohne persönliche Daten. Prüfung: Test sucht nach Namen im Protokoll.
+- [x] **6.3 Fehler im Betrieb erkennen.** Fehlerprotokoll ohne persönliche Daten. Prüfung: Test sucht nach Namen im Protokoll.
 - [ ] **6.4 Dokumentation.** README, Einrichtung, Wiederherstellung; veraltete Dateien ersetzen.
 - [ ] **6.5 Abnahme.** Jeden Punkt der SPEC prüfen und die App wirklich benutzen. Nach allen.
 - [ ] **6.6 Veröffentlichen.** App und Demo, nur mit deinem Okay; danach Kurztest online und beide Zugänge. Nach 6.5.
