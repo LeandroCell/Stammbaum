@@ -1,6 +1,6 @@
 # Einrichtung bei Vercel und Neon
 
-Stand: Phase 6. Alles ist fertig und lokal abgenommen, die Veröffentlichung (Aufgabe 6.6) fehlt noch. **Bis dahin keine echten Familiendaten eintragen.**
+Stand 2026-12-22: App und Demo sind online. Es fehlt der Kurztest mit beiden Zugängen (Aufgabe 6.6). **Bis dahin keine echten Familiendaten eintragen.**
 
 Abschnitte 1 bis 6 betreffen die private App, Abschnitt 7 die öffentliche Demo. Was hilft, wenn etwas schiefgeht: [WIEDERHERSTELLUNG.md](WIEDERHERSTELLUNG.md).
 
