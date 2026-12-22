@@ -26,7 +26,7 @@ Die Demo enthält deshalb noch **keine** Links zu Impressum und Datenschutz. Vor
 | DSGVO | Rein persönliche oder familiäre Tätigkeiten sind ausgenommen (Art. 2 Abs. 2 Buchst. c). Ob das auch gilt, wenn ein Freund mitarbeitet, der nicht zur Familie gehört, ist nicht eindeutig. | **Offen**, geringes Risiko, solange es bei zwei Personen bleibt |
 | Lebende Verwandte | Auch ohne DSGVO bleibt das Persönlichkeitsrecht. Fotos lebender Personen nur mit deren Einverständnis hochladen und den Zugang nicht weitergeben. | Verhaltensregel |
 | Vercel und Neon | Beide verarbeiten die Daten im Auftrag, die Datenbank und die Funktion liegen in Frankfurt. Vercel und Neon gehören zu US-Unternehmen. | **Offen**, falls die Ausnahme oben nicht greift: dann sind Verträge zur Auftragsverarbeitung nötig |
-| Fehlerprotokoll | Enthält Zeit, Adresse und Fehlerart, keine Namen und keine Benutzer. Wird nach 90 Tagen gelöscht. | Unkritisch |
+| Fehlerprotokoll | Enthält Zeit, Adresse und Fehlerart, keine Namen und keine Benutzer. Einträge über 90 Tage werden beim nächsten Fehler oder beim Ansehen mit `npm run errors` gelöscht. | Unkritisch |
 
 Bekommen weitere Personen Zugang oder wird der Stammbaum öffentlich, gilt diese Einordnung nicht mehr.
 

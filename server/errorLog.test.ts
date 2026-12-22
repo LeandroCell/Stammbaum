@@ -116,6 +116,21 @@ describe("error log", () => {
     expect(await listErrors(db)).toEqual([]);
   });
 
+  it("can't be filled by strangers with text Postgres refuses", async () => {
+    const call = createTestClient(db);
+    for (const name of ["\ud800", "x\udfffy", "a\u0000"]) {
+      expect((await call("POST", "/api/session", { body: { name, password: "x" } })).status).toBe(400);
+    }
+    expect((await call("POST", "/api/session", { body: { name: "\\u0000 😀", password: "x" } })).status).toBe(401);
+    expect(await listErrors(db)).toEqual([]);
+  });
+
+  it("forgets old entries when looked at, even without a new error", async () => {
+    await db.query("INSERT INTO error_log (source, name, occurred_at) VALUES ('server', 'OldError', now() - interval '91 days')");
+    expect(await listErrors(db)).toEqual([]);
+    expect(await db.query("SELECT * FROM error_log")).toEqual([]);
+  });
+
   it("forgets entries after 90 days and keeps at most 500", async () => {
     await db.query("INSERT INTO error_log (source, name, occurred_at) VALUES ('server', 'OldError', now() - interval '91 days')");
     await db.query("INSERT INTO error_log (source, name) SELECT 'server', 'Error' FROM generate_series(1, 600)");

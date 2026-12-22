@@ -37,14 +37,17 @@ export async function logError(db: Db, { source, requestId, place, name, code }:
       entry.name,
       entry.code ?? null,
     ]);
-    await db.query(
-      `DELETE FROM error_log WHERE occurred_at < now() - interval '90 days'
-       OR id <= (SELECT id FROM error_log ORDER BY id DESC OFFSET 500 LIMIT 1)`
-    );
+    await removeOldErrors(db);
   } catch {
     // Already printed.
   }
 }
+
+const removeOldErrors = (db: Db) =>
+  db.query(
+    `DELETE FROM error_log WHERE occurred_at < now() - interval '90 days'
+     OR id <= (SELECT id FROM error_log ORDER BY id DESC OFFSET 500 LIMIT 1)`
+  );
 
 // Only what the app's own bundle can produce, so no text gets in this way.
 export async function logBrowserError(db: Db, report: unknown): Promise<void> {
@@ -53,8 +56,9 @@ export async function logBrowserError(db: Db, report: unknown): Promise<void> {
   await logError(db, { source: "browser", name, place: isPlace ? place : undefined });
 }
 
-// Newest first.
-export function listErrors(db: Db): Promise<LoggedError[]> {
+// Newest first. Removes old entries too, in case no new error has done so.
+export async function listErrors(db: Db): Promise<LoggedError[]> {
+  await removeOldErrors(db);
   return db.query<LoggedError>(
     `SELECT occurred_at AS at, source, request_id AS "requestId", place, name, code
      FROM error_log ORDER BY id DESC LIMIT 50`

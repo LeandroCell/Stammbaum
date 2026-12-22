@@ -22,7 +22,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { hasFailed: bo
     return (
       <div role="alert" className="flex h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-[1.0625rem] font-semibold">Hier ist etwas schiefgegangen.</p>
-        <p className="max-w-sm text-ink-2">Lade die Seite neu. Was schon gespeichert war, ist noch da.</p>
+        <p className="max-w-sm text-balance text-ink-2">Lade die Seite neu. Was schon gespeichert war, ist noch da.</p>
         <button type="button" onClick={() => window.location.reload()} className="btn btn-primary">
           Neu laden
         </button>
